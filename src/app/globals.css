@@ -52,13 +52,15 @@ select,
   @apply select-auto;
 }
 
-/* Hide scrollbars for clean mobile horizontal scrolling (category pills) */
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.hide-scrollbar {
+/* Hide scrollbars for clean mobile horizontal scrolling (category pills, member drawers) */
+.hide-scrollbar,
+.no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Slim scrollbar used for vertical lists (matches Stitch `.custom-scroll`) */

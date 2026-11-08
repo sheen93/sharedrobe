@@ -328,9 +328,9 @@ export default function OutfitBuilderClient({
               Back
             </Link>
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-dusty-lilac/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-dusty-lilac/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-dusty-lilac">
               <Sparkles className="h-3 w-3" />
-              LOOKBOOK STUDIO // SPRINT 4
+              Lookbook Studio
             </span>
           </div>
 
@@ -382,7 +382,7 @@ export default function OutfitBuilderClient({
                   <h2 className="text-xs font-extrabold uppercase tracking-wider text-midnight-slate">
                     Active Outfit Canvas
                   </h2>
-                  <p className="font-mono text-[10px] text-muted">
+                  <p className="text-[10px] font-semibold text-muted">
                     {selectedItems.length} / {MAX_OUTFIT_ITEMS} pieces
                     {borrowedCountOnCanvas > 0 &&
                       ` • ${borrowedCountOnCanvas} from friends`}
@@ -422,7 +422,9 @@ export default function OutfitBuilderClient({
             ) : (
               <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {selectedItems.map((item) => {
-                  const isMine = item.owner_id === currentUserId;
+                  const isMine =
+                    item.owner_id?.trim().toLowerCase() ===
+                    currentUserId?.trim().toLowerCase();
                   return (
                     <div
                       key={item.id}
@@ -446,7 +448,7 @@ export default function OutfitBuilderClient({
                         </button>
                         <span
                           className={cn(
-                            "absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase shadow-xs",
+                            "absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[8px] font-extrabold uppercase shadow-xs",
                             isMine
                               ? "bg-french-navy/90 text-white"
                               : "bg-dusty-lilac/95 text-white"

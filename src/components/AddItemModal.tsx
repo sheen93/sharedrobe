@@ -59,6 +59,7 @@ export interface DraftItem {
   category: ValidEnumCategory;
   tags: string[];
   isSharable: boolean;
+  size?: string;
 }
 
 type UploadStep = "idle" | "uploading_storage" | "saving_db";
@@ -130,6 +131,7 @@ export default function AddItemModal({
               category: targetCategory,
               tags: targetTags,
               isSharable: targetSharable,
+              size: typeof dup.size === "string" ? dup.size : "",
             };
             setDrafts([dupDraft]);
             setActiveIndex(0);
@@ -207,6 +209,7 @@ export default function AddItemModal({
         category: defaultCategory,
         tags: [...defaultTags],
         isSharable: defaultIsSharable,
+        size: "",
       });
     }
 
@@ -393,6 +396,7 @@ export default function AddItemModal({
           image_url: finalImageUrl,
           owner_id: userId,
           is_sharable: d.isSharable,
+          size: d.size?.trim() || null,
         });
 
         if (dbError) {
@@ -449,8 +453,8 @@ export default function AddItemModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-neutral pb-4">
           <div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
-              DIRECTORY // BULK_UPLOAD
+            <span className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+              Add to Wardrobe
             </span>
             <h2 className="text-xl font-bold tracking-tight text-midnight-slate">
               {drafts.length > 1
@@ -669,6 +673,26 @@ export default function AddItemModal({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              {/* Garment Size Input (Optional) */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="font-mono text-xs font-semibold uppercase text-muted">
+                    Size
+                  </label>
+                  <span className="text-[10px] text-muted">Optional</span>
+                </div>
+                <input
+                  type="text"
+                  value={currentDraft?.size || ""}
+                  onChange={(e) =>
+                    updateCurrentDraft({ size: e.target.value })
+                  }
+                  placeholder="e.g., S, M, L, 28, US 8"
+                  className="w-full rounded-xl border border-border-strong bg-buttercream px-3.5 py-2.5 text-xs font-semibold text-french-navy placeholder:text-muted/60 focus:border-dusty-lilac focus:outline-hidden"
+                  disabled={isSubmitting}
+                />
               </div>
 
               {/* Tags Input */}

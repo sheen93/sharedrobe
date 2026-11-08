@@ -68,7 +68,7 @@ export async function sendFriendRequestEmail(
 <body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
   <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
     <div style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
-      COMMUNITY // CIRCULATION
+      ShareDrobe Community
     </div>
     <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       ${escapeHtml(fromName)} wants to connect!
@@ -137,7 +137,7 @@ export async function sendCircleJoinRequestEmail(
 <body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
   <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
     <div style="display: inline-block; background-color: #9683B8; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
-      CIRCLES // ACCESS REQUEST
+      Circle Access Request
     </div>
     <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       New member request for ${escapeHtml(circleName)}
@@ -221,7 +221,7 @@ export async function sendCircleAddedNotificationEmail(
 <body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
   <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
     <div style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
-      COMMUNITY // CIRCLE MEMBER
+      Circle Member Welcome
     </div>
     <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       You're now in ${escapeHtml(circleName)}!
@@ -304,7 +304,7 @@ export async function sendReturnNudgeEmail(
 <body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
   <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
     <div style="display: inline-block; background-color: #9683B8; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
-      CLOSET NUDGE // KEEP IT PRIVATE 💌
+      Closet Reminder 💌
     </div>
     <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       Psst... time for a closet reunion! ✨
@@ -391,7 +391,7 @@ export async function sendBorrowRequestEmail(
 <body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
   <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
     <div style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
-      CIRCLE DIBS // BORROW REQUEST ✨
+      Borrow Request ✨
     </div>
     <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       ${escapeHtml(requesterName)} called dibs on "${escapeHtml(itemTitle)}"!

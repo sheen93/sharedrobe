@@ -106,9 +106,9 @@ export default function BorrowRequestModal({
         {/* Top Modal Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-french-navy">
+            <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-french-navy">
               <Sparkles className="h-3 w-3 text-dusty-lilac" />
-              CALL DIBS // {circleName}
+              Borrow Request • {circleName}
             </span>
             <h2
               id="borrow-request-modal-title"

@@ -1,6 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { isValidUuid, type CircleActivityType } from "../constants";
+import {
+  isValidUuid,
+  type CircleActivityType,
+  type CircleAnalyticsData,
+  type CircleLeaderboardEntry,
+} from "../constants";
 import CircleDetailClient, {
   type CircleMemberProfile,
   type CircleGarmentItem,
@@ -79,6 +84,7 @@ interface DbCircleItemRow {
   circle_id: string;
   item_id: string;
   shared_by: string;
+  created_at: string;
   sharer: { id: string; full_name: string | null; email: string } | null;
   items: {
     id: string;
@@ -89,6 +95,8 @@ interface DbCircleItemRow {
     owner_id: string;
     status: string | null;
     borrowed_by: string | null;
+    size?: string | null;
+    created_at?: string;
     borrower: { id: string; full_name: string | null; email: string } | null;
   } | null;
 }
@@ -174,26 +182,32 @@ export default async function CircleDetailPage({
   }
 
   // 1. Verify circle exists and current user is an approved member
-  const [{ data: circle }, { data: myMembership }] = await Promise.all([
-    supabase
-      .from("circles")
-      .select("id, name, description, created_by")
-      .eq("id", circleId)
-      .maybeSingle(),
-    supabase
-      .from("circle_members")
-      .select("id, role, status")
-      .eq("circle_id", circleId)
-      .eq("user_id", user.id)
-      .eq("status", "approved")
-      .maybeSingle(),
-  ]);
+  const [{ data: circle }, { data: myMembership }, { data: myProfile }] =
+    await Promise.all([
+      supabase
+        .from("circles")
+        .select("id, name, description, created_by")
+        .eq("id", circleId)
+        .maybeSingle(),
+      supabase
+        .from("circle_members")
+        .select("id, role, status")
+        .eq("circle_id", circleId)
+        .eq("user_id", user.id)
+        .eq("status", "approved")
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("top_size, bottom_size, shoe_size")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
 
   if (!circle || !myMembership) {
     redirect("/sharedrobe");
   }
 
-  // 2. Fetch approved circle members, shared items, pending borrow requests, circle_activity, circle_public outfits, active sos_requests, and user available items in parallel
+  // 2. Fetch approved circle members, shared items, pending borrow requests, circle_activity, circle_public outfits, active sos_requests, user available items, and circle_leaderboards in parallel
   const [
     { data: memberRowsData, error: memberErr },
     { data: circleItemsData, error: circleItemsErr },
@@ -202,6 +216,8 @@ export default async function CircleDetailPage({
     { data: circleOutfitsData, error: outfitsErr },
     { data: sosRequestsData, error: sosRequestsErr },
     { data: myAvailableItemsData, error: myAvailableItemsErr },
+    { data: leaderboardsData, error: leaderboardsErr },
+    { data: wishlistRowsData },
   ] = await Promise.all([
     supabase
       .from("circle_members")
@@ -227,6 +243,7 @@ export default async function CircleDetailPage({
         circle_id,
         item_id,
         shared_by,
+        created_at,
         sharer:shared_by (
           id,
           full_name,
@@ -241,6 +258,8 @@ export default async function CircleDetailPage({
           owner_id,
           status,
           borrowed_by,
+          size,
+          created_at,
           borrower:borrowed_by (
             id,
             full_name,
@@ -372,6 +391,15 @@ export default async function CircleDetailPage({
       .eq("owner_id", user.id)
       .eq("status", "Available")
       .order("created_at", { ascending: false }),
+    supabase
+      .from("circle_leaderboards")
+      .select("*")
+      .eq("circle_id", circleId)
+      .order("rank", { ascending: true }),
+    supabase
+      .from("wishlists")
+      .select("item_id")
+      .eq("user_id", user.id),
   ]);
 
   if (memberErr) {
@@ -394,6 +422,9 @@ export default async function CircleDetailPage({
   }
   if (myAvailableItemsErr) {
     console.error("[CircleDetailPage] Error fetching my available items:", myAvailableItemsErr);
+  }
+  if (leaderboardsErr) {
+    console.error("[CircleDetailPage] Error fetching circle_leaderboards:", leaderboardsErr);
   }
 
   // Format members list (also build a profile lookup map for item owners)
@@ -452,6 +483,8 @@ export default async function CircleDetailPage({
         borrowed_by: rawItem.borrowed_by,
         borrowerName:
           rawItem.borrower?.full_name || rawItem.borrower?.email || null,
+        created_at: rawItem.created_at || row.created_at,
+        size: rawItem.size || null,
       });
     }
   });
@@ -656,6 +689,14 @@ export default async function CircleDetailPage({
     })
   );
 
+  // Format 90-day leaderboard analytics
+  const rawLeaderboards = (leaderboardsData ?? []) as CircleLeaderboardEntry[];
+  const analyticsData: CircleAnalyticsData = {
+    circle_id: circleId,
+    topLenders: rawLeaderboards.filter((r) => r.role_type === "lender"),
+    topBorrowers: rawLeaderboards.filter((r) => r.role_type === "borrower"),
+  };
+
   return (
     <CircleDetailClient
       circle={{
@@ -672,6 +713,11 @@ export default async function CircleDetailPage({
       activities={activities}
       sosRequests={sosRequests}
       myAvailableItems={myAvailableItems}
+      analyticsData={analyticsData}
+      currentUserSizes={myProfile || null}
+      initialWishlistIds={(
+        (wishlistRowsData as unknown as { item_id: string }[]) || []
+      ).map((w) => w.item_id)}
     />
   );
 }

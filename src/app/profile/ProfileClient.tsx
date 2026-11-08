@@ -7,34 +7,80 @@ import {
   Lock,
   Save,
   ShieldCheck,
-  Database,
   KeyRound,
   LogOut,
   X,
   Check,
+  Shirt,
+  Footprints,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import InfoBar from "@/components/ui/InfoBar";
 import FieldCard from "@/components/ui/FieldCard";
 import IconInput from "@/components/ui/IconInput";
 import SubmitButton from "@/components/ui/SubmitButton";
 import FormMessage from "@/components/ui/FormMessage";
 import BottomNav from "@/components/BottomNav";
-import { updateProfile, updatePassword, signOut } from "./actions";
+import { updateProfile, updatePassword, signOut, updateUserSizes } from "./actions";
 import { createInitialFormState } from "@/utils/auth/form-state";
 
 interface ProfileClientProps {
   initialFullName: string;
   email: string;
   updatedAt?: string;
+  initialTopSize?: string;
+  initialBottomSize?: string;
+  initialShoeSize?: string;
 }
 
 export default function ProfileClient({
   initialFullName,
   email,
   updatedAt,
+  initialTopSize = "",
+  initialBottomSize = "",
+  initialShoeSize = "",
 }: ProfileClientProps) {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  // Sizing Profile State
+  const [topSize, setTopSize] = useState(initialTopSize);
+  const [bottomSize, setBottomSize] = useState(initialBottomSize);
+  const [shoeSize, setShoeSize] = useState(initialShoeSize);
+  const [isSavingSizes, setIsSavingSizes] = useState(false);
+  const [sizeFeedback, setSizeFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleSaveSizes = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingSizes(true);
+    setSizeFeedback(null);
+    try {
+      const res = await updateUserSizes(topSize, bottomSize, shoeSize);
+      if (res.success) {
+        setSizeFeedback({
+          tone: "success",
+          text: "Standard sizes saved! Used for 'My Size Only' discovery ✨",
+        });
+        setTimeout(() => setSizeFeedback(null), 4000);
+      } else {
+        setSizeFeedback({
+          tone: "error",
+          text: res.error || "Failed to update sizing profile.",
+        });
+      }
+    } catch {
+      setSizeFeedback({
+        tone: "error",
+        text: "Unexpected error saving sizes.",
+      });
+    } finally {
+      setIsSavingSizes(false);
+    }
+  };
 
   const [profileState, profileAction] = useActionState(
     updateProfile,
@@ -67,7 +113,7 @@ export default function ProfileClient({
         <div className="flex-1 p-4 sm:p-5 pb-8 sm:pb-8">
           {/* App Header */}
         <ScreenHeader
-          meta="USER // ACCOUNT"
+          meta="My Profile"
           title="Profile"
           action={
             <div
@@ -77,13 +123,6 @@ export default function ProfileClient({
               <ShieldCheck className="h-4 w-4 text-french-navy" />
             </div>
           }
-        />
-
-        {/* Minimal Header Note */}
-        <InfoBar
-          icon={Database}
-          label="MVP User Record (3 Fields)"
-          className="mt-3"
         />
 
         {/* Main Form Area (Strictly 3 Fields: Name, Email, Password) */}
@@ -145,6 +184,115 @@ export default function ProfileClient({
               </SubmitButton>
             </div>
           </form>
+
+          {/* Sizing & Fit Preferences Card */}
+          <div className="rounded-2xl border border-border-neutral bg-chalk p-4 shadow-sm">
+            <div className="flex items-center justify-between pb-2 border-b border-border-neutral/60">
+              <div className="flex items-center gap-2">
+                <Shirt className="h-4 w-4 text-dusty-lilac" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-french-navy">
+                  Sizing & Fit Profile
+                </h3>
+              </div>
+              <span className="font-mono text-[10px] font-bold text-dusty-lilac">
+                Discovery Filter
+              </span>
+            </div>
+
+            <p className="mt-2 text-xs text-muted">
+              Define your standard sizing to enable one-tap &quot;My Size Only&quot; filtering across shared Circle racks.
+            </p>
+
+            {sizeFeedback && (
+              <div className="mt-3">
+                <FormMessage tone={sizeFeedback.tone}>
+                  {sizeFeedback.text}
+                </FormMessage>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSizes} className="mt-3 space-y-3">
+              {/* Top Size */}
+              <div>
+                <label
+                  htmlFor="top-size"
+                  className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-french-navy"
+                >
+                  <span>Top / Shirt Size</span>
+                  <span className="font-mono text-[9px] text-muted">e.g., S, M, L, US 6</span>
+                </label>
+                <IconInput
+                  id="top-size"
+                  type="text"
+                  value={topSize}
+                  onChange={(e) => setTopSize(e.target.value)}
+                  placeholder="e.g., M or US 6"
+                  icon={Shirt}
+                  disabled={isSavingSizes}
+                />
+              </div>
+
+              {/* Bottom Size */}
+              <div>
+                <label
+                  htmlFor="bottom-size"
+                  className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-french-navy"
+                >
+                  <span>Bottom / Waist Size</span>
+                  <span className="font-mono text-[9px] text-muted">e.g., 28, 30, M, US 4</span>
+                </label>
+                <IconInput
+                  id="bottom-size"
+                  type="text"
+                  value={bottomSize}
+                  onChange={(e) => setBottomSize(e.target.value)}
+                  placeholder="e.g., 28 or M"
+                  icon={Sparkles}
+                  disabled={isSavingSizes}
+                />
+              </div>
+
+              {/* Shoe Size */}
+              <div>
+                <label
+                  htmlFor="shoe-size"
+                  className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-french-navy"
+                >
+                  <span>Footwear Size</span>
+                  <span className="font-mono text-[9px] text-muted">e.g., US 8, 39, 8.5</span>
+                </label>
+                <IconInput
+                  id="shoe-size"
+                  type="text"
+                  value={shoeSize}
+                  onChange={(e) => setShoeSize(e.target.value)}
+                  placeholder="e.g., US 8 or 39"
+                  icon={Footprints}
+                  disabled={isSavingSizes}
+                />
+              </div>
+
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={isSavingSizes}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-french-navy py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-98 disabled:opacity-60"
+                >
+                  {isSavingSizes ? (
+                    <>
+                      <Loader2 size={13} className="animate-spin" />
+                      <span>Saving Sizes...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save size={13} />
+                      <span>Save Sizing Preferences</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
 
           {/* Field 3: Password with modal/drawer trigger */}
           <div className="rounded-2xl border border-border-neutral bg-chalk p-4 shadow-sm">

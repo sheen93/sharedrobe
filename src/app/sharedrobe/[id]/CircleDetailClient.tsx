@@ -26,12 +26,19 @@ import {
   Layers,
   LogOut,
   Settings2,
+  Trophy,
+  ScanLine,
+  RotateCcw,
+  Search,
+  Heart,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import AddFriendsToCircleModal from "@/components/AddFriendsToCircleModal";
 import BorrowRequestModal, {
   type BorrowModalItem,
 } from "@/components/BorrowRequestModal";
+import QRScannerModal from "@/components/QRScannerModal";
+import IconInput from "@/components/ui/IconInput";
 import {
   approveBorrowRequest,
   rejectBorrowRequest,
@@ -42,10 +49,25 @@ import {
   createSosRequest,
   suggestItemForSos,
   acceptSosSuggestion,
+  getUserSizes,
+  toggleWishlistItem,
+  getUserWishlistIds,
 } from "@/app/sharedrobe/actions";
 import { castOutfitVote } from "@/app/outfits/actions";
 import type { OutfitVoteType } from "@/app/outfits/constants";
-import type { CircleActivityType } from "@/app/sharedrobe/constants";
+import type {
+  CircleActivityType,
+  CircleAnalyticsData,
+  UserSizes,
+} from "@/app/sharedrobe/constants";
+import FeedControls, {
+  type GridColumns,
+} from "@/components/FeedControls";
+import {
+  type GarmentFilterState,
+  DEFAULT_GARMENT_FILTERS,
+  filterAndSortGarments,
+} from "@/utils/garment-filters";
 import { cn } from "@/utils/cn";
 
 export interface SosSuggestionItem {
@@ -103,6 +125,8 @@ export interface CircleGarmentItem {
   status: string;
   borrowed_by: string | null;
   borrowerName: string | null;
+  created_at?: string;
+  size?: string | null;
 }
 
 export interface CircleBorrowRequestItem {
@@ -165,6 +189,9 @@ interface CircleDetailClientProps {
   activities: CircleActivityItem[];
   sosRequests?: SosRequestItem[];
   myAvailableItems?: MyAvailableGarment[];
+  analyticsData?: CircleAnalyticsData | null;
+  currentUserSizes?: UserSizes | null;
+  initialWishlistIds?: string[];
 }
 
 function formatRelativeTime(isoDate: string): string {
@@ -190,8 +217,42 @@ export default function CircleDetailClient({
   activities,
   sosRequests = [],
   myAvailableItems = [],
+  analyticsData = null,
+  currentUserSizes: initialUserSizes = null,
+  initialWishlistIds = [],
 }: CircleDetailClientProps) {
   const router = useRouter();
+
+  // Wishlist state for optimistic favoriting in circle views
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(
+    () => new Set(initialWishlistIds)
+  );
+
+  React.useEffect(() => {
+    if (initialWishlistIds.length === 0) {
+      getUserWishlistIds().then((res) => {
+        if (res.success && res.data) {
+          setWishlistIds(new Set(res.data));
+        }
+      });
+    }
+  }, [initialWishlistIds]);
+
+  // Search state (Fuzzy title and tags search)
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // User sizes state (hydrated from SSR or fetched on client)
+  const [userSizes, setUserSizes] = useState<UserSizes | null>(initialUserSizes);
+
+  React.useEffect(() => {
+    if (!userSizes) {
+      getUserSizes().then((res) => {
+        if (res.success && res.data) {
+          setUserSizes(res.data);
+        }
+      });
+    }
+  }, [userSizes]);
 
   // SOS state
   const [isSosModalOpen, setIsSosModalOpen] = useState(false);
@@ -209,10 +270,13 @@ export default function CircleDetailClient({
     string | null
   >(null);
 
-  // Circle View Tab state ('closet' | 'activity')
-  const [activeViewTab, setActiveViewTab] = useState<"closet" | "activity">(
-    "closet"
-  );
+  // Circle View Tab state ('closet' | 'activity' | 'insights')
+  const [activeViewTab, setActiveViewTab] = useState<
+    "closet" | "activity" | "insights"
+  >("closet");
+
+  // Contextual QR Scanner for in-person handoffs
+  const [isCircleScannerOpen, setIsCircleScannerOpen] = useState(false);
 
   // Member Drawer filter state (null = All Closets, string = specific member's userId)
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
@@ -290,7 +354,7 @@ export default function CircleDetailClient({
     }
   };
 
-  const handleSwitchViewTab = (tab: "closet" | "activity") => {
+  const handleSwitchViewTab = (tab: "closet" | "activity" | "insights") => {
     if (tab === "activity") {
       markDramaFeedSeen();
       markActivityFeedSeen();
@@ -324,6 +388,56 @@ export default function CircleDetailClient({
     setTimeout(() => {
       setFeedback((prev) => (prev?.text === text ? null : prev));
     }, 4500);
+  };
+
+  const handleToggleWishlist = async (itemId: string) => {
+    const isCurrentlyWishlisted = wishlistIds.has(itemId);
+    // Optimistic toggle
+    setWishlistIds((prev) => {
+      const next = new Set(prev);
+      if (isCurrentlyWishlisted) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+      return next;
+    });
+
+    try {
+      const res = await toggleWishlistItem(itemId);
+      if (!res.success) {
+        // Rollback on failure
+        setWishlistIds((prev) => {
+          const next = new Set(prev);
+          if (isCurrentlyWishlisted) {
+            next.add(itemId);
+          } else {
+            next.delete(itemId);
+          }
+          return next;
+        });
+        showFeedback("error", res.error || "Failed to update wishlist.");
+      } else {
+        showFeedback(
+          "success",
+          res.data?.isWishlisted
+            ? "Saved to wishlist! ✨"
+            : "Removed from wishlist."
+        );
+      }
+    } catch {
+      // Rollback on exception
+      setWishlistIds((prev) => {
+        const next = new Set(prev);
+        if (isCurrentlyWishlisted) {
+          next.add(itemId);
+        } else {
+          next.delete(itemId);
+        }
+        return next;
+      });
+      showFeedback("error", "Failed to update wishlist.");
+    }
   };
 
   const handleCreateSos = async (e: React.FormEvent) => {
@@ -410,10 +524,22 @@ export default function CircleDetailClient({
     }
   };
 
-  // Filtered garments by selected member drawer
-  const filteredItems = selectedOwnerId
+  // Feed Controls state (2-grid / 3-grid + Comprehensive Sort & Filter)
+  const [circleGridCols, setCircleGridCols] = useState<GridColumns>(2);
+  const [circleFilters, setCircleFilters] =
+    useState<GarmentFilterState>(DEFAULT_GARMENT_FILTERS);
+
+  // Filtered & sorted garments by selected member drawer and comprehensive filters
+  const drawerFiltered = selectedOwnerId
     ? items.filter((item) => item.owner_id === selectedOwnerId)
     : items;
+
+  const filteredItems = filterAndSortGarments(
+    drawerFiltered,
+    circleFilters,
+    userSizes,
+    searchQuery
+  );
 
   const selectedMember = selectedOwnerId
     ? members.find((m) => m.userId === selectedOwnerId) || null
@@ -588,6 +714,16 @@ export default function CircleDetailClient({
             </Link>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsCircleScannerOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-dusty-lilac bg-dusty-lilac/15 px-2.5 py-1.5 text-xs font-bold text-french-navy transition hover:bg-dusty-lilac/25 active:scale-95 shadow-2xs"
+                title="Scan Handoff QR Code"
+              >
+                <ScanLine className="h-3.5 w-3.5 text-dusty-lilac" />
+                <span>Scan QR</span>
+              </button>
+
               {currentUserRole === "admin" && (
                 <span className="inline-flex items-center gap-1 rounded-lg border border-french-navy/20 bg-french-navy/10 px-2 py-1 font-mono text-[10px] font-bold text-french-navy">
                   <Shield className="h-3 w-3" />
@@ -609,8 +745,8 @@ export default function CircleDetailClient({
           <div className="mt-4 rounded-2xl border border-border-neutral bg-chalk p-4 shadow-2xs">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
-                  CIRCLE CLOSET // SHAREDROBE
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+                  Circle Closet
                 </span>
                 <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-midnight-slate">
                   {circle.name}
@@ -697,8 +833,8 @@ export default function CircleDetailClient({
             </div>
           )}
 
-          {/* Segmented View Switcher: 'Closet Grid' | 'Activity (Drama Feed)' */}
-          <div className="mt-3.5 flex rounded-xl border border-border-neutral bg-chalk p-1">
+          {/* Segmented View Switcher: 'Closet Grid' | 'Activity (Drama Feed)' | 'Circle Insights' */}
+          <div className="mt-3.5 flex rounded-xl border border-border-neutral bg-chalk p-1 gap-1">
             <button
               type="button"
               onClick={() => handleSwitchViewTab("closet")}
@@ -710,7 +846,7 @@ export default function CircleDetailClient({
               )}
             >
               <Shirt className="h-3.5 w-3.5" />
-              <span>Closet Racks</span>
+              <span className="truncate">Closet</span>
               <span
                 className={cn(
                   "rounded px-1.5 py-0.2 font-mono text-[9px]",
@@ -745,7 +881,7 @@ export default function CircleDetailClient({
               ) : (
                 <Activity className="h-3.5 w-3.5" />
               )}
-              <span>Activity &amp; Drama</span>
+              <span className="truncate">Drama</span>
               {unreadActivityCount > 0 && (
                 <span
                   className={cn(
@@ -761,6 +897,20 @@ export default function CircleDetailClient({
                   {unreadActivityCount > 99 ? "99+" : unreadActivityCount}
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSwitchViewTab("insights")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold tracking-tight transition",
+                activeViewTab === "insights"
+                  ? "bg-french-navy text-white shadow-xs"
+                  : "text-muted hover:text-french-navy"
+              )}
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              <span className="truncate">Insights</span>
             </button>
           </div>
 
@@ -1013,28 +1163,89 @@ export default function CircleDetailClient({
                   </span>
                 </div>
 
+                {/* Fuzzy Search Bar (Filters title and tags) */}
+                <div className="mb-2.5">
+                  <IconInput
+                    icon={Search}
+                    type="search"
+                    placeholder="Search circle rack by title or #tag..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="Search circle rack"
+                  />
+                </div>
+
+                {/* Feed Controls (2-grid / 3-grid + My Size Only + Comprehensive Sort & Filter) */}
+                <FeedControls
+                  storageKey="sharedrobe_grid_circle"
+                  gridCols={circleGridCols}
+                  onGridChange={setCircleGridCols}
+                  filters={circleFilters}
+                  onFiltersChange={setCircleFilters}
+                  userSizes={userSizes}
+                  totalCount={drawerFiltered.length}
+                  filteredCount={filteredItems.length}
+                  className="mb-3"
+                />
+
                 {filteredItems.length === 0 ? (
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-2xs">
                       <Shirt className="h-6 w-6" />
                     </div>
                     <h3 className="mt-3 text-sm font-bold text-midnight-slate">
-                      {selectedMember
-                        ? `${selectedMember.fullName.split(" ")[0]} hasn't dropped any pieces yet!`
+                      {searchQuery.trim()
+                        ? `No pieces match "${searchQuery.trim()}"`
+                        : circleFilters.mySizeOnly
+                        ? "No circle pieces match your size"
+                        : selectedMember
+                        ? `${selectedMember.fullName.split(" ")[0]} hasn't dropped any pieces matching filters!`
+                        : drawerFiltered.length > 0
+                        ? "No circle garments match the selected filters."
                         : "This circle closet is currently empty!"}
                     </h3>
                     <p className="mt-1 max-w-xs text-xs text-muted">
-                      {selectedMember
-                        ? "Tap another member's avatar above or view all circle garments."
+                      {searchQuery.trim()
+                        ? "Try searching a different item title or aesthetic #tag."
+                        : circleFilters.mySizeOnly
+                        ? "Try toggling 'My Size Only' off or updating your standard sizes in Profile."
+                        : selectedMember
+                        ? "Tap another member's avatar above or reset filters to see all garments."
+                        : drawerFiltered.length > 0
+                        ? "Try clearing filters or switching tags, occasion, or color options."
                         : "Head to MyDrobe and tap 'Share' on your favorite outfits to start the rotation."}
                     </p>
-                    {selectedMember ? (
+                    {searchQuery.trim() ? (
                       <button
                         type="button"
-                        onClick={() => setSelectedOwnerId(null)}
+                        onClick={() => setSearchQuery("")}
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover"
+                      >
+                        <RotateCcw size={13} />
+                        <span>Clear Search</span>
+                      </button>
+                    ) : selectedMember ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedOwnerId(null);
+                          setCircleFilters(DEFAULT_GARMENT_FILTERS);
+                        }}
                         className="mt-4 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover"
                       >
                         Show All Circle Looks
+                      </button>
+                    ) : drawerFiltered.length > 0 || circleFilters.mySizeOnly ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCircleFilters(DEFAULT_GARMENT_FILTERS);
+                          setSearchQuery("");
+                        }}
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover"
+                      >
+                        <RotateCcw size={13} />
+                        <span>Reset All Filters</span>
                       </button>
                     ) : (
                       <Link
@@ -1046,7 +1257,12 @@ export default function CircleDetailClient({
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div
+                    className={cn(
+                      "grid",
+                      circleGridCols === 3 ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3"
+                    )}
+                  >
                     {filteredItems.map((item) => {
                       const isOwner = item.owner_id === currentUserId;
                       const isAvailable = item.status === "Available";
@@ -1078,66 +1294,186 @@ export default function CircleDetailClient({
                             />
 
                             {/* Status Badge Top-Left */}
-                            <div className="absolute left-2 top-2 z-10 flex flex-col gap-1">
+                            <div
+                              className={cn(
+                                "absolute z-10 flex flex-col gap-1",
+                                circleGridCols === 3 ? "left-1.5 top-1.5" : "left-2 top-2"
+                              )}
+                            >
                               {item.status !== "Available" ? (
                                 <span
                                   className={cn(
-                                    "inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-[9px] font-bold shadow-xs backdrop-blur-xs",
+                                    "inline-flex items-center gap-1 rounded-lg font-mono font-bold shadow-xs backdrop-blur-xs",
+                                    circleGridCols === 3
+                                      ? "px-1.5 py-0.2 text-[8px]"
+                                      : "px-2 py-0.5 text-[9px]",
                                     item.status === "Lent Out"
                                       ? "bg-dusty-lilac/95 text-white"
                                       : "bg-amber-500/95 text-white"
                                   )}
                                 >
                                   {item.status === "Lent Out"
-                                    ? item.borrowerName
+                                    ? circleGridCols === 3
+                                      ? "Lent Out"
+                                      : item.borrowerName
                                       ? `Lent to ${item.borrowerName.split(" ")[0]}`
                                       : "Lent Out"
+                                    : circleGridCols === 3
+                                    ? "Laundry"
                                     : "In Laundry"}
                                 </span>
                               ) : hasPendingDibs ? (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-french-navy/90 px-2 py-0.5 font-mono text-[9px] font-bold text-white shadow-xs">
-                                  <Clock className="h-2.5 w-2.5" />
-                                  Dibs Pending
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-1 rounded-lg bg-french-navy/90 font-mono font-bold text-white shadow-xs",
+                                    circleGridCols === 3
+                                      ? "px-1.5 py-0.2 text-[8px]"
+                                      : "px-2 py-0.5 text-[9px]"
+                                  )}
+                                >
+                                  <Clock
+                                    className={cn(
+                                      "shrink-0",
+                                      circleGridCols === 3 ? "h-2 w-2" : "h-2.5 w-2.5"
+                                    )}
+                                  />
+                                  <span>{circleGridCols === 3 ? "Dibs" : "Dibs Pending"}</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/90 px-2 py-0.5 font-mono text-[9px] font-bold text-white shadow-xs">
-                                  <Sparkles className="h-2.5 w-2.5" />
-                                  Available
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-1 rounded-lg bg-emerald-600/90 font-mono font-bold text-white shadow-xs",
+                                    circleGridCols === 3
+                                      ? "px-1.5 py-0.2 text-[8px]"
+                                      : "px-2 py-0.5 text-[9px]"
+                                  )}
+                                >
+                                  <Sparkles
+                                    className={cn(
+                                      "shrink-0",
+                                      circleGridCols === 3 ? "h-2 w-2" : "h-2.5 w-2.5"
+                                    )}
+                                  />
+                                  <span>Available</span>
                                 </span>
                               )}
                             </div>
 
-                            {/* Direct Link to Item Detail Top-Right */}
-                            <Link
-                              href={`/items/${item.id}?from=/sharedrobe/${circle.id}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-buttercream/90 text-midnight-slate shadow-xs transition hover:bg-french-navy hover:text-white"
-                              title="Inspect item page"
+                            {/* Top-Right Action Overlay: Favorite / Wishlist Button & Direct Item Link */}
+                            <div
+                              className={cn(
+                                "absolute z-10 flex items-center gap-1",
+                                circleGridCols === 3
+                                  ? "right-1.5 top-1.5"
+                                  : "right-2 top-2"
+                              )}
                             >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </Link>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  handleToggleWishlist(item.id);
+                                }}
+                                aria-label={
+                                  wishlistIds.has(item.id)
+                                    ? `Remove ${item.title} from wishlist`
+                                    : `Save ${item.title} to wishlist`
+                                }
+                                title={
+                                  wishlistIds.has(item.id)
+                                    ? "Remove from wishlist"
+                                    : "Save to wishlist"
+                                }
+                                className={cn(
+                                  "flex items-center justify-center rounded-full bg-buttercream/95 shadow-xs transition backdrop-blur-xs active:scale-90",
+                                  wishlistIds.has(item.id)
+                                    ? "text-rose-500 hover:bg-rose-50"
+                                    : "text-midnight-slate hover:text-rose-500 hover:bg-buttercream",
+                                  circleGridCols === 3
+                                    ? "h-6 w-6"
+                                    : "h-7 w-7"
+                                )}
+                              >
+                                <Heart
+                                  className={cn(
+                                    circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5",
+                                    wishlistIds.has(item.id)
+                                      ? "fill-rose-500 text-rose-500"
+                                      : "text-midnight-slate"
+                                  )}
+                                />
+                              </button>
+
+                              <Link
+                                href={`/items/${item.id}?from=/sharedrobe/${circle.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className={cn(
+                                  "flex items-center justify-center rounded-full bg-buttercream/95 text-midnight-slate shadow-xs transition hover:bg-french-navy hover:text-white backdrop-blur-xs active:scale-95",
+                                  circleGridCols === 3
+                                    ? "h-6 w-6"
+                                    : "h-7 w-7"
+                                )}
+                                title="Inspect item page"
+                              >
+                                <ExternalLink
+                                  className={cn(
+                                    circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5"
+                                  )}
+                                />
+                              </Link>
+                            </div>
 
                             {/* Category Pill Bottom-Right */}
-                            <span className="absolute bottom-2 right-2 rounded-md bg-french-navy/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                            <span
+                              className={cn(
+                                "absolute rounded-md bg-french-navy/85 font-mono font-bold text-white",
+                                circleGridCols === 3
+                                  ? "bottom-1.5 right-1.5 px-1 py-0.2 text-[8px]"
+                                  : "bottom-2 right-2 px-1.5 py-0.5 text-[9px]"
+                              )}
+                            >
                               {item.category}
                             </span>
                           </div>
 
                           {/* Card Footer */}
-                          <div className="flex flex-1 flex-col justify-between p-3">
+                          <div
+                            className={cn(
+                              "flex flex-1 flex-col justify-between",
+                              circleGridCols === 3 ? "p-2" : "p-3"
+                            )}
+                          >
                             <div>
-                              <h3 className="truncate text-xs font-extrabold text-midnight-slate group-hover:text-french-navy">
+                              <h3
+                                className={cn(
+                                  "truncate font-extrabold text-midnight-slate group-hover:text-french-navy",
+                                  circleGridCols === 3 ? "text-[11px]" : "text-xs"
+                                )}
+                              >
                                 {item.title}
                               </h3>
-                              <p className="mt-0.5 truncate text-[10px] text-muted">
+                              <p
+                                className={cn(
+                                  "mt-0.5 truncate text-muted",
+                                  circleGridCols === 3 ? "text-[9px]" : "text-[10px]"
+                                )}
+                              >
                                 {isOwner
-                                  ? "Your Closet Piece"
+                                  ? circleGridCols === 3
+                                    ? "Your Piece"
+                                    : "Your Closet Piece"
                                   : `${item.ownerName.split(" ")[0]}'s Closet`}
                               </p>
                             </div>
 
                             {/* Action Callout Button */}
-                            <div className="mt-2.5 pt-2 border-t border-border-neutral/60">
+                            <div
+                              className={cn(
+                                "border-t border-border-neutral/60",
+                                circleGridCols === 3 ? "mt-1.5 pt-1.5" : "mt-2.5 pt-2"
+                              )}
+                            >
                               {item.status === "Lent Out" &&
                               (isOwner ||
                                 item.borrowed_by === currentUserId) ? (
@@ -1154,20 +1490,50 @@ export default function CircleDetailClient({
                                       actionKey: `resolve-item-${item.id}`,
                                     });
                                   }}
-                                  className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-emerald-600 py-1.5 font-mono text-[10px] font-bold text-white shadow-2xs transition hover:bg-emerald-700 active:scale-95 disabled:opacity-50"
+                                  className={cn(
+                                    "inline-flex w-full items-center justify-center gap-1 rounded-lg bg-emerald-600 font-mono font-bold text-white shadow-2xs transition hover:bg-emerald-700 active:scale-95 disabled:opacity-50",
+                                    circleGridCols === 3
+                                      ? "py-1 text-[9px]"
+                                      : "py-1.5 text-[10px]"
+                                  )}
                                 >
                                   {isPending &&
                                   activeActionId ===
                                     `resolve-item-${item.id}` ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <Loader2
+                                      className={cn(
+                                        "animate-spin shrink-0",
+                                        circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                                      )}
+                                    />
                                   ) : (
-                                    <Check className="h-3 w-3 stroke-[3]" />
+                                    <Check
+                                      className={cn(
+                                        "stroke-[3] shrink-0",
+                                        circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                                      )}
+                                    />
                                   )}
-                                  <span>Mark Returned ✨</span>
+                                  <span className="truncate">
+                                    {circleGridCols === 3
+                                      ? "Return ✨"
+                                      : "Mark Returned ✨"}
+                                  </span>
                                 </button>
                               ) : isOwner ? (
-                                <span className="inline-flex w-full items-center justify-center rounded-lg bg-buttercream py-1.5 font-mono text-[10px] font-bold text-muted">
-                                  Manage Your Piece →
+                                <span
+                                  className={cn(
+                                    "inline-flex w-full items-center justify-center rounded-lg bg-buttercream font-mono font-bold text-muted transition",
+                                    circleGridCols === 3
+                                      ? "py-1 text-[9px]"
+                                      : "py-1.5 text-[10px]"
+                                  )}
+                                >
+                                  <span className="truncate">
+                                    {circleGridCols === 3
+                                      ? "Manage →"
+                                      : "Manage Your Piece →"}
+                                  </span>
                                 </span>
                               ) : hasPendingDibs ? (
                                 <button
@@ -1181,16 +1547,35 @@ export default function CircleDetailClient({
                                     e.stopPropagation();
                                     handleCancelBorrow(item.id);
                                   }}
-                                  className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-rose-200 bg-rose-50 py-1.5 font-mono text-[10px] font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50"
+                                  className={cn(
+                                    "inline-flex w-full items-center justify-center gap-1 rounded-lg border border-rose-200 bg-rose-50 font-mono font-bold text-rose-600 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50",
+                                    circleGridCols === 3
+                                      ? "py-1 text-[9px]"
+                                      : "py-1.5 text-[10px]"
+                                  )}
                                 >
                                   {isPending &&
                                   activeActionId ===
                                     `cancel-borrow-${item.id}` ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <Loader2
+                                      className={cn(
+                                        "animate-spin shrink-0",
+                                        circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                                      )}
+                                    />
                                   ) : (
-                                    <X className="h-3 w-3" />
+                                    <X
+                                      className={cn(
+                                        "shrink-0",
+                                        circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                                      )}
+                                    />
                                   )}
-                                  <span>Cancel Request</span>
+                                  <span className="truncate">
+                                    {circleGridCols === 3
+                                      ? "Cancel"
+                                      : "Cancel Request"}
+                                  </span>
                                 </button>
                               ) : isAvailable ? (
                                 <button
@@ -1207,14 +1592,39 @@ export default function CircleDetailClient({
                                       status: item.status,
                                     });
                                   }}
-                                  className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-french-navy py-1.5 font-mono text-[10px] font-bold text-white shadow-2xs transition hover:bg-french-navy-hover active:scale-95"
+                                  className={cn(
+                                    "inline-flex w-full items-center justify-center gap-1 rounded-lg bg-french-navy font-mono font-bold text-white shadow-2xs transition hover:bg-french-navy-hover active:scale-95",
+                                    circleGridCols === 3
+                                      ? "py-1 text-[9px]"
+                                      : "py-1.5 text-[10px]"
+                                  )}
                                 >
-                                  <Sparkles className="h-3 w-3 text-dusty-lilac" />
-                                  <span>Borrow This Item</span>
+                                  <Sparkles
+                                    className={cn(
+                                      "text-dusty-lilac shrink-0",
+                                      circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                                    )}
+                                  />
+                                  <span className="truncate">
+                                    {circleGridCols === 3
+                                      ? "Borrow"
+                                      : "Borrow This Item"}
+                                  </span>
                                 </button>
                               ) : (
-                                <span className="inline-flex w-full items-center justify-center rounded-lg bg-buttercream py-1.5 font-mono text-[10px] font-semibold text-muted">
-                                  Currently {item.status}
+                                <span
+                                  className={cn(
+                                    "inline-flex w-full items-center justify-center rounded-lg bg-buttercream font-mono font-semibold text-muted",
+                                    circleGridCols === 3
+                                      ? "py-1 text-[9px]"
+                                      : "py-1.5 text-[10px]"
+                                  )}
+                                >
+                                  <span className="truncate">
+                                    {circleGridCols === 3
+                                      ? item.status
+                                      : `Currently ${item.status}`}
+                                  </span>
                                 </span>
                               )}
                             </div>
@@ -1467,9 +1877,9 @@ export default function CircleDetailClient({
                           className="group cursor-pointer overflow-hidden rounded-2xl border-2 border-dusty-lilac bg-gradient-to-br from-dusty-lilac/25 via-chalk to-buttercream p-4 shadow-md transition hover:border-french-navy/50 hover:shadow-lg"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-dusty-lilac px-2.5 py-1 font-mono text-[9px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-dusty-lilac px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
                               <Layers className="h-3.5 w-3.5" />
-                              LOOKBOOK CARD // YAY OR NAY POLL ✨
+                              Lookbook Fit Check ✨
                             </span>
                             <span className="font-mono text-[10px] font-bold text-muted">
                               {formatRelativeTime(act.created_at)}
@@ -1594,9 +2004,9 @@ export default function CircleDetailClient({
                           className="relative overflow-hidden rounded-2xl border-2 border-dusty-lilac bg-dusty-lilac p-4 text-white shadow-lg"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-french-navy px-2.5 py-1 font-mono text-[9px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-french-navy px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
                               <Siren className="h-3.5 w-3.5 text-amber-300 animate-bounce" />
-                              FRIENDLY DRAMA // PUBLIC CALL-OUT
+                              Closet Alert • Public Call-Out
                             </span>
                             <span className="font-mono text-[10px] font-bold text-white/85">
                               {formatRelativeTime(act.created_at)}
@@ -1737,6 +2147,297 @@ export default function CircleDetailClient({
               )}
             </section>
           )}
+
+          {/* VIEW 3: CIRCLE INSIGHTS & LEADERBOARDS */}
+          {activeViewTab === "insights" && (
+            <section
+              aria-label="Circle Insights & Leaderboard"
+              className="mt-4 space-y-4"
+            >
+              {/* Insights Overview Banner */}
+              <div className="rounded-2xl border border-dusty-lilac bg-dusty-lilac/10 p-4 shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-french-navy text-white shadow-2xs">
+                    <Trophy className="h-4 w-4 text-amber-300" />
+                  </span>
+                  <div>
+                    <h2 className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-french-navy">
+                      CIRCLE REPUTATION &amp; 90-DAY STATS
+                    </h2>
+                    <p className="text-xs font-bold text-midnight-slate">
+                      Squad Leaderboards
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-muted leading-relaxed">
+                  Celebrating top lenders keeping besties stylish, and top
+                  borrowers rocking circle pieces. Updated in real-time from
+                  verified closet handoffs!
+                </p>
+              </div>
+
+              {/* Leaderboard Cards */}
+              <div className="space-y-4">
+                {/* CARD 1: TOP 3 LENDERS */}
+                <div className="rounded-2xl border border-border-neutral bg-chalk p-4 shadow-xs">
+                  <div className="flex items-center justify-between border-b border-border-neutral/70 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-french-navy text-white shadow-2xs">
+                        <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
+                      </span>
+                      <div>
+                        <h3 className="text-xs font-extrabold text-french-navy">
+                          Top Lenders 🏆
+                        </h3>
+                        <p className="font-mono text-[9px] text-muted">
+                          Circle MVPs sharing pieces
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-buttercream px-2 py-0.5 font-mono text-[9px] font-bold text-dusty-lilac border border-border-neutral">
+                      Last 90 Days
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    {!analyticsData ||
+                    analyticsData.topLenders.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center py-6 text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-buttercream text-dusty-lilac shadow-2xs">
+                          <Shirt className="h-5 w-5" />
+                        </div>
+                        <p className="mt-2 text-xs font-bold text-midnight-slate">
+                          No Loans Stamped Yet
+                        </p>
+                        <p className="mt-0.5 max-w-xs text-[10px] text-muted">
+                          Share your closet garments to this circle to claim
+                          the #1 MVP Lender crown!
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {analyticsData.topLenders.map((entry) => {
+                          const rankBadge =
+                            entry.rank === 1
+                              ? {
+                                  emoji: "🥇",
+                                  label: "1st",
+                                  color:
+                                    "bg-amber-100 text-amber-800 border-amber-300",
+                                }
+                              : entry.rank === 2
+                              ? {
+                                  emoji: "🥈",
+                                  label: "2nd",
+                                  color:
+                                    "bg-slate-200 text-slate-800 border-slate-300",
+                                }
+                              : {
+                                  emoji: "🥉",
+                                  label: "3rd",
+                                  color:
+                                    "bg-orange-100 text-orange-800 border-orange-300",
+                                };
+
+                          const initials = (
+                            entry.full_name ||
+                            entry.email ||
+                            "Bestie"
+                          )
+                            .split(" ")
+                            .map((p) => p[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase();
+
+                          const isMe = entry.user_id === currentUserId;
+
+                          return (
+                            <div
+                              key={`lender-${entry.user_id}`}
+                              className="flex items-center justify-between gap-2.5 rounded-xl border border-border-neutral bg-buttercream p-2.5 shadow-2xs transition hover:border-dusty-lilac"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className={cn(
+                                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-extrabold shadow-2xs",
+                                    rankBadge.color
+                                  )}
+                                  title={`Rank #${entry.rank}`}
+                                >
+                                  {rankBadge.emoji}
+                                </span>
+
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong bg-chalk text-[10px] font-extrabold text-french-navy">
+                                  {initials}
+                                </div>
+
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-midnight-slate">
+                                    {entry.full_name ||
+                                      entry.email ||
+                                      "Circle Member"}
+                                    {isMe && (
+                                      <span className="ml-1 font-mono text-[9px] font-bold text-dusty-lilac">
+                                        (You)
+                                      </span>
+                                    )}
+                                  </p>
+                                  <p className="font-mono text-[10px] text-muted">
+                                    Rank #{entry.rank} Lender
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0 rounded-lg bg-chalk px-2.5 py-1 text-right border border-border-neutral">
+                                <p className="font-mono text-xs font-extrabold text-french-navy">
+                                  {entry.activity_count}
+                                </p>
+                                <p className="font-mono text-[8px] uppercase tracking-wider text-muted">
+                                  {entry.activity_count === 1
+                                    ? "Piece Lent"
+                                    : "Pieces Lent"}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* CARD 2: TOP 3 BORROWERS */}
+                <div className="rounded-2xl border border-border-neutral bg-chalk p-4 shadow-xs">
+                  <div className="flex items-center justify-between border-b border-border-neutral/70 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-french-navy text-white shadow-2xs">
+                        <Trophy className="h-3.5 w-3.5 text-dusty-lilac" />
+                      </span>
+                      <div>
+                        <h3 className="text-xs font-extrabold text-french-navy">
+                          Top Borrowers 🛍️
+                        </h3>
+                        <p className="font-mono text-[9px] text-muted">
+                          Fashion raiding champions
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-buttercream px-2 py-0.5 font-mono text-[9px] font-bold text-dusty-lilac border border-border-neutral">
+                      Last 90 Days
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    {!analyticsData ||
+                    analyticsData.topBorrowers.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center py-6 text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-buttercream text-dusty-lilac shadow-2xs">
+                          <Users className="h-5 w-5" />
+                        </div>
+                        <p className="mt-2 text-xs font-bold text-midnight-slate">
+                          No Borrows Stamped Yet
+                        </p>
+                        <p className="mt-0.5 max-w-xs text-[10px] text-muted">
+                          Request a piece from this circle closet to earn the
+                          first borrowing badge!
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {analyticsData.topBorrowers.map((entry) => {
+                          const rankBadge =
+                            entry.rank === 1
+                              ? {
+                                  emoji: "🥇",
+                                  label: "1st",
+                                  color:
+                                    "bg-amber-100 text-amber-800 border-amber-300",
+                                }
+                              : entry.rank === 2
+                              ? {
+                                  emoji: "🥈",
+                                  label: "2nd",
+                                  color:
+                                    "bg-slate-200 text-slate-800 border-slate-300",
+                                }
+                              : {
+                                  emoji: "🥉",
+                                  label: "3rd",
+                                  color:
+                                    "bg-orange-100 text-orange-800 border-orange-300",
+                                };
+
+                          const initials = (
+                            entry.full_name ||
+                            entry.email ||
+                            "Bestie"
+                          )
+                            .split(" ")
+                            .map((p) => p[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase();
+
+                          const isMe = entry.user_id === currentUserId;
+
+                          return (
+                            <div
+                              key={`borrower-${entry.user_id}`}
+                              className="flex items-center justify-between gap-2.5 rounded-xl border border-border-neutral bg-buttercream p-2.5 shadow-2xs transition hover:border-dusty-lilac"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className={cn(
+                                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-extrabold shadow-2xs",
+                                    rankBadge.color
+                                  )}
+                                  title={`Rank #${entry.rank}`}
+                                >
+                                  {rankBadge.emoji}
+                                </span>
+
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong bg-chalk text-[10px] font-extrabold text-french-navy">
+                                  {initials}
+                                </div>
+
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold text-midnight-slate">
+                                    {entry.full_name ||
+                                      entry.email ||
+                                      "Circle Member"}
+                                    {isMe && (
+                                      <span className="ml-1 font-mono text-[9px] font-bold text-dusty-lilac">
+                                        (You)
+                                      </span>
+                                    )}
+                                  </p>
+                                  <p className="font-mono text-[10px] text-muted">
+                                    Rank #{entry.rank} Borrower
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="shrink-0 rounded-lg bg-chalk px-2.5 py-1 text-right border border-border-neutral">
+                                <p className="font-mono text-xs font-extrabold text-french-navy">
+                                  {entry.activity_count}
+                                </p>
+                                <p className="font-mono text-[8px] uppercase tracking-wider text-muted">
+                                  {entry.activity_count === 1
+                                    ? "Piece Borrowed"
+                                    : "Pieces Borrowed"}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Integrated Docked Bottom Nav */}
@@ -1768,8 +2469,8 @@ export default function CircleDetailClient({
           <div className="w-full max-w-sm rounded-3xl border border-border-neutral bg-buttercream p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
-                  CIRCLE ROSTER // {circle.name}
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+                  Circle Members • {circle.name}
                 </p>
                 <h2
                   id="manage-circle-members-title"
@@ -2032,8 +2733,8 @@ export default function CircleDetailClient({
           <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-[32px] sm:rounded-[32px] border border-border-neutral bg-buttercream p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-2 border-b border-border-neutral pb-3">
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
-                  HELP A BESTIE // SUGGEST ITEM
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+                  Suggest a Look
                 </p>
                 <h2
                   id="suggest-item-drawer-title"
@@ -2150,6 +2851,19 @@ export default function CircleDetailClient({
           </div>
         </div>
       )}
+
+      {/* Contextual Circle Hub QR Scanner Modal */}
+      <QRScannerModal
+        isOpen={isCircleScannerOpen}
+        onClose={() => setIsCircleScannerOpen(false)}
+        contextTitle={`Scan QR in ${circle.name}`}
+        onSuccess={() => {
+          showFeedback("success", "🤝 In-person handoff verified successfully!");
+          startTransition(() => {
+            router.refresh();
+          });
+        }}
+      />
     </div>
   );
 }

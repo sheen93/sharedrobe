@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import MyDrobeClient, { type WardrobeItem } from "./MyDrobeClient";
+import { getWishlistItems } from "@/app/sharedrobe/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ interface DbItemWithShares {
   created_at: string;
   status: string | null;
   borrowed_by: string | null;
+  size?: string | null;
   borrower: { id: string; full_name: string | null; email: string } | null;
   circle_items: Array<{ circle_id: string }> | null;
 }
@@ -28,29 +30,42 @@ export default async function MyDrobePage() {
     redirect("/login");
   }
 
-  const { data: rawItems, error } = await supabase
-    .from("items")
-    .select(`
-      id,
-      title,
-      category,
-      tags,
-      image_url,
-      owner_id,
-      status,
-      borrowed_by,
-      created_at,
-      borrower:borrowed_by (
+  const [
+    { data: rawItems, error },
+    { data: profileSizes },
+    wishlistRes,
+  ] = await Promise.all([
+    supabase
+      .from("items")
+      .select(`
         id,
-        full_name,
-        email
-      ),
-      circle_items (
-        circle_id
-      )
-    `)
-    .eq("owner_id", user.id)
-    .order("created_at", { ascending: false });
+        title,
+        category,
+        tags,
+        image_url,
+        owner_id,
+        status,
+        borrowed_by,
+        size,
+        created_at,
+        borrower:borrowed_by (
+          id,
+          full_name,
+          email
+        ),
+        circle_items (
+          circle_id
+        )
+      `)
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("top_size, bottom_size, shoe_size")
+      .eq("id", user.id)
+      .maybeSingle(),
+    getWishlistItems(),
+  ]);
 
   if (error) {
     console.error("[MyDrobePage] Failed to fetch items:", error);
@@ -70,7 +85,17 @@ export default async function MyDrobePage() {
     status: item.status || "Available",
     borrowedBy: item.borrowed_by,
     borrowerName: item.borrower?.full_name || item.borrower?.email || null,
+    size: item.size || null,
   }));
 
-  return <MyDrobeClient initialItems={initialItems} userId={user.id} />;
+  return (
+    <MyDrobeClient
+      initialItems={initialItems}
+      userId={user.id}
+      userSizes={profileSizes || null}
+      initialWishlistItems={
+        wishlistRes.success && wishlistRes.data ? wishlistRes.data : []
+      }
+    />
+  );
 }

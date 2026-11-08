@@ -875,3 +875,418 @@ export async function deleteOutfit(outfitId: string): Promise<OutfitActionResult
     message: `Deleted lookbook "${outfit.title}".`,
   };
 }
+
+/**
+ * 6. Allows an outfit creator to remove an individual garment from their lookbook.
+ *    Enforces MIN_OUTFIT_ITEMS (1 piece minimum; if 1 piece left, prompts to delete lookbook).
+ */
+export async function removeOutfitItem(
+  outfitId: string,
+  itemId: string
+): Promise<OutfitActionResult> {
+  if (!isValidUuid(outfitId) || !isValidUuid(itemId)) {
+    return { success: false, error: "Invalid lookbook or garment ID." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      success: false,
+      error: "Your session has expired. Please sign in again.",
+    };
+  }
+
+  const trimmedOutfitId = outfitId.trim();
+  const trimmedItemId = itemId.trim();
+
+  const { data: outfit, error: outfitError } = await supabase
+    .from("outfits")
+    .select("id, creator_id, circle_id, title")
+    .eq("id", trimmedOutfitId)
+    .maybeSingle();
+
+  if (outfitError || !outfit) {
+    return { success: false, error: "Lookbook not found." };
+  }
+
+  if (outfit.creator_id !== user.id) {
+    return {
+      success: false,
+      error: "Only the lookbook creator can modify items in this fit.",
+    };
+  }
+
+  // Count items currently attached to this outfit
+  const { count, error: countError } = await supabase
+    .from("outfit_items")
+    .select("id", { count: "exact", head: true })
+    .eq("outfit_id", trimmedOutfitId);
+
+  if (countError || count === null) {
+    return {
+      success: false,
+      error: "Could not verify items in this lookbook. Please try again.",
+    };
+  }
+
+  if (count <= MIN_OUTFIT_ITEMS) {
+    return {
+      success: false,
+      error: `A lookbook must contain at least ${MIN_OUTFIT_ITEMS} piece. To remove this entire fit, tap Delete Lookbook.`,
+    };
+  }
+
+  const { error: deleteError } = await supabase
+    .from("outfit_items")
+    .delete()
+    .eq("outfit_id", trimmedOutfitId)
+    .eq("item_id", trimmedItemId);
+
+  if (deleteError) {
+    console.error("[removeOutfitItem] Delete error:", deleteError);
+    return {
+      success: false,
+      error: "Could not remove garment from lookbook. Please try again.",
+    };
+  }
+
+  // Touch updated_at on the outfit
+  await supabase
+    .from("outfits")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", trimmedOutfitId);
+
+  revalidatePath(`/outfits/${trimmedOutfitId}`);
+  revalidatePath("/outfits/builder");
+  revalidatePath("/sharedrobe");
+  if (outfit.circle_id) {
+    revalidatePath(`/sharedrobe/${outfit.circle_id}`);
+  }
+
+  return {
+    success: true,
+    message: "Piece removed from lookbook.",
+  };
+}
+
+/**
+ * 7. Allows an outfit creator to add garments to their lookbook.
+ *    Enforces MAX_OUTFIT_ITEMS (max 8 garments total).
+ */
+export async function addOutfitItems(
+  outfitId: string,
+  itemIds: string[]
+): Promise<OutfitActionResult> {
+  if (!isValidUuid(outfitId)) {
+    return { success: false, error: "Invalid lookbook ID." };
+  }
+
+  if (!Array.isArray(itemIds) || itemIds.length === 0) {
+    return {
+      success: false,
+      error: "Please select at least 1 garment to add to your lookbook.",
+    };
+  }
+
+  if (itemIds.some((id) => !isValidUuid(id))) {
+    return {
+      success: false,
+      error: "One or more selected garment IDs are invalid.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      success: false,
+      error: "Your session has expired. Please sign in again.",
+    };
+  }
+
+  const trimmedOutfitId = outfitId.trim();
+
+  const { data: outfit, error: outfitError } = await supabase
+    .from("outfits")
+    .select("id, creator_id, circle_id, title")
+    .eq("id", trimmedOutfitId)
+    .maybeSingle();
+
+  if (outfitError || !outfit) {
+    return { success: false, error: "Lookbook not found." };
+  }
+
+  if (outfit.creator_id !== user.id) {
+    return {
+      success: false,
+      error: "Only the lookbook creator can modify items in this fit.",
+    };
+  }
+
+  // Fetch current outfit items to avoid duplicate insertion and check cap
+  const { data: existingItems, error: existingError } = await supabase
+    .from("outfit_items")
+    .select("item_id")
+    .eq("outfit_id", trimmedOutfitId);
+
+  if (existingError || !existingItems) {
+    return {
+      success: false,
+      error: "Could not load current lookbook items. Please try again.",
+    };
+  }
+
+  const existingIdSet = new Set(existingItems.map((row) => row.item_id));
+  const uniqueCandidateIds = deduplicateItemIds(itemIds);
+  const newIdsToAdd = uniqueCandidateIds.filter((id) => !existingIdSet.has(id));
+
+  if (newIdsToAdd.length === 0) {
+    return {
+      success: false,
+      error: "The selected garments are already in this lookbook.",
+    };
+  }
+
+  if (existingIdSet.size + newIdsToAdd.length > MAX_OUTFIT_ITEMS) {
+    return {
+      success: false,
+      error: `A lookbook can contain at most ${MAX_OUTFIT_ITEMS} garments (current: ${existingIdSet.size}).`,
+    };
+  }
+
+  // Verify accessibility: items must exist
+  const { data: accessibleItems, error: itemsError } = await supabase
+    .from("items")
+    .select("id")
+    .in("id", newIdsToAdd);
+
+  if (itemsError || !accessibleItems || accessibleItems.length !== newIdsToAdd.length) {
+    return {
+      success: false,
+      error: "One or more selected garments could not be verified.",
+    };
+  }
+
+  const rowsToInsert = newIdsToAdd.map((itemId) => ({
+    outfit_id: trimmedOutfitId,
+    item_id: itemId,
+  }));
+
+  const { error: insertError } = await supabase
+    .from("outfit_items")
+    .insert(rowsToInsert);
+
+  if (insertError) {
+    console.error("[addOutfitItems] Insert error:", insertError);
+    return {
+      success: false,
+      error: "Could not add garments to lookbook. Please try again.",
+    };
+  }
+
+  // Touch updated_at on the outfit
+  await supabase
+    .from("outfits")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", trimmedOutfitId);
+
+  revalidatePath(`/outfits/${trimmedOutfitId}`);
+  revalidatePath("/outfits/builder");
+  revalidatePath("/sharedrobe");
+  if (outfit.circle_id) {
+    revalidatePath(`/sharedrobe/${outfit.circle_id}`);
+  }
+
+  return {
+    success: true,
+    message:
+      newIdsToAdd.length === 1
+        ? "Added 1 piece to your lookbook! ✨"
+        : `Added ${newIdsToAdd.length} pieces to your lookbook! ✨`,
+  };
+}
+
+/**
+ * 8. Fetches eligible garments that can be added to this lookbook
+ *    (User's personal closet + garments in the lookbook's circle, excluding items already present).
+ */
+export async function getEligibleItemsForLookbook(
+  outfitId: string
+): Promise<{
+  success: boolean;
+  data?: {
+    id: string;
+    title: string;
+    category: string;
+    tags: string[];
+    image_url: string;
+    owner_id: string;
+    ownerName: string;
+    status: string;
+  }[];
+  error?: string;
+}> {
+  if (!isValidUuid(outfitId)) {
+    return { success: false, error: "Invalid lookbook ID." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, error: "Please sign in to access garments." };
+  }
+
+  const trimmedOutfitId = outfitId.trim();
+
+  const { data: outfit, error: outfitError } = await supabase
+    .from("outfits")
+    .select("id, creator_id, circle_id")
+    .eq("id", trimmedOutfitId)
+    .maybeSingle();
+
+  if (outfitError || !outfit) {
+    return { success: false, error: "Lookbook not found." };
+  }
+
+  // Fetch already-attached items
+  const { data: currentOutfitItems } = await supabase
+    .from("outfit_items")
+    .select("item_id")
+    .eq("outfit_id", trimmedOutfitId);
+
+  const attachedIdSet = new Set(
+    (currentOutfitItems ?? []).map((row) => row.item_id)
+  );
+
+  // 1. Fetch user's own items
+  const { data: myItems, error: myItemsError } = await supabase
+    .from("items")
+    .select("id, title, category, tags, image_url, owner_id, status")
+    .eq("owner_id", user.id);
+
+  if (myItemsError) {
+    return { success: false, error: "Could not fetch your closet items." };
+  }
+
+  // 2. If circle-linked, fetch circle garments
+  const circleGarments: {
+    id: string;
+    title: string;
+    category: string;
+    tags: string[];
+    image_url: string;
+    owner_id: string;
+    status: string;
+  }[] = [];
+
+  if (outfit.circle_id) {
+    const { data: circleItemRows } = await supabase
+      .from("circle_items")
+      .select(
+        `
+        items:item_id (
+          id,
+          title,
+          category,
+          tags,
+          image_url,
+          owner_id,
+          status
+        )
+      `
+      )
+      .eq("circle_id", outfit.circle_id);
+
+    for (const row of circleItemRows ?? []) {
+      const item = Array.isArray(row.items) ? row.items[0] : row.items;
+      if (item && item.id) {
+        circleGarments.push({
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          tags: Array.isArray(item.tags) ? item.tags : [],
+          image_url: item.image_url,
+          owner_id: item.owner_id,
+          status: item.status,
+        });
+      }
+    }
+  }
+
+  // Combine and deduplicate
+  const allCandidatesMap = new Map<
+    string,
+    {
+      id: string;
+      title: string;
+      category: string;
+      tags: string[];
+      image_url: string;
+      owner_id: string;
+      status: string;
+    }
+  >();
+
+  for (const item of myItems ?? []) {
+    if (!attachedIdSet.has(item.id)) {
+      allCandidatesMap.set(item.id, {
+        id: item.id,
+        title: item.title,
+        category: item.category,
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        image_url: item.image_url,
+        owner_id: item.owner_id,
+        status: item.status,
+      });
+    }
+  }
+
+  for (const item of circleGarments) {
+    if (!attachedIdSet.has(item.id) && !allCandidatesMap.has(item.id)) {
+      allCandidatesMap.set(item.id, item);
+    }
+  }
+
+  const distinctOwnerIds = Array.from(
+    new Set(Array.from(allCandidatesMap.values()).map((i) => i.owner_id))
+  );
+
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, email")
+    .in("id", distinctOwnerIds);
+
+  const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+  const result = Array.from(allCandidatesMap.values()).map((item) => {
+    const isMine = item.owner_id === user.id;
+    const prof = profileMap.get(item.owner_id);
+    const ownerName = isMine
+      ? "You"
+      : prof?.full_name || prof?.email?.split("@")[0] || "Circle Friend";
+
+    return {
+      ...item,
+      ownerName,
+    };
+  });
+
+  return {
+    success: true,
+    data: result,
+  };
+}
+

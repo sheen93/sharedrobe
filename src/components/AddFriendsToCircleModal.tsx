@@ -146,9 +146,9 @@ export default function AddFriendsToCircleModal({
         {/* Header */}
         <div className="flex items-start justify-between border-b border-border-neutral pb-3.5">
           <div className="min-w-0 pr-3">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
               <Users size={12} className="shrink-0" />
-              <span>SHARE DROBE // CIRCLE ROSTER</span>
+              <span>Circle Members</span>
             </div>
             <h2 className="mt-1 text-base font-bold text-midnight-slate truncate">
               Add Friends to Circle

@@ -31,7 +31,7 @@ export default function LoginPage() {
       <main className="flex w-full max-w-md flex-1 flex-col justify-center bg-buttercream p-5 sm:flex-initial sm:rounded-[32px] sm:border sm:border-border-neutral sm:shadow-2xl">
         {/* App Header */}
         <ScreenHeader
-          meta={mode === "signin" ? "AUTH // SIGN_IN" : "AUTH // SIGN_UP"}
+          meta={mode === "signin" ? "Sign In" : "Create Account"}
           title={mode === "signin" ? "Welcome Back" : "Join ShareDrobe"}
           action={
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-french-navy">
@@ -50,7 +50,7 @@ export default function LoginPage() {
           label={
             mode === "signin"
               ? "Access your digitized wardrobe"
-              : "Create your circular closet database"
+              : "Share garments with your circles"
           }
           className="mt-3"
         />

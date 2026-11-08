@@ -4,7 +4,9 @@ import { isValidUuid } from "@/app/items/constants";
 import ItemDetailClient, {
   type ItemDetailData,
   type FriendOption,
+  type OwnerPendingBorrowRequest,
 } from "./ItemDetailClient";
+import type { ItemHistoryEvent } from "@/app/sharedrobe/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -98,20 +100,62 @@ export default async function ItemDetailPage({
     id: string;
     durationIntent: string;
   } | null = null;
+  const ownerPendingBorrowRequests: OwnerPendingBorrowRequest[] = [];
+  const currentSharedCircles: { id: string; name: string }[] = [];
 
   if (isOwner) {
-    const { data: friendshipsData } = await supabase
-      .from("friendships")
-      .select(`
-        id,
-        requester_id,
-        addressee_id,
-        status,
-        requester:requester_id (id, full_name, email),
-        addressee:addressee_id (id, full_name, email)
-      `)
-      .eq("status", "accepted")
-      .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+    const [
+      { data: friendshipsData },
+      { data: pendingRequestsData },
+      { data: itemSharedCirclesData },
+    ] = await Promise.all([
+      supabase
+        .from("friendships")
+        .select(`
+          id,
+          requester_id,
+          addressee_id,
+          status,
+          requester:requester_id (id, full_name, email),
+          addressee:addressee_id (id, full_name, email)
+        `)
+        .eq("status", "accepted")
+        .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
+      supabase
+        .from("borrow_requests")
+        .select(`
+          id,
+          requester_id,
+          circle_id,
+          duration_intent,
+          status,
+          created_at,
+          requester:requester_id (id, full_name, email),
+          circle:circle_id (id, name)
+        `)
+        .eq("item_id", id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("circle_items")
+        .select("circle_id, circle:circle_id (id, name)")
+        .eq("item_id", id),
+    ]);
+
+    if (itemSharedCirclesData) {
+      interface DbItemSharedCircleRow {
+        circle_id: string;
+        circle: { id: string; name: string } | null;
+      }
+      for (const row of itemSharedCirclesData as unknown as DbItemSharedCircleRow[]) {
+        if (row.circle) {
+          currentSharedCircles.push({
+            id: row.circle.id,
+            name: row.circle.name,
+          });
+        }
+      }
+    }
 
     interface DbFriendshipRow {
       requester_id: string;
@@ -131,6 +175,33 @@ export default async function ItemDetailPage({
           email: other.email,
         });
       }
+    });
+
+    interface DbPendingReqRow {
+      id: string;
+      requester_id: string;
+      circle_id: string;
+      duration_intent: string;
+      status: string;
+      created_at: string;
+      requester: { id: string; full_name: string | null; email: string } | null;
+      circle: { id: string; name: string } | null;
+    }
+
+    const rawPending =
+      (pendingRequestsData as unknown as DbPendingReqRow[]) || [];
+    rawPending.forEach((pr) => {
+      ownerPendingBorrowRequests.push({
+        id: pr.id,
+        requesterId: pr.requester_id,
+        requesterName:
+          pr.requester?.full_name || pr.requester?.email || "A circle bestie",
+        requesterEmail: pr.requester?.email,
+        circleId: pr.circle_id,
+        circleName: pr.circle?.name || "Shared Circle",
+        durationIntent: pr.duration_intent,
+        createdAt: pr.created_at,
+      });
     });
   } else {
     interface DbSharedCircleRow {
@@ -202,6 +273,15 @@ export default async function ItemDetailPage({
     createdAt: itemData.created_at,
   };
 
+  // 4. Fetch 90-day unified Garment Passport history
+  const { data: timelineData } = await supabase
+    .from("item_history_timeline")
+    .select("*")
+    .eq("item_id", id)
+    .order("created_at", { ascending: false });
+
+  const initialTimelineEvents = (timelineData ?? []) as ItemHistoryEvent[];
+
   return (
     <ItemDetailClient
       item={item}
@@ -211,6 +291,9 @@ export default async function ItemDetailPage({
       backHref={backHref}
       borrowCircle={borrowCircle}
       initialPendingBorrowRequest={initialPendingBorrowRequest}
+      ownerPendingBorrowRequests={ownerPendingBorrowRequests}
+      initialTimelineEvents={initialTimelineEvents}
+      currentSharedCircles={currentSharedCircles}
     />
   );
 }

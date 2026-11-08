@@ -13,7 +13,7 @@ export default function ScreenHeader({ meta, title, action }: ScreenHeaderProps)
   return (
     <header className="flex items-center justify-between border-b border-border-neutral px-2 pt-2 pb-4">
       <div>
-        <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">{meta}</p>
+        <p className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">{meta}</p>
         <h1 className="text-2xl font-bold tracking-tight text-french-navy">{title}</h1>
       </div>
       {action}

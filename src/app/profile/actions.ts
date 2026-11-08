@@ -93,3 +93,15 @@ export async function signOut(): Promise<void> {
   revalidatePath("/", "layout");
   redirect("/login");
 }
+
+export async function updateUserSizes(
+  top?: string | null,
+  bottom?: string | null,
+  shoe?: string | null
+) {
+  const { updateUserSizes: executeUpdateUserSizes } = await import(
+    "@/app/sharedrobe/actions"
+  );
+  return executeUpdateUserSizes(top, bottom, shoe);
+}
+

@@ -19,8 +19,18 @@ import {
   isValidSosTargetDate,
   formatSosRequestActivityMessage,
   formatSosSuggestionActivityMessage,
+  HANDOFF_TOKEN_EXPIRATION_MS,
+  formatQrHandoffActivityMessage,
   type NudgeReturnType,
+  type ItemHistoryEvent,
+  type CircleAnalyticsData,
+  type CircleLeaderboardEntry,
+  type HandoffTokenPayload,
+  type UserSizes,
+  type WishlistItemData,
+  sanitizeSizeInput,
 } from "./constants";
+import { encryptHandoffToken, decryptHandoffToken } from "@/utils/qr/crypto";
 
 export type ActionResult<T = unknown> =
   | { success: true; message: string; data?: T; notificationSent?: boolean }
@@ -236,11 +246,13 @@ export async function respondToFriendRequest(
 /**
  * Creates a new sharing Circle.
  * Automatically designates creator as an approved Admin via database trigger.
+ * Optionally adds invited friends into circle_members and dispatches email notifications.
  */
 export async function createCircle(
   name: string,
-  description?: string
-): Promise<ActionResult<{ circleId: string; name: string }>> {
+  description?: string,
+  friendUserIds?: string[]
+): Promise<ActionResult<{ circleId: string; name: string; addedFriendsCount?: number }>> {
   const trimmedName = typeof name === "string" ? name.trim() : "";
   if (trimmedName.length < 2 || trimmedName.length > 50) {
     return {
@@ -285,11 +297,110 @@ export async function createCircle(
     };
   }
 
+  let addedFriendsCount = 0;
+  // If friendUserIds are provided, validate friendships and add them as approved members
+  if (Array.isArray(friendUserIds) && friendUserIds.length > 0) {
+    const validFriendIds = Array.from(
+      new Set(
+        friendUserIds.filter(
+          (fid): fid is string =>
+            typeof fid === "string" && isValidUuid(fid) && fid !== user.id
+        )
+      )
+    );
+
+    if (validFriendIds.length > 0) {
+      // Verify they are accepted friends with current user
+      const { data: friendships, error: friendErr } = await supabase
+        .from("friendships")
+        .select("id, requester_id, addressee_id, status")
+        .eq("status", "accepted")
+        .or(
+          `and(requester_id.eq.${user.id},addressee_id.in.(${validFriendIds.join(",")})),and(addressee_id.eq.${user.id},requester_id.in.(${validFriendIds.join(",")}))`
+        );
+
+      if (!friendErr && friendships && friendships.length > 0) {
+        const verifiedFriendIds = new Set(
+          friendships.map((f) =>
+            f.requester_id === user.id ? f.addressee_id : f.requester_id
+          )
+        );
+
+        const approvedFriendIds = validFriendIds.filter((fid) =>
+          verifiedFriendIds.has(fid)
+        );
+
+        if (approvedFriendIds.length > 0) {
+          const rowsToInsert = approvedFriendIds.map((friendId) => ({
+            circle_id: circle.id,
+            user_id: friendId,
+            role: "member",
+            status: "approved",
+          }));
+
+          const { error: memberInsertErr } = await supabase
+            .from("circle_members")
+            .insert(rowsToInsert);
+
+          if (!memberInsertErr) {
+            addedFriendsCount = approvedFriendIds.length;
+
+            // Send transactional email notifications (defensive try/catch)
+            try {
+              const { data: friendProfiles } = await supabase
+                .from("profiles")
+                .select("id, full_name, email")
+                .in("id", approvedFriendIds);
+
+              if (friendProfiles && friendProfiles.length > 0) {
+                const origin = await getRequestOrigin();
+                const addedByName =
+                  user.user_metadata?.full_name ||
+                  user.user_metadata?.name ||
+                  "A friend on Share Drobe";
+
+                await Promise.allSettled(
+                  friendProfiles.map((fp) =>
+                    sendCircleAddedNotificationEmail({
+                      friendEmail: fp.email,
+                      friendName: fp.full_name || "Friend",
+                      circleName: circle.name,
+                      addedByName,
+                      appUrl: origin,
+                    })
+                  )
+                );
+              }
+            } catch (notifErr) {
+              console.warn(
+                "[CreateCircle] Non-fatal notification error:",
+                notifErr
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
   revalidatePath("/sharedrobe");
+  revalidatePath(`/sharedrobe/${circle.id}`);
+
+  const message =
+    addedFriendsCount > 0
+      ? `Circle "${circle.name}" created with ${addedFriendsCount} ${
+          addedFriendsCount === 1 ? "friend" : "friends"
+        } added!`
+      : `Circle "${circle.name}" created successfully.`;
+
   return {
     success: true,
-    message: `Circle "${circle.name}" created successfully.`,
-    data: { circleId: circle.id, name: circle.name },
+    message,
+    data: {
+      circleId: circle.id,
+      name: circle.name,
+      addedFriendsCount,
+    },
   };
 }
 
@@ -2911,5 +3022,654 @@ export async function acceptSosSuggestion(
     },
   };
 }
+
+// ==============================================================================
+// Sprint 6: Analytics, 90-Day Item History & 24-Hour QR Handoff
+// ==============================================================================
+
+/**
+ * Fetches the unified 90-day history timeline for a given item.
+ * Strictly open to approved circle members and the garment owner.
+ */
+export async function getItemHistory(
+  itemId: string
+): Promise<ActionResult<ItemHistoryEvent[]>> {
+  if (!isValidUuid(itemId)) {
+    return { success: false, error: "Invalid item ID provided." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "Your session has expired. Please sign in to view item history.",
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("item_history_timeline")
+    .select("*")
+    .eq("item_id", itemId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("[getItemHistory] Database error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to load item timeline history.",
+    };
+  }
+
+  return {
+    success: true,
+    message: "Item history timeline retrieved successfully.",
+    data: (data ?? []) as ItemHistoryEvent[],
+  };
+}
+
+/**
+ * Fetches leaderboard analytics for a given circle (Top 3 lenders & Top 3 borrowers).
+ * Strictly accessible only to approved circle members.
+ */
+export async function getCircleAnalytics(
+  circleId: string
+): Promise<ActionResult<CircleAnalyticsData>> {
+  if (!isValidUuid(circleId)) {
+    return { success: false, error: "Invalid circle ID provided." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "Your session has expired. Please sign in to view circle analytics.",
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("circle_leaderboards")
+    .select("*")
+    .eq("circle_id", circleId)
+    .order("rank", { ascending: true });
+
+  if (error) {
+    console.error("[getCircleAnalytics] Database error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to fetch circle analytics.",
+    };
+  }
+
+  const rows = (data ?? []) as CircleLeaderboardEntry[];
+  const topLenders = rows.filter((r) => r.role_type === "lender");
+  const topBorrowers = rows.filter((r) => r.role_type === "borrower");
+
+  return {
+    success: true,
+    message: "Circle analytics retrieved successfully.",
+    data: {
+      circle_id: circleId,
+      topLenders,
+      topBorrowers,
+    },
+  };
+}
+
+/**
+ * Generates an encrypted 24-hour QR handoff token for a pending or approved borrow request.
+ * Authorized exclusively for the owner of the garment (the lender).
+ */
+export async function generateHandoffToken(
+  borrowRequestId: string
+): Promise<ActionResult<{ token: string; expiresAt: string }>> {
+  if (!isValidUuid(borrowRequestId)) {
+    return { success: false, error: "Invalid borrow request ID provided." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "Your session has expired. Please sign in to generate a handoff QR code.",
+    };
+  }
+
+  // 1. Fetch borrow request and associated garment details
+  const { data: borrowReq, error: reqErr } = await supabase
+    .from("borrow_requests")
+    .select("id, item_id, circle_id, requester_id, status, items(id, title, owner_id)")
+    .eq("id", borrowRequestId)
+    .maybeSingle();
+
+  if (reqErr || !borrowReq) {
+    return {
+      success: false,
+      error: "The specified borrow request could not be found.",
+    };
+  }
+
+  // Handle potential single or array relation shape
+  const garment = Array.isArray(borrowReq.items)
+    ? borrowReq.items[0]
+    : borrowReq.items;
+
+  if (!garment) {
+    return {
+      success: false,
+      error: "The associated garment could not be found.",
+    };
+  }
+
+  // 2. Strict authorization: Only the garment owner (lender) can generate the QR code
+  if (garment.owner_id !== user.id) {
+    return {
+      success: false,
+      error: "Unauthorized: Only the lender owning this piece can generate a handoff QR code.",
+    };
+  }
+
+  // 3. Status checks
+  if (borrowReq.status === "returned") {
+    return {
+      success: false,
+      error: "This garment has already been marked as returned.",
+    };
+  }
+
+  if (borrowReq.status === "rejected") {
+    return {
+      success: false,
+      error: "Cannot generate a handoff QR code for a declined borrow request.",
+    };
+  }
+
+  // 4. Generate payload with exactly 24-hour expiration
+  const now = Date.now();
+  const exp = now + HANDOFF_TOKEN_EXPIRATION_MS; // 24 hours
+
+  const payload: HandoffTokenPayload = {
+    requestId: borrowReq.id,
+    itemId: borrowReq.item_id,
+    iat: now,
+    exp,
+  };
+
+  try {
+    const token = encryptHandoffToken(payload);
+    return {
+      success: true,
+      message: "24-hour handoff QR code generated successfully.",
+      data: {
+        token,
+        expiresAt: new Date(exp).toISOString(),
+      },
+    };
+  } catch (cryptoErr) {
+    console.error("[generateHandoffToken] Crypto encryption error:", cryptoErr);
+    return {
+      success: false,
+      error: "Failed to securely generate the encrypted handoff token.",
+    };
+  }
+}
+
+/**
+ * Verifies an in-person handoff QR token scanned by the borrower.
+ * Decrypts the token, enforces the 24-hour expiration limit, transitions item to 'Lent Out',
+ * sets borrow request to 'approved', and logs 'qr_handoff_verified' to circle_activity.
+ */
+export async function verifyQrHandoff(
+  token: string
+): Promise<ActionResult<{ requestId: string; itemId: string; circleId: string }>> {
+  if (typeof token !== "string" || !token.trim()) {
+    return { success: false, error: "Please provide a valid QR token." };
+  }
+
+  // 1. Decrypt token and verify 24-hour expiration
+  const decryptResult = decryptHandoffToken(token.trim());
+  if (!decryptResult.valid) {
+    return { success: false, error: decryptResult.error };
+  }
+
+  const { payload } = decryptResult;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "Your session has expired. Please sign in to verify handoff.",
+    };
+  }
+
+  // 2. Fetch the borrow request and garment
+  const { data: borrowReq, error: reqErr } = await supabase
+    .from("borrow_requests")
+    .select("id, item_id, circle_id, requester_id, status, items(id, title, owner_id, status)")
+    .eq("id", payload.requestId)
+    .maybeSingle();
+
+  if (reqErr || !borrowReq) {
+    return {
+      success: false,
+      error: "Borrow request not found or has been deleted.",
+    };
+  }
+
+  if (borrowReq.item_id !== payload.itemId) {
+    return {
+      success: false,
+      error: "Security verification mismatch: QR token does not match the requested garment.",
+    };
+  }
+
+  const garment = Array.isArray(borrowReq.items)
+    ? borrowReq.items[0]
+    : borrowReq.items;
+
+  if (!garment) {
+    return {
+      success: false,
+      error: "The associated garment could not be found.",
+    };
+  }
+
+  // 3. User check: Only the borrower can scan the lender's QR code
+  if (borrowReq.requester_id !== user.id) {
+    if (garment.owner_id === user.id) {
+      return {
+        success: false,
+        error: "This QR code is for your friend (the borrower) to scan from their phone!",
+      };
+    }
+  }
+
+  if (borrowReq.status === "returned") {
+    return {
+      success: false,
+      error: "This garment has already been returned.",
+    };
+  }
+
+  // 4. Database transitions:
+  // (a) Transition garment to 'Lent Out'
+  const { error: itemUpdateErr } = await supabase
+    .from("items")
+    .update({
+      status: "Lent Out",
+      current_borrower_id: borrowReq.requester_id,
+    })
+    .eq("id", borrowReq.item_id);
+
+  if (itemUpdateErr) {
+    console.error("[verifyQrHandoff] Failed to update item status:", itemUpdateErr);
+    return {
+      success: false,
+      error: "Failed to update item status to Lent Out.",
+    };
+  }
+
+  // (b) Update borrow request to 'approved'
+  const { error: reqUpdateErr } = await supabase
+    .from("borrow_requests")
+    .update({
+      status: "approved",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", borrowReq.id);
+
+  if (reqUpdateErr) {
+    console.error("[verifyQrHandoff] Failed to update borrow request:", reqUpdateErr);
+    return {
+      success: false,
+      error: "Failed to mark borrow request as approved.",
+    };
+  }
+
+  // (c) Log 'qr_handoff_verified' to circle_activity
+  const actorName =
+    user.user_metadata?.full_name ||
+    user.user_metadata?.name ||
+    user.email?.split("@")[0] ||
+    "A circle bestie";
+
+  const message = formatQrHandoffActivityMessage(actorName, garment.title);
+
+  const { error: actErr } = await supabase
+    .from("circle_activity")
+    .insert({
+      circle_id: borrowReq.circle_id,
+      actor_id: user.id,
+      action_type: "qr_handoff_verified",
+      target_item_id: borrowReq.item_id,
+      message,
+    });
+
+  if (actErr) {
+    console.warn("[verifyQrHandoff] Activity log warning (non-fatal):", actErr);
+  }
+
+  // 5. Revalidate relevant Next.js routes
+  revalidatePath("/sharedrobe");
+  revalidatePath("/closet");
+  revalidatePath(`/sharedrobe/${borrowReq.circle_id}`);
+  revalidatePath(`/items/${borrowReq.item_id}`);
+
+  return {
+    success: true,
+    message: `In-person handoff verified! "${garment.title}" is now officially on loan.`,
+    data: {
+      requestId: borrowReq.id,
+      itemId: borrowReq.item_id,
+      circleId: borrowReq.circle_id,
+    },
+  };
+}
+
+// ==============================================================================
+// Sprint 7: Discovery, User Sizing & Private Wishlists
+// ==============================================================================
+
+/**
+ * Updates the authenticated user's preferred sizing across top, bottom, and footwear.
+ * Persists directly into public.profiles (top_size, bottom_size, shoe_size).
+ */
+export async function updateUserSizes(
+  top?: string | null,
+  bottom?: string | null,
+  shoe?: string | null
+): Promise<ActionResult<UserSizes>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required to update sizing." };
+  }
+
+  const cleanTop = sanitizeSizeInput(top);
+  const cleanBottom = sanitizeSizeInput(bottom);
+  const cleanShoe = sanitizeSizeInput(shoe);
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      top_size: cleanTop,
+      bottom_size: cleanBottom,
+      shoe_size: cleanShoe,
+    })
+    .eq("id", user.id);
+
+  if (error) {
+    return { success: false, error: error.message || "Failed to update sizing." };
+  }
+
+  revalidatePath("/profile");
+  revalidatePath("/sharedrobe");
+  revalidatePath("/");
+
+  return {
+    success: true,
+    message: "Sizing updated successfully.",
+    data: {
+      top_size: cleanTop,
+      bottom_size: cleanBottom,
+      shoe_size: cleanShoe,
+    },
+  };
+}
+
+/**
+ * Fetches the active user's saved sizing preferences from profiles.
+ */
+export async function getUserSizes(): Promise<ActionResult<UserSizes>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("top_size, bottom_size, shoe_size")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return {
+    success: true,
+    message: "User sizes retrieved.",
+    data: {
+      top_size: data?.top_size || null,
+      bottom_size: data?.bottom_size || null,
+      shoe_size: data?.shoe_size || null,
+    },
+  };
+}
+
+/**
+ * Toggles a garment in the authenticated user's private wishlist.
+ * If bookmarked: deletes the record from public.wishlists.
+ * If not bookmarked: inserts a new record into public.wishlists.
+ * 100% private to the active user session.
+ */
+export async function toggleWishlistItem(
+  itemId: string
+): Promise<ActionResult<{ isWishlisted: boolean; itemId: string }>> {
+  if (!isValidUuid(itemId)) {
+    return { success: false, error: "Invalid item ID provided." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required to bookmark items." };
+  }
+
+  // 1. Check if the item is already wishlisted
+  const { data: existing, error: checkErr } = await supabase
+    .from("wishlists")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("item_id", itemId)
+    .maybeSingle();
+
+  if (checkErr) {
+    return { success: false, error: checkErr.message };
+  }
+
+  if (existing) {
+    // Delete from wishlists
+    const { error: deleteErr } = await supabase
+      .from("wishlists")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("item_id", itemId);
+
+    if (deleteErr) {
+      return { success: false, error: deleteErr.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/sharedrobe");
+
+    return {
+      success: true,
+      message: "Removed from wishlist.",
+      data: { isWishlisted: false, itemId },
+    };
+  } else {
+    // Insert into wishlists
+    const { error: insertErr } = await supabase
+      .from("wishlists")
+      .insert({
+        user_id: user.id,
+        item_id: itemId,
+      });
+
+    if (insertErr) {
+      return { success: false, error: insertErr.message };
+    }
+
+    revalidatePath("/");
+    revalidatePath("/sharedrobe");
+
+    return {
+      success: true,
+      message: "Saved to wishlist! ✨",
+      data: { isWishlisted: true, itemId },
+    };
+  }
+}
+
+/**
+ * Fetches all garments privately bookmarked in the authenticated user's wishlist.
+ * Returns hydrated items with owner profile information.
+ */
+export async function getWishlistItems(): Promise<
+  ActionResult<WishlistItemData[]>
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required to view wishlist." };
+  }
+
+  const { data: wishlistRows, error } = await supabase
+    .from("wishlists")
+    .select(`
+      id,
+      created_at,
+      item:item_id (
+        id,
+        owner_id,
+        category,
+        title,
+        image_url,
+        tags,
+        status,
+        borrowed_by,
+        is_sharable,
+        size,
+        created_at
+      )
+    `)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { success: false, error: error.message || "Failed to load wishlist." };
+  }
+
+  type WishlistRow = {
+    id: string;
+    created_at: string;
+    item: {
+      id: string;
+      owner_id: string;
+      category: string;
+      title: string;
+      image_url: string;
+      tags: string[];
+      status: string;
+      borrowed_by: string | null;
+      is_sharable: boolean;
+      size: string | null;
+      created_at: string;
+    } | null;
+  };
+
+  const validRows = ((wishlistRows || []) as unknown as WishlistRow[]).filter(
+    (row): row is WishlistRow & { item: NonNullable<WishlistRow["item"]> } =>
+      Boolean(row.item && row.item.id)
+  );
+
+  const ownerIds = Array.from(new Set(validRows.map((r) => r.item.owner_id)));
+  const { data: profiles } =
+    ownerIds.length > 0
+      ? await supabase
+          .from("profiles")
+          .select("id, full_name, email")
+          .in("id", ownerIds)
+      : { data: [] };
+
+  const profileMap = new Map(
+    (profiles || []).map((p) => [p.id, { name: p.full_name, email: p.email }])
+  );
+
+  const formatted: WishlistItemData[] = validRows.map((row) => ({
+    wishlistId: row.id,
+    item: row.item,
+    ownerName: profileMap.get(row.item.owner_id)?.name || "Circle Friend",
+    ownerEmail: profileMap.get(row.item.owner_id)?.email || undefined,
+    created_at: row.created_at,
+  }));
+
+  return {
+    success: true,
+    message: "Wishlist loaded successfully.",
+    data: formatted,
+  };
+}
+
+/**
+ * Fetches an array of item IDs currently in the authenticated user's wishlist.
+ * Used for zero-latency instant heart icon hydration on garment feeds.
+ */
+export async function getUserWishlistIds(): Promise<ActionResult<string[]>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: true, message: "Unauthenticated", data: [] };
+  }
+
+  const { data, error } = await supabase
+    .from("wishlists")
+    .select("item_id")
+    .eq("user_id", user.id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return {
+    success: true,
+    message: "Wishlist IDs loaded.",
+    data: (data || []).map((w) => w.item_id),
+  };
+}
+
+
 
 

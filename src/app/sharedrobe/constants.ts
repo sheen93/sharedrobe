@@ -23,6 +23,7 @@ export const CIRCLE_ACTIVITY_TYPES = [
   "shared_outfit",
   "sos_request",
   "sos_suggestion",
+  "qr_handoff_verified",
 ] as const;
 
 export type CircleActivityType = (typeof CIRCLE_ACTIVITY_TYPES)[number];
@@ -113,3 +114,153 @@ export function formatSosSuggestionActivityMessage(
   const safeItem = itemTitle.trim() || "a garment";
   return `✨ ${safeSuggester} suggested "${safeItem}" for the SOS request!`;
 }
+
+// ==============================================================================
+// Sprint 6: Analytics, Leaderboards, 90-Day Timeline & QR Handoff
+// ==============================================================================
+
+export const HANDOFF_TOKEN_EXPIRATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+export interface ItemHistoryEvent {
+  event_id: string;
+  item_id: string;
+  circle_id: string;
+  circle_name: string;
+  event_source: "circle_activity" | "borrow_requests";
+  event_type: string;
+  actor_id: string;
+  actor_name: string | null;
+  actor_email: string | null;
+  actor_avatar_url: string | null;
+  message: string | null;
+  is_qr_verified: boolean;
+  created_at: string;
+}
+
+export interface CircleLeaderboardEntry {
+  circle_id: string;
+  user_id: string;
+  role_type: "lender" | "borrower";
+  full_name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  activity_count: number;
+  rank: number;
+}
+
+export interface CircleAnalyticsData {
+  circle_id: string;
+  topLenders: CircleLeaderboardEntry[];
+  topBorrowers: CircleLeaderboardEntry[];
+}
+
+export interface HandoffTokenPayload {
+  requestId: string;
+  itemId: string;
+  exp: number; // unix timestamp in ms (now + 24 hours)
+  iat: number; // unix timestamp in ms
+}
+
+export function formatQrHandoffActivityMessage(
+  actorName: string,
+  itemTitle: string
+): string {
+  const safeActor = actorName.trim() || "A circle bestie";
+  const safeItem = itemTitle.trim() || "a garment";
+  return `🤝 In-person QR handoff verified! ${safeActor} received "${safeItem}".`;
+}
+
+// ==============================================================================
+// Sprint 7: Discovery, Sizing & Private Wishlists
+// ==============================================================================
+
+export interface UserSizes {
+  top_size: string | null;
+  bottom_size: string | null;
+  shoe_size: string | null;
+}
+
+export interface WishlistItemData {
+  wishlistId: string;
+  item: {
+    id: string;
+    owner_id: string;
+    category: string;
+    title: string;
+    image_url: string;
+    tags: string[];
+    status: string;
+    borrowed_by: string | null;
+    is_sharable: boolean;
+    size?: string | null;
+    created_at: string;
+  };
+  ownerName?: string;
+  ownerEmail?: string;
+  created_at: string;
+}
+
+export function sanitizeSizeInput(size: unknown): string | null {
+  if (typeof size !== "string") return null;
+  const trimmed = size.trim();
+  if (trimmed.length === 0) return null;
+  return trimmed.slice(0, 30);
+}
+
+const COUNTRY_PREFIXES = new Set(["us", "eu", "uk", "size", "sz"]);
+
+function normalizeSizeAlias(val: string): string {
+  const v = val.trim().toLowerCase();
+  if (v === "small") return "s";
+  if (v === "medium") return "m";
+  if (v === "large") return "l";
+  if (v === "extra small" || v === "x-small") return "xs";
+  if (v === "extra large" || v === "x-large") return "xl";
+  return v;
+}
+
+export function matchesUserSize(
+  itemSize: string | null | undefined,
+  userSizes?: {
+    top_size?: string | null;
+    bottom_size?: string | null;
+    shoe_size?: string | null;
+  } | null
+): boolean {
+  if (!itemSize || !itemSize.trim()) return false;
+  if (!userSizes) return false;
+
+  const normalizedItem = itemSize.trim().toLowerCase();
+
+  const activeSizes = [
+    userSizes.top_size,
+    userSizes.bottom_size,
+    userSizes.shoe_size,
+  ]
+    .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+    .map((s) => s.trim().toLowerCase());
+
+  if (activeSizes.length === 0) return false;
+
+  return activeSizes.some((userSize) => {
+    // 1. Direct or normalized alias equality
+    if (normalizedItem === userSize) return true;
+    if (normalizeSizeAlias(normalizedItem) === normalizeSizeAlias(userSize)) return true;
+
+    // 2. Token-aware boundary matching (e.g., 'US 8' and '8', 'M / 6' and 'M')
+    const itemTokens = normalizedItem
+      .split(/[\s/,.-]+/)
+      .map(normalizeSizeAlias)
+      .filter(Boolean);
+    const userTokens = userSize
+      .split(/[\s/,.-]+/)
+      .map(normalizeSizeAlias)
+      .filter(Boolean);
+
+    return itemTokens.some(
+      (tItem) => !COUNTRY_PREFIXES.has(tItem) && userTokens.includes(tItem)
+    );
+  });
+}
+
+

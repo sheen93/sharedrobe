@@ -4,7 +4,6 @@ import React, { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Share2,
   Plus,
   Users,
   UserCheck,
@@ -22,7 +21,6 @@ import {
   AlertCircle,
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import InfoBar from "@/components/ui/InfoBar";
 import BottomNav from "@/components/BottomNav";
 import CreateCircleModal from "@/components/CreateCircleModal";
 import AddFriendsToCircleModal from "@/components/AddFriendsToCircleModal";
@@ -335,7 +333,7 @@ export default function SharedrobeClient({
         <div className="flex-1 p-4 sm:p-5 pb-8 sm:pb-8">
           {/* Screen Header matching Stitch Screen 2 */}
         <ScreenHeader
-          meta="CIRCULATION // SHARED"
+          meta="Shared Circles"
           title="ShareDrobe"
           action={
             <button
@@ -347,15 +345,6 @@ export default function SharedrobeClient({
               <Plus className="h-5 w-5 stroke-[2.5]" />
             </button>
           }
-        />
-
-        {/* Info strip */}
-        <InfoBar
-          icon={Share2}
-          label="Circular Wardrobe Network"
-          detail={`${approvedCircles.length} Circles • ${initialFriends.length} Friends`}
-          iconClassName="text-french-navy"
-          className="mt-3"
         />
 
         {/* Inline Feedback Banner */}
@@ -1164,10 +1153,18 @@ export default function SharedrobeClient({
       {/* Create Circle Modal */}
       <CreateCircleModal
         isOpen={isCreateModalOpen}
+        friends={initialFriends}
         onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={(circleName, addedCount) => {
           setIsCreateModalOpen(false);
-          showFeedback("success", "Circle created successfully!");
+          showFeedback(
+            "success",
+            addedCount && addedCount > 0
+              ? `Circle "${circleName || "New Circle"}" created with ${addedCount} ${
+                  addedCount === 1 ? "friend" : "friends"
+                }! ✨`
+              : `Circle "${circleName || "New circle"}" created successfully!`
+          );
           router.refresh();
         }}
       />

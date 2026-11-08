@@ -99,7 +99,7 @@ export default function ShareItemModal({
       <div className="relative flex w-full max-w-[390px] flex-col overflow-hidden rounded-[28px] border border-border-neutral bg-buttercream p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
         <ScreenHeader
-          meta="CIRCULATION // SHARE"
+          meta="Share with Circles"
           title="Share Garment"
           action={
             <button

@@ -19,9 +19,17 @@ import {
   X,
   Copy,
   Camera,
+  QrCode,
+  ScanLine,
+  ShieldCheck,
+  History,
+  Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import BorrowRequestModal from "@/components/BorrowRequestModal";
+import HandoffQrModal from "@/components/HandoffQrModal";
+import QRScannerModal from "@/components/QRScannerModal";
+import ShareItemModal from "@/components/ShareItemModal";
 import FormMessage from "@/components/ui/FormMessage";
 import { cn } from "@/utils/cn";
 import {
@@ -33,17 +41,30 @@ import {
   nudgeReturn,
   resolveBorrowDrama,
   cancelBorrowRequest,
+  generateHandoffToken,
 } from "@/app/sharedrobe/actions";
 import {
   ALLOWED_ITEM_STATUSES,
   ALLOWED_ITEM_TAGS,
   type ItemStatus,
 } from "@/app/items/constants";
+import type { ItemHistoryEvent } from "@/app/sharedrobe/constants";
 
 export interface FriendOption {
   id: string;
   fullName: string;
   email: string;
+}
+
+export interface OwnerPendingBorrowRequest {
+  id: string;
+  requesterId: string;
+  requesterName: string;
+  requesterEmail?: string;
+  circleId: string;
+  circleName: string;
+  durationIntent: string;
+  createdAt: string;
 }
 
 export interface ItemDetailData {
@@ -68,6 +89,9 @@ interface ItemDetailClientProps {
   backHref?: string;
   borrowCircle?: { id: string; name: string } | null;
   initialPendingBorrowRequest?: { id: string; durationIntent: string } | null;
+  ownerPendingBorrowRequests?: OwnerPendingBorrowRequest[];
+  initialTimelineEvents?: ItemHistoryEvent[];
+  currentSharedCircles?: { id: string; name: string }[];
 }
 
 export default function ItemDetailClient({
@@ -78,6 +102,9 @@ export default function ItemDetailClient({
   backHref = "/",
   borrowCircle = null,
   initialPendingBorrowRequest = null,
+  ownerPendingBorrowRequests = [],
+  initialTimelineEvents = [],
+  currentSharedCircles = [],
 }: ItemDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -91,6 +118,9 @@ export default function ItemDetailClient({
     | "cancel_borrow"
     | null
   >(null);
+
+  // Contextual QR Scanner for Borrower
+  const [isBorrowerScannerOpen, setIsBorrowerScannerOpen] = useState(false);
 
   // Status state
   const [currentStatus, setCurrentStatus] = useState<ItemStatus>(item.status);
@@ -106,9 +136,44 @@ export default function ItemDetailClient({
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isNudgeModalOpen, setIsNudgeModalOpen] = useState(false);
   const [isBorrowModalOpen, setIsBorrowModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [hasRequestedBorrow, setHasRequestedBorrow] = useState(
     Boolean(initialPendingBorrowRequest)
   );
+
+  // QR Generation state (Lender)
+  const [selectedBorrowRequestForQr, setSelectedBorrowRequestForQr] =
+    useState<OwnerPendingBorrowRequest | null>(null);
+  const [generatedQrToken, setGeneratedQrToken] = useState<string | null>(null);
+  const [qrExpiresAt, setQrExpiresAt] = useState<string | null>(null);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isGeneratingQr, setIsGeneratingQr] = useState(false);
+  const [qrError, setQrError] = useState<string | null>(null);
+
+  const handleGenerateQr = async (req: OwnerPendingBorrowRequest) => {
+    setIsGeneratingQr(true);
+    setQrError(null);
+    setSelectedBorrowRequestForQr(req);
+
+    try {
+      const res = await generateHandoffToken(req.id);
+      if (!res.success) {
+        setQrError(res.error || "Failed to generate handoff QR code.");
+        return;
+      }
+
+      if (res.data) {
+        setGeneratedQrToken(res.data.token);
+        setQrExpiresAt(res.data.expiresAt);
+        setIsQrModalOpen(true);
+      }
+    } catch (err) {
+      console.error("[ItemDetailClient] Generate QR error:", err);
+      setQrError("An unexpected error occurred while generating QR token.");
+    } finally {
+      setIsGeneratingQr(false);
+    }
+  };
 
   const handleDuplicateConfirm = (duplicatePhoto: boolean) => {
     setIsDuplicateModalOpen(false);
@@ -326,8 +391,8 @@ export default function ItemDetailClient({
               <ArrowLeft size={16} />
             </button>
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-dusty-lilac">
-                WARDROBE // DETAIL
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+                Garment Details
               </p>
               <h1 className="text-xl font-bold tracking-tight text-midnight-slate truncate max-w-[240px]">
                 {item.title}
@@ -498,8 +563,8 @@ export default function ItemDetailClient({
                     <div className="space-y-2.5 rounded-xl border border-dusty-lilac/40 bg-dusty-lilac/15 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-mono text-[9px] font-extrabold uppercase tracking-wider text-french-navy">
-                            LENDER CONTROLS // ON LOAN
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-french-navy">
+                            On Loan • Lender Controls
                           </p>
                           <p className="mt-0.5 truncate text-xs font-bold text-midnight-slate">
                             With {item.borrowerName || "a friend"} right now
@@ -639,6 +704,116 @@ export default function ItemDetailClient({
           {/* SECTION 3: PROMINENT OWNER ACTIONS (Duplicate / Delete) OR BORROW REQUEST BUTTON (Non-Owner) */}
           {isOwner ? (
             <section className="pt-2 flex flex-col gap-2.5">
+              {/* LENDER: Pending Borrow Requests with Generate Handoff QR trigger */}
+              {ownerPendingBorrowRequests && ownerPendingBorrowRequests.length > 0 && (
+                <div className="rounded-2xl border border-dusty-lilac bg-dusty-lilac/10 p-3.5 shadow-2xs">
+                  <div className="flex items-center justify-between border-b border-dusty-lilac/25 pb-2">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles size={14} className="text-dusty-lilac" />
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-french-navy">
+                        Pending Borrow Request ({ownerPendingBorrowRequests.length})
+                      </span>
+                    </div>
+                  </div>
+
+                  {qrError && (
+                    <div className="mt-2">
+                      <FormMessage tone="error">{qrError}</FormMessage>
+                    </div>
+                  )}
+
+                  <div className="mt-2.5 flex flex-col gap-2">
+                    {ownerPendingBorrowRequests.map((req) => (
+                      <div
+                        key={req.id}
+                        className="flex flex-col gap-2 rounded-xl border border-border-neutral bg-buttercream p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-midnight-slate">
+                            {req.requesterName} wants to borrow this
+                          </p>
+                          <p className="font-mono text-[10px] text-dusty-lilac">
+                            ⏳ &ldquo;{req.durationIntent}&rdquo; • {req.circleName}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isGeneratingQr}
+                          onClick={() => handleGenerateQr(req)}
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-french-navy px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                        >
+                          {isGeneratingQr && selectedBorrowRequestForQr?.id === req.id ? (
+                            <>
+                              <Loader2 size={13} className="animate-spin" />
+                              <span>Generating...</span>
+                            </>
+                          ) : (
+                            <>
+                              <QrCode size={14} />
+                              <span>Generate Handoff QR</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* CIRCLE SHARING & DISTRIBUTION */}
+              <div className="rounded-2xl border border-dusty-lilac/40 bg-dusty-lilac/10 p-3.5 shadow-2xs">
+                <div className="flex items-center justify-between border-b border-dusty-lilac/25 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-french-navy text-white shadow-2xs">
+                      <Share2 size={13} />
+                    </span>
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-french-navy">
+                      Shared Circles ({currentSharedCircles.length})
+                    </span>
+                  </div>
+                  {currentSharedCircles.length > 0 && (
+                    <span className="font-mono text-[9px] font-semibold text-dusty-lilac">
+                      Active in {currentSharedCircles.length} circle{currentSharedCircles.length > 1 ? "s" : ""}
+                    </span>
+                  )}
+                </div>
+
+                {currentSharedCircles.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {currentSharedCircles.map((circle) => (
+                      <Link
+                        key={circle.id}
+                        href={`/sharedrobe/${circle.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-dusty-lilac/40 bg-white/90 px-2.5 py-1 text-xs font-semibold text-french-navy shadow-2xs transition hover:bg-dusty-lilac/20 hover:border-dusty-lilac"
+                      >
+                        <Users size={12} className="text-dusty-lilac" />
+                        <span>{circle.name}</span>
+                        <span className="text-[10px] text-muted">↗</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-muted leading-relaxed">
+                    This garment isn&apos;t in any shared circles yet. Share it with your circles so your circle besties can see and borrow it!
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setIsShareModalOpen(true)}
+                  className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl bg-french-navy py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                >
+                  <Share2 size={14} className="text-dusty-lilac" />
+                  <span>
+                    {currentSharedCircles.length > 0
+                      ? "Manage / Share with More Circles"
+                      : "Share Garment to Circle"}
+                  </span>
+                </button>
+              </div>
+
               <button
                 type="button"
                 disabled={isPending}
@@ -662,38 +837,50 @@ export default function ItemDetailClient({
           ) : (
             <section className="pt-2">
               {hasRequestedBorrow ? (
-                <div className="flex flex-col gap-2.5 rounded-2xl border border-dusty-lilac bg-dusty-lilac/15 p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Clock size={16} className="shrink-0 text-dusty-lilac" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-french-navy">
-                        Borrow Request Pending ✨
-                      </p>
-                      {initialPendingBorrowRequest?.durationIntent && (
-                        <p className="truncate font-mono text-[10px] font-semibold text-dusty-lilac">
-                          ⏳ &ldquo;{initialPendingBorrowRequest.durationIntent}&rdquo;
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-dusty-lilac bg-dusty-lilac/15 p-3.5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Clock size={16} className="shrink-0 text-dusty-lilac" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-french-navy">
+                          Borrow Request Pending ✨
                         </p>
-                      )}
+                        {initialPendingBorrowRequest?.durationIntent && (
+                          <p className="truncate font-mono text-[10px] font-semibold text-dusty-lilac">
+                            ⏳ &ldquo;{initialPendingBorrowRequest.durationIntent}&rdquo;
+                          </p>
+                        )}
+                      </div>
                     </div>
+
+                    <button
+                      type="button"
+                      disabled={isPending && activeAction === "cancel_borrow"}
+                      onClick={handleCancelBorrowRequest}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50 active:scale-95 disabled:opacity-50"
+                    >
+                      {isPending && activeAction === "cancel_borrow" ? (
+                        <>
+                          <Loader2 size={13} className="animate-spin" />
+                          <span>Cancelling...</span>
+                        </>
+                      ) : (
+                        <>
+                          <X size={13} strokeWidth={2.5} />
+                          <span>Cancel</span>
+                        </>
+                      )}
+                    </button>
                   </div>
 
+                  {/* Contextual QR Scanner trigger for Borrower */}
                   <button
                     type="button"
-                    disabled={isPending && activeAction === "cancel_borrow"}
-                    onClick={handleCancelBorrowRequest}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-600 shadow-2xs transition hover:border-rose-300 hover:bg-rose-50 active:scale-95 disabled:opacity-50"
+                    onClick={() => setIsBorrowerScannerOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-french-navy py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-98"
                   >
-                    {isPending && activeAction === "cancel_borrow" ? (
-                      <>
-                        <Loader2 size={13} className="animate-spin" />
-                        <span>Cancelling...</span>
-                      </>
-                    ) : (
-                      <>
-                        <X size={13} strokeWidth={2.5} />
-                        <span>Cancel Request</span>
-                      </>
-                    )}
+                    <ScanLine size={15} className="text-dusty-lilac" />
+                    <span>Scan Lender&apos;s Handoff QR Code</span>
                   </button>
                 </div>
               ) : item.status === "Available" && borrowCircle ? (
@@ -722,6 +909,123 @@ export default function ItemDetailClient({
               )}
             </section>
           )}
+
+          {/* SECTION 4: GARMENT PASSPORT (90-DAY VERTICAL TIMELINE) */}
+          <section className="mt-2 rounded-2xl border border-border-neutral bg-chalk p-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-border-neutral/70 pb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-french-navy text-white shadow-2xs">
+                  <History size={13} />
+                </span>
+                <div>
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-french-navy">
+                    Garment Passport • 90-Day History
+                  </h3>
+                  <p className="text-[10px] text-muted">
+                    Verified handoffs, circle loans &amp; closet drama
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-buttercream px-2 py-0.5 font-mono text-[10px] font-bold text-dusty-lilac border border-border-neutral">
+                {initialTimelineEvents.length}{" "}
+                {initialTimelineEvents.length === 1 ? "stamp" : "stamps"}
+              </span>
+            </div>
+
+            <div className="mt-3.5">
+              {initialTimelineEvents.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-buttercream text-dusty-lilac shadow-2xs">
+                    <ShieldCheck size={20} />
+                  </div>
+                  <p className="mt-2 text-xs font-bold text-midnight-slate">
+                    Passport Clean ✨
+                  </p>
+                  <p className="mt-0.5 max-w-xs text-[11px] text-muted leading-relaxed">
+                    No loans or drama recorded in the last 90 days. Every
+                    in-person handoff scanned with QR gets stamped here
+                    permanently!
+                  </p>
+                </div>
+              ) : (
+                <div className="relative pl-6 space-y-3.5 before:absolute before:bottom-2 before:top-2 before:left-2.5 before:w-0.5 before:bg-border-strong before:border-r before:border-dashed before:border-dusty-lilac/50">
+                  {initialTimelineEvents.map((event) => (
+                    <div key={event.event_id} className="relative group">
+                      {/* Timeline node marker */}
+                      <span
+                        className={cn(
+                          "absolute -left-6 top-1 flex h-5 w-5 items-center justify-center rounded-full border shadow-2xs transition",
+                          event.is_qr_verified
+                            ? "border-emerald-600 bg-emerald-500 text-white animate-pulse"
+                            : "border-french-navy bg-french-navy text-white"
+                        )}
+                      >
+                        {event.is_qr_verified ? (
+                          <ShieldCheck size={11} strokeWidth={2.5} />
+                        ) : (
+                          <Sparkles size={9} />
+                        )}
+                      </span>
+
+                      <div className="rounded-xl border border-border-neutral bg-buttercream p-3 shadow-2xs transition hover:border-dusty-lilac">
+                        {/* Event Header with Date & Circle Pill */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] font-medium text-muted">
+                            {new Date(event.created_at).toLocaleDateString(
+                              undefined,
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              }
+                            )}
+                          </span>
+
+                          <span className="rounded-md bg-chalk px-1.5 py-0.5 font-mono text-[9px] font-bold text-dusty-lilac border border-border-neutral/60">
+                            {event.circle_name}
+                          </span>
+                        </div>
+
+                        {/* Distinct Badge for QR-Verified Handoffs */}
+                        {event.is_qr_verified && (
+                          <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 shadow-2xs">
+                            <ShieldCheck
+                              size={12}
+                              className="text-emerald-600 shrink-0"
+                            />
+                            <span>🤝 QR-Verified In-Person Handoff</span>
+                          </div>
+                        )}
+
+                        {/* Event message / text */}
+                        <p className="mt-1.5 text-xs font-semibold text-midnight-slate leading-snug">
+                          {event.message ||
+                            (event.event_type === "qr_handoff_verified"
+                              ? `🤝 In-person QR handoff verified with ${
+                                  event.actor_name || "a circle bestie"
+                                }`
+                              : `Activity logged by ${
+                                  event.actor_name || "a friend"
+                                }`)}
+                        </p>
+
+                        {event.actor_name && (
+                          <div className="mt-2 flex items-center gap-1.5 pt-1.5 border-t border-border-neutral/60">
+                            <span className="font-mono text-[9px] text-muted">
+                              Stamper:
+                            </span>
+                            <span className="font-mono text-[9px] font-bold text-french-navy">
+                              {event.actor_name}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
         </div>
       </div>
 
@@ -764,9 +1068,9 @@ export default function ItemDetailClient({
           <div className="relative flex w-full max-w-md flex-col rounded-t-3xl border border-border-neutral bg-buttercream p-5 shadow-2xl sm:rounded-[28px] animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-french-navy">
+                <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-french-navy">
                   <Megaphone className="h-3 w-3 text-dusty-lilac" />
-                  CLOSET RETRIEVAL // ASK FOR IT BACK
+                  Request Garment Return
                 </span>
                 <h3
                   id="nudge-modal-title"
@@ -929,8 +1233,8 @@ export default function ItemDetailClient({
                   <h3 className="text-sm font-bold text-french-navy">
                     Duplicate Garment
                   </h3>
-                  <p className="font-mono text-[10px] text-muted">
-                    CLOSET // CLONE
+                  <p className="text-[10px] font-medium text-muted">
+                    Duplicate to Closet
                   </p>
                 </div>
               </div>
@@ -969,6 +1273,62 @@ export default function ItemDetailClient({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Lender 24-Hour Handoff QR Modal */}
+      {generatedQrToken && selectedBorrowRequestForQr && (
+        <HandoffQrModal
+          isOpen={isQrModalOpen}
+          onClose={() => setIsQrModalOpen(false)}
+          token={generatedQrToken}
+          expiresAt={qrExpiresAt || ""}
+          itemTitle={item.title}
+          itemImageUrl={item.imageUrl}
+          borrowerName={selectedBorrowRequestForQr.requesterName}
+          circleName={selectedBorrowRequestForQr.circleName}
+          durationIntent={selectedBorrowRequestForQr.durationIntent}
+        />
+      )}
+
+      {/* Borrower Contextual QR Scanner Modal */}
+      <QRScannerModal
+        isOpen={isBorrowerScannerOpen}
+        onClose={() => setIsBorrowerScannerOpen(false)}
+        contextTitle={`Scan QR for "${item.title}"`}
+        onSuccess={() => {
+          setHasRequestedBorrow(false);
+          showFeedback(
+            "success",
+            "🤝 In-person handoff verified! Garment stamped to your closet."
+          );
+          startTransition(() => {
+            router.refresh();
+          });
+        }}
+      />
+
+      {/* Owner Share Garment to Circles Modal */}
+      {isOwner && (
+        <ShareItemModal
+          item={{
+            id: item.id,
+            title: item.title,
+            category: item.category,
+            tags: item.tags,
+            image_url: item.imageUrl,
+          }}
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          onSuccess={(count, title) => {
+            showFeedback(
+              "success",
+              `Shared "${title}" with ${count} circle${count > 1 ? "s" : ""}!`
+            );
+            startTransition(() => {
+              router.refresh();
+            });
+          }}
+        />
       )}
     </div>
   );

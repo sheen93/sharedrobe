@@ -2,8 +2,8 @@
 
 > **Document Type:** Multi-Agent System Handoff & System State Blueprint  
 > **Repository:** `sheen93/sharedrobe`  
-> **Last Updated:** October 29, 2026 (Sprint 5 Complete & Merged to main)  
-> **Current Active Branch:** `main` (Sprint 5 SOS Events, Lightweight PWA & Fatigue Reduction Complete & Merged)  
+> **Last Updated:** November 8, 2026 (Sprint 7 Complete — Discovery, Sizing & Wishlist)  
+> **Current Active Branch:** `feat/sprint7-discovery-and-wishlist`  
 > **Active Environment:** Next.js 16.3.5 (App Router, Turbopack) / React 19 / TypeScript 5 / Tailwind CSS v4 / Supabase (@supabase/ssr)
 
 ---
@@ -11,6 +11,13 @@
 ## 1. Executive Summary & Project Purpose
 
 **Share Drobe** is a circular fashion platform designed for minimalist personal wardrobe cataloging and friction-free circle-based closet sharing. The MVP prioritizes high-utility personal wardrobe database management, low-friction sharing directories with close friends/circles, and clean authentication without social feed bloat.
+
+As of Milestone 11 (Sprint 6 & Full UI Hardening), Share Drobe features:
+1. **Personal Closet Management (`MyDrobe`):** High-speed multi-item camera upload with client-side image compression, sticky defaults, duplicate photo workflow, 2-grid vs 3-grid responsive toggle, and multi-dimensional filtering (category, color family, type, occasion, seasonal, sorting).
+2. **Circle Community Hub (`ShareDrobe`):** Friction-free circle creation with instant friend multi-selection and transactional email invites, member drawer closets, admin management, and instant circle join/friend requests.
+3. **Circular Borrow Engine & The Drama Feed:** 4 playful borrow duration intents, contextual borrow modals, lender private vs public return nudges, emergency SOS closet requests with community pitch drawers, and return resolution flows.
+4. **Lookbook Studio Builder:** Curate 1–8 garment fits combining personal and circle closets, share fits to circles for live `👍 Yay` / `👎 Nay` polling, add/remove pieces with candidate drawers, and master batch-borrow remaining items.
+5. **Gamification, Garment Passport & In-Person QR Handoff:** 90-day garment history timeline, Top Lenders/Borrowers circle leaderboards (`🥇`, `🥈`, `🥉`), 24-hour AES-256-GCM encrypted handoff tokens, in-camera QR scanning with confetti verification, and consumer-grade fashion aesthetic with zero robotic database tags.
 
 This document serves as an exhaustive, definitive record of every engineering decision, architectural pattern, bug fix, test suite, and cloud configuration completed to date. Any multi-agent system or human engineering team can resume work immediately from this checkpoint.
 
@@ -335,6 +342,55 @@ This document serves as an exhaustive, definitive record of every engineering de
   - Expanded `scripts/test-social-actions-edge-cases.mjs` with Section 9 and Section 10 (14 new tests `9A`–`9G` and `10A`–`10G`).
   - Total automated tests increased from 54 to 68 passing tests (14 upload + 54 social/items/borrow/lookbooks/SOS/PWA/notifications).
   - 0 ESLint errors, 0 TypeScript errors, Next.js 16 Turbopack production build succeeded across all routes.
+- **Merged to `main` at commit `0c11616`.**
+
+---
+
+### Milestone 11: Sprint 6 Analytics, Gamification, QR Handoff, Multi-Dimensional Filtering & Full UI Modernization (`feat/sprint6-analytics-and-qr-handoff`)
+- **Part 1: Database Architecture, ENUM Extension & PostgreSQL Analytics Views (`supabase/migrations/20261108000000_sprint6_analytics_qr.sql`):**
+  - **PostgreSQL Enum Commit Resolution (Error `55P04`):** Handled PostgreSQL's requirement that newly added enum values cannot be referenced inside functions or views in the same transaction without an explicit commit. Split `ALTER TYPE public.circle_activity_type ADD VALUE IF NOT EXISTS 'qr_handoff_verified';` into its own transaction block prior to creating dependent views.
+  - **`circle_leaderboards` View:** High-performance aggregated view ranking the Top 3 circular fashion leaders per circle for both **Top Lenders** and **Top Borrowers** (`DENSE_RANK() OVER (...)`). Uses `WITH (security_invoker = on)` to strictly adhere to Row-Level Security policies.
+  - **`item_history_timeline` View:** Comprehensive 90-day garment lifecycle view capturing initial sharing events, borrow requests, returns, and verified QR handoffs with `is_qr_verified` boolean flag. Secured with `WITH (security_invoker = on)`.
+- **Part 2: Cryptographic In-Person QR Handoff Engine (`src/utils/qr/crypto.ts`, `src/app/sharedrobe/actions.ts`, `constants.ts`):**
+  - **AES-256-GCM Authenticated Encryption:** Designed authenticated encryption engine generating tamper-proof 24-hour expiration tokens containing `{ itemId, circleId, ownerId, borrowerId, issuedAt, expiresAt }`.
+  - **Typed Server Actions:**
+    - `generateQrHandoffToken(itemId, circleId)`: Lender generates an encrypted token strictly bounded by `HANDOFF_TOKEN_EXPIRATION_MS` (86,400,000 ms / 24 hours).
+    - `verifyQrHandoff(encryptedToken)`: Borrower scans the token; server validates payload decryption, expiration timestamps, borrower session authorization, transitions the item to `'Lent Out'`, marks borrow request `'approved'`, and publishes an authenticated `'qr_handoff_verified'` event to the Circle Drama Feed.
+  - **`<HandoffQrModal />` Component:** Built modal utilizing `react-qr-code` with live countdown timer and expiration warning.
+- **Part 3: Responsive Grid Toggle & Multi-Dimensional Garment Filtering (`src/components/FeedControls.tsx`, `src/utils/garment-filters.ts`):**
+  - **Interactive `<FeedControls />`:**
+    - 2-grid vs 3-grid layout switch persisted in `localStorage` (`sharedrobe_grid_mydrobe` for MyDrobe, `sharedrobe_grid_circle` for Circle Closets).
+    - Multi-dimensional filter engine with live drawer:
+      - Category filter
+      - Color family detection (black, white, blue, red, pink, green, yellow, brown, neutral/beige, grey, etc.)
+      - Garment type (tops, bottoms, dresses, outerwear, shoes, bags, accessories)
+      - Occasion tags (`Formal`, `Casual`, `Official` / `Workwear`, `Lounge`, `Athletic`)
+      - Seasonal tags (`Summer`, `Winter`, `Spring`, `Fall`)
+      - Sorting (`Newest Added`, `Oldest First`, `Title A–Z`, `Most Shared`, `Status`)
+    - Sticky active filter chips with 1-tap removal and clear-all badge.
+- **Part 4: Garment Passport, Circle Insights & Camera QR Scanner (`QRScannerModal.tsx`, `ItemDetailClient.tsx`, `CircleDetailClient.tsx`):**
+  - **`<QRScannerModal />`:** Built camera-based QR scanner using `html5-qrcode` with graceful camera permission denial handling, manual input fallback, and full-screen confetti celebration (`canvas-confetti`).
+  - **Garment Passport (90-Day History):** Integrated vertical timeline on `/items/[id]` displaying the complete circular journey of each piece with distinct `🤝 QR-Verified In-Person Handoff` gold badges and clean empty-state card.
+  - **Circle Insights Tab:** Added dedicated `Insights` tab to `/sharedrobe/[id]` displaying Top Lenders and Top Borrowers cards with podium rank medals (`🥇`, `🥈`, `🥉`).
+- **Part 5: QA Specialist UI Overhaul, Lookbook Modernization & Friend Invites on Circle Creation:**
+  1. **Garment Detail Share to Circle:** Added direct `"Share Garment to Circle"` button in `ItemDetailClient.tsx` with `<ShareItemModal />` integration.
+  2. **3-Grid Mobile Optimization:** Designed compact square buttons and badges (`h-6 w-6` touch targets) in 3-grid mode so buttons never overflow or wrap awkwardly.
+  3. **Database Artifact Elimination:** Removed all robotic/database-like `//` tags across all headers, cards, and emails (e.g. `ScreenHeader.tsx`, `MyDrobeClient.tsx`, `SharedrobeClient.tsx`, `ItemDetailClient.tsx`, `OutfitBuilderClient.tsx`), standardizing on chic consumer fashion styling (e.g., `Garment Passport • 90-Day History`).
+  4. **Lookbook Top Nav Redesign (`src/app/outfits/[id]/OutfitDetailClient.tsx`):**
+     - Replaced squished header buttons with `<- Back`, clean circle pill, and `[•••]` (`MoreHorizontal`) dropdown with "Make Private" / "Share for Fit Check" and "Delete Lookbook" actions.
+     - Fixed double-thumb button rendering (`[ThumbsUp] Yay (1)`).
+     - Added sleek floating `X` remove button for creators to remove pieces directly from lookbooks.
+     - Added piece addition drawer with candidate garment selector and item count guards (`MIN_OUTFIT_ITEMS = 1`, `MAX_OUTFIT_ITEMS = 8`).
+     - Normalized `owner_id` comparison so the user's pieces display "YOUR PIECE" instead of "FRIEND'S CLOSET".
+  5. **Add Friends While Creating Circle (`src/components/CreateCircleModal.tsx`, `src/app/sharedrobe/actions.ts`, `src/app/sharedrobe/SharedrobeClient.tsx`):**
+     - Extended `createCircle` to accept optional `friendUserIds?: string[]`.
+     - Validated friendships, batch-inserted verified friends into `circle_members` as approved `member`s, and dispatched transactional notification emails via `sendCircleAddedNotificationEmail`.
+     - Upgraded `CreateCircleModal` with friend search filter, multi-selection checkboxes, count indicator, select all/clear toggle, empty state, and dynamic CTA button (`"Create Circle"` vs `"Create & Invite (N)"`).
+     - Wired `initialFriends` in `SharedrobeClient` with celebratory toast feedback.
+- **QA Verification & Edge Case Matrix:**
+  - Expanded `scripts/test-social-actions-edge-cases.mjs` with Sections 11 through 18 (23 new tests `11A`–`18C`).
+  - Total automated tests increased from 68 to **91 passing tests** (14 upload + 77 social/items/borrow/lookbooks/sprint6/UI modernization). Combined with 14 upload tests = **105 total passing QA tests**.
+  - 0 ESLint errors, 0 TypeScript errors, Next.js 16 Turbopack production build succeeded across all routes.
 
 ---
 
@@ -346,16 +402,16 @@ sharedrobe/
 ├── docs/
 │   └── AUTH.md                     # Supabase authentication & deployment guide
 ├── scripts/
-│   ├── test-social-actions-edge-cases.mjs # QA Advocate social, items, borrow & lookbook test suite (40 tests)
-│   ├── test-upload-edge-cases.mjs  # QA Advocate automated edge-case test suite (14 tests)
+│   ├── test-social-actions-edge-cases.mjs # QA Advocate comprehensive test suite (91 passing tests)
+│   ├── test-upload-edge-cases.mjs  # QA Advocate automated upload edge-case suite (14 passing tests)
 │   └── validate-and-pr.sh          # CI pre-PR pipeline (lint -> typecheck -> test -> build -> push)
 ├── src/
 │   ├── app/
 │   │   ├── auth/confirm/route.ts   # Supabase email confirmation callback (PKCE + token_hash)
 │   │   ├── items/
 │   │   │   ├── [id]/
-│   │   │   │   ├── page.tsx        # SSR item detail prefetching owner, borrower, friends & borrow context
-│   │   │   │   └── ItemDetailClient.tsx # Full-bleed item card, status/tag controls, nudge, resolve drama & cancel borrow
+│   │   │   │   ├── page.tsx        # SSR item detail prefetching owner, borrower, timeline & friends
+│   │   │   │   └── ItemDetailClient.tsx # Full-bleed item card, 90-day Garment Passport, status/tag controls, share to circle & handoff QR
 │   │   │   ├── actions.ts          # Server actions: updateItemStatus, updateItemTags, deleteItem
 │   │   │   └── constants.ts        # Item statuses, tag constraints, UUID/storage helpers (Turbopack safe)
 │   │   ├── login/
@@ -364,11 +420,11 @@ sharedrobe/
 │   │   ├── outfits/
 │   │   │   ├── [id]/
 │   │   │   │   ├── page.tsx        # SSR lookbook detail route prefetching pieces, votes & borrow status
-│   │   │   │   └── OutfitDetailClient.tsx # Lookbook detail view, Yay/Nay voting & Master Batch Borrow modal
+│   │   │   │   └── OutfitDetailClient.tsx # Lookbook detail view, chic header options menu, piece add/remove & batch borrow
 │   │   │   ├── builder/
 │   │   │   │   ├── page.tsx        # SSR Lookbook Studio route prefetching My Closet, Circle Closets & saved outfits
 │   │   │   │   └── OutfitBuilderClient.tsx # Interactive Outfit Canvas, tabbed selector, Save modal & Saved Lookbooks
-│   │   │   ├── actions.ts          # Server actions: createOutfit, toggleOutfitVisibility, castOutfitVote, batchBorrowOutfitItems
+│   │   │   ├── actions.ts          # Server actions: createOutfit, toggleOutfitVisibility, castOutfitVote, batchBorrowOutfitItems, addOutfitItems, removeOutfitItem, deleteOutfit
 │   │   │   └── constants.ts        # Lookbook visibility/vote constants, validators & formatters (Turbopack safe)
 │   │   ├── profile/
 │   │   │   ├── actions.ts          # Server actions for updateProfile, updatePassword, signOut
@@ -376,29 +432,32 @@ sharedrobe/
 │   │   │   └── ProfileClient.tsx   # Interactive profile form with password modal trigger
 │   │   ├── sharedrobe/
 │   │   │   ├── [id]/
-│   │   │   │   ├── page.tsx        # Circle Detail SSR page prefetching members, garments, requests, drama & lookbooks
-│   │   │   │   └── CircleDetailClient.tsx # Uniform member drawers, Manage Members modal, racks, Drama Feed & Lookbook polls
-│   │   │   ├── actions.ts          # Social & Circle Server actions (friends, circles, borrow, cancel, nudge, resolveDrama)
-│   │   │   ├── constants.ts        # Borrow duration options, nudge validators & formatters (Turbopack safe)
+│   │   │   │   ├── page.tsx        # Circle Detail SSR page prefetching members, garments, requests, drama, lookbooks & leaderboards
+│   │   │   │   └── CircleDetailClient.tsx # Uniform member drawers, Manage Members modal, racks, Drama Feed, Lookbook polls, Insights & scanner
+│   │   │   ├── actions.ts          # Social & Circle Server actions (friends, circles, borrow, QR handoff, nudge, resolveDrama, SOS)
+│   │   │   ├── constants.ts        # Borrow duration options, QR token constants, nudge validators & formatters (Turbopack safe)
 │   │   │   ├── page.tsx            # Community Hub SSR Server Component prefetching circles, members & friends
-│   │   │   └── SharedrobeClient.tsx # 3-tab UI: My Circles (round member avatars, admin/leave controls), Friends, Search
-│   │   ├── globals.css             # Tailwind v4 @theme design tokens (Parisian Navy & Dusty Lilac)
+│   │   │   └── SharedrobeClient.tsx # 3-tab UI: My Circles (member avatars, admin controls), Friends, Search
+│   │   ├── globals.css             # Tailwind v4 @theme design tokens (Parisian Navy & Dusty Lilac) & scrollbar utilities
 │   │   ├── layout.tsx              # Root HTML shell with typography & viewport settings
 │   │   ├── page.tsx                # Server Component: authenticates & prefetches MyDrobe items via SSR
-│   │   └── MyDrobeClient.tsx       # Hydrated client view: Lookbook Studio CTA, category filter, item links, status pills
+│   │   └── MyDrobeClient.tsx       # Hydrated client view: FeedControls (2/3 grid + multi-filters), item links, compact badges
 │   ├── components/
 │   │   ├── ui/
 │   │   │   ├── FieldCard.tsx       # Stitch-styled chalk form card with labels & captions
 │   │   │   ├── FormMessage.tsx     # Accessible inline alert banner (error / success)
 │   │   │   ├── IconInput.tsx       # Text/password/email input with trailing Lucide icons
 │   │   │   ├── InfoBar.tsx         # Compact status strip below screen headers
-│   │   │   ├── ScreenHeader.tsx    # Header with uppercase mono breadcrumb + screen title
+│   │   │   ├── ScreenHeader.tsx    # Header with chic typography + screen title (zero database // tags)
 │   │   │   └── SubmitButton.tsx    # Accessible CTA button with pending loader (useFormStatus)
 │   │   ├── AddFriendsToCircleModal.tsx # Modal for adding members from friends list into a circle
 │   │   ├── AddItemModal.tsx        # Camera/upload modal with compression & error handling
 │   │   ├── BottomNav.tsx           # Docked Parisian Navy 3-tab navigation bar (MyDrobe, ShareDrobe, Profile)
 │   │   ├── BorrowRequestModal.tsx  # Playful borrow request modal with 4 mandatory duration options
-│   │   ├── CreateCircleModal.tsx   # Modal for creating new wardrobe circles
+│   │   ├── CreateCircleModal.tsx   # Modal for creating new wardrobe circles with built-in friend search & invitations
+│   │   ├── FeedControls.tsx        # 2-grid vs 3-grid responsive toggle & multi-dimensional filter drawer
+│   │   ├── HandoffQrModal.tsx      # Modal displaying 24h AES-256-GCM encrypted QR handoff token
+│   │   ├── QRScannerModal.tsx      # Camera-based QR scanner modal (html5-qrcode + confetti celebration)
 │   │   └── ShareItemModal.tsx      # Modal for sharing garments into approved circles
 │   ├── proxy.ts                    # Next.js 16 route proxy (middleware replacement)
 │   └── utils/
@@ -409,6 +468,9 @@ sharedrobe/
 │       ├── cn.ts                   # Tailwind class merge utility (clsx + twMerge)
 │       ├── email/
 │       │   └── resend.ts           # Resend email notification client & transactional HTML templates
+│       ├── garment-filters.ts      # Multi-dimensional filtering logic (color, type, occasion, season, sorting)
+│       ├── qr/
+│       │   └── crypto.ts           # AES-256-GCM authenticated encryption & decryption for QR handoffs
 │       ├── supabase/
 │       │   ├── client.ts           # Singleton browser Supabase client (prevents mobile navigator.locks deadlock)
 │       │   ├── env.ts              # Strongly-typed environment variable validator
@@ -422,7 +484,9 @@ sharedrobe/
 │       ├── 20261016000000_phase2_social.sql           # Phase 2 Social Engine: profiles, circles, friends, RLS
 │       ├── 20261017000000_sprint2_item_management.sql # Sprint 2: item_status ENUM, borrowed_by, tags constraint
 │       ├── 20261018000000_sprint3_circles.sql         # Sprint 3: borrow_requests, circle_activity, RLS policies
-│       └── 20261019000000_sprint4_lookbooks.sql       # Sprint 4: outfits, outfit_items, outfit_votes, Lookbook RLS
+│       ├── 20261019000000_sprint4_lookbooks.sql       # Sprint 4: outfits, outfit_items, outfit_votes, Lookbook RLS
+│       ├── 20261029000000_sprint5_sos_events.sql      # Sprint 5: sos_requests, sos_suggestions, lightweight PWA
+│       └── 20261108000000_sprint6_analytics_qr.sql    # Sprint 6: circle_leaderboards, item_history_timeline, qr_handoff_verified
 ├── next.config.ts                  # Allowed dev origins (192.168.1.153, 192.168.*.*, etc.) for mobile LAN dev
 ├── package.json                    # Scripts & dependencies
 └── tsconfig.json                   # Strict TypeScript compiler options
@@ -593,6 +657,47 @@ create table public.outfit_votes (
 );
 ```
 
+### 5.7 Sprint 5 Emergency SOS Events Schema (`20261029000000_sprint5_sos_events.sql`)
+```sql
+-- sos_requests
+create table public.sos_requests (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references public.profiles(id) on delete cascade,
+  circle_id uuid not null references public.circles(id) on delete cascade,
+  event_description text not null check (char_length(trim(event_description)) between 3 and 500),
+  target_date date not null,
+  status public.sos_request_status not null default 'active', -- 'active','fulfilled','cancelled'
+  created_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+-- sos_suggestions
+create table public.sos_suggestions (
+  id uuid primary key default gen_random_uuid(),
+  sos_id uuid not null references public.sos_requests(id) on delete cascade,
+  suggester_id uuid not null references public.profiles(id) on delete cascade,
+  item_id uuid not null references public.items(id) on delete cascade,
+  status public.sos_suggestion_status not null default 'suggested', -- 'suggested','accepted','declined'
+  created_at timestamptz default timezone('utc'::text, now()) not null,
+  unique (sos_id, item_id)
+);
+```
+
+### 5.8 Sprint 6 Analytics, Leaderboards & Garment Passport (`20261108000000_sprint6_analytics_qr.sql`)
+```sql
+-- ENUM extension: circle_activity_type
+alter type public.circle_activity_type add value if not exists 'qr_handoff_verified';
+
+-- View: circle_leaderboards (Top 3 circular champions per circle)
+create or replace view public.circle_leaderboards
+with (security_invoker = true)
+as ... -- Aggregates Top 3 Lenders & Borrowers by approved/returned counts
+
+-- View: item_history_timeline (90-day unified garment passport)
+create or replace view public.item_history_timeline
+with (security_invoker = true)
+as ... -- Unifies sharing, borrow events, and verified QR handoffs over last 90 days
+```
+
 #### Anti-Recursion Security Definer Functions:
 In Postgres/Supabase, querying `circle_members`, `items`, or `outfits` within nested policies creates infinite recursion (`42P17`). This is resolved using `SECURITY DEFINER` functions with fixed search paths:
 - `public.is_circle_admin(check_circle_id uuid, check_user_id uuid) returns boolean`
@@ -601,6 +706,9 @@ In Postgres/Supabase, querying `circle_members`, `items`, or `outfits` within ne
 - `public.is_item_owner(lookup_item_id uuid, lookup_user_id uuid) returns boolean`
 - `public.can_view_outfit(lookup_outfit_id uuid, lookup_user_id uuid) returns boolean`
 - `public.is_outfit_creator(lookup_outfit_id uuid, lookup_user_id uuid) returns boolean`
+- `public.can_view_sos(lookup_sos_id uuid, lookup_user_id uuid) returns boolean`
+- `public.is_sos_requester(lookup_sos_id uuid, lookup_user_id uuid) returns boolean`
+- `public.is_sos_suggester(lookup_suggestion_id uuid, lookup_user_id uuid) returns boolean`
 
 ---
 
@@ -610,7 +718,7 @@ Run all checks locally with:
 ```bash
 npm run lint         # ESLint 9 (0 errors, 0 warnings)
 npm run typecheck    # TypeScript 5 (No type errors)
-npm test             # QA Advocate unified test suites (54 passing tests)
+npm test             # QA Advocate unified test suites (105 passing tests across upload & social)
 npm run build        # Next.js 16 Turbopack build (All routes compiled)
 ```
 
@@ -683,8 +791,80 @@ npm run build        # Next.js 16 Turbopack build (All routes compiled)
   ✅ [PASS] 8E: batchBorrowOutfitItems accurately identifies only garments not owned by auth.uid()
   ✅ [PASS] 8F: batchBorrowOutfitItems filters out already-pending and non-Available items
   ✅ [PASS] 8G: Shared outfit activity formatter generates playful Lookbook Drama Feed copy
+  ✅ [PASS] 9A: isValidSosDescription enforces 3-500 character bounds and rejects blanks
+  ✅ [PASS] 9B: isValidSosTargetDate strictly enforces ISO YYYY-MM-DD date format
+  ✅ [PASS] 9C: SOS request and suggestion feed message formatters generate playful copy
+  ✅ [PASS] 9D: acceptSosSuggestion enforces requester authorization and generates borrow payload
+  ✅ [PASS] 9E: public/manifest.json verified with standalone mode and #FCFBF7 theme
+  ✅ [PASS] 9F: src/app/layout.tsx verified with Apple meta tags and disabled pinch-zoom
+  ✅ [PASS] 9G: src/app/globals.css verified with overscroll-behavior-y and touch-manipulation
+  ✅ [PASS] 10A: Duplicate Item correctly handles Yes (pass image URL) vs No (null image, prefill metadata)
+  ✅ [PASS] 10B: Bulk Upload validates all in-memory drafts and catches missing titles
+  ✅ [PASS] 10C: Sticky defaults serialize and restore category and tags accurately
+  ✅ [PASS] 10D: SOS Event UI correctly isolates active requests and associates suggestions
+  ✅ [PASS] 10E: Suggest drawer strictly filters 'Available' items and detects duplicate suggestions
+  ✅ [PASS] 10F: Circle detail route verified for SOS banner, Urgent Requests cards, and Suggest drawer
+  ✅ [PASS] 10G: Unread notification count strictly isolates activities created after last visit
+  ✅ [PASS] 11A: circle_activity_type ENUM extended with 'qr_handoff_verified'
+  ✅ [PASS] 11B: circle_leaderboards view validated with security_invoker and top-3 ranking
+  ✅ [PASS] 11C: item_history_timeline view validated with 90-day window, QR flags, and access control
+  ✅ [PASS] 12A: 24-hour handoff token duration strictly verified (86,400,000ms)
+  ✅ [PASS] 12B: AES-256-GCM authenticated encryption and decryption verified
+  ✅ [PASS] 12C: 24-hour expiration strictly enforced at boundary (+23h59m passes, +24h00m01s fails)
+  ✅ [PASS] 12D: Cryptographic tamper resistance validated (tampered payload/tag rejected)
+  ✅ [PASS] 12E: Server action signatures and exports verified in actions.ts and constants.ts
+  ✅ [PASS] 12F: verifyQrHandoff state transitions (Lent Out, approved) and activity logging verified
+  ✅ [PASS] 13A: FeedControls component validated with 2-grid/3-grid toggle and localStorage sync
+  ✅ [PASS] 13B: MyDrobeClient integrated with FeedControls (sharedrobe_grid_mydrobe key & 2/3 grid layout)
+  ✅ [PASS] 13C: CircleDetailClient integrated with FeedControls (sharedrobe_grid_circle key & 2/3 grid layout)
+  ✅ [PASS] 13D: HandoffQrModal validated with react-qr-code and 24-hour expiration display
+  ✅ [PASS] 13E: ItemDetailClient validated with Lender Generate Handoff QR trigger and modal integration
+  ✅ [PASS] 13F: Per-screen persistent state isolation verified across screens
+
 ==================================================
-🎉 All 40 Social Engine, Circle Friends, Items, Borrow, Drama Feed & Lookbook tests PASSED!
+  Sprint 6 Part 4: Gamification, Passport & QR Scanner
+==================================================
+  ✅ [PASS] 14A: Garment Passport 90-day timeline query and vertical timeline rendering verified
+  ✅ [PASS] 14B: QR-Verified distinct badge highlighting in Garment Passport verified
+  ✅ [PASS] 14C: Circle Insights tab and Top 3 Lenders/Borrowers leaderboards verified
+  ✅ [PASS] 14D: Contextual QR scanner triggers in Circle Hub header and pending borrower view verified
+  ✅ [PASS] 14E: QRScannerModal validated with html5-qrcode, confetti, camera permissions, and manual fallback
+
+==================================================
+  Sprint 6 Tweaks: Garment Share & Advanced Filtering
+==================================================
+  ✅ [PASS] 15A: Garment Detail Page 'Share Garment to Circle' UI and ShareItemModal integration verified
+  ✅ [PASS] 15B: Color family keyword matching and tag fallbacks verified
+  ✅ [PASS] 15C: Occasion filtering (formal, casual, official, lounge, athletic) verified
+  ✅ [PASS] 15D: Seasonal filtering (summer, winter, spring, fall) verified
+  ✅ [PASS] 15E: Multi-dimensional filter composition and sorting verified
+  ✅ [PASS] 15F: FeedControls component active chips, badge, and drawer options verified
+
+==================================================
+  QA Specialist: UI Features, 3-Grid Buttons & Bug Fixes
+==================================================
+  ✅ [PASS] 16A: CircleDetailClient 3-grid compact buttons, single-line labels, and card padding verified
+  ✅ [PASS] 16B: FeedControls mobile primary bar spacing and active sort chips verified
+  ✅ [PASS] 16C: globals.css .no-scrollbar and .hide-scrollbar cross-browser rules verified
+  ✅ [PASS] 16D: MyDrobeClient 3-grid square share button and status badge verified
+
+==================================================
+  QA Specialist: Lookbook Add/Delete & UI Modernization
+==================================================
+  ✅ [PASS] 17A: Outfits Server Actions (removeOutfitItem, addOutfitItems, getEligibleItemsForLookbook, deleteOutfit) verified
+  ✅ [PASS] 17B: Lookbook item boundary guards (1-8 pieces) strictly enforced
+  ✅ [PASS] 17C: OutfitDetailClient garment add/delete UI, delete fit modal, top nav options menu, and chic styling verified
+  ✅ [PASS] 17D: Verification of database artifact removal across MyDrobe, Sharedrobe, Circles, and ScreenHeader verified
+
+==================================================
+  QA Specialist: Add Friends While Creating Circle
+==================================================
+  ✅ [PASS] 18A: createCircle server action friend validation, batch membership insert, and email notification verified
+  ✅ [PASS] 18B: CreateCircleModal friends search, multi-selection, select-all toggle, and dynamic CTA verified
+  ✅ [PASS] 18C: SharedrobeClient friend passing and celebratory toast feedback verified
+==================================================
+🎉 All 91 Social Engine, Items, Borrow, Lookbook, Sprint 6, Add/Delete, UI Modernization & Add Friends Tests PASSED!
+==================================================
 ```
 
 ---
@@ -706,9 +886,13 @@ For any developer or agent running this repository on a fresh Supabase project:
    - Run `supabase/migrations/20261017000000_sprint2_item_management.sql`
    - Run `supabase/migrations/20261018000000_sprint3_circles.sql`
    - Run `supabase/migrations/20261019000000_sprint4_lookbooks.sql`
+   - Run `supabase/migrations/20261029000000_sprint5_sos_events.sql`
+   - Run `supabase/migrations/20261108000000_sprint6_analytics_qr.sql`
+     *(Note: When executing Sprint 6, run the `ALTER TYPE circle_activity_type ADD VALUE IF NOT EXISTS 'qr_handoff_verified';` statement first or commit it before creating views to satisfy Postgres 55P04).*
    - Confirm that the `item_category` enum contains: `Tops`, `Bottoms`, `Dresses`, `Outerwear`, `Shoes`, `Bags`, `Accessories`.
    - Confirm that the `item_status` enum contains: `Available`, `Lent Out`, `In Laundry`.
-   - Confirm that `borrow_request_status`, `circle_activity_type`, `outfit_visibility`, and `outfit_vote_type` enums and `borrow_requests` / `circle_activity` / `outfits` / `outfit_items` / `outfit_votes` tables exist.
+   - Confirm that `borrow_request_status`, `circle_activity_type`, `outfit_visibility`, `outfit_vote_type`, `sos_request_status`, and `sos_suggestion_status` enums exist.
+   - Confirm that `circle_leaderboards` and `item_history_timeline` views are created with `security_invoker = true`.
 3. **Storage Bucket Configuration:**
    - In Supabase Dashboard -> **Storage** -> **Buckets**, confirm bucket `wardrobe` is created and toggled to **Public**.
 4. **Authentication Settings:**
@@ -723,7 +907,7 @@ For any developer or agent running this repository on a fresh Supabase project:
 
 ## 8. Roadmap & Next Steps for Future Multi-Agent Iterations
 
-The following tasks have been completed across Sprints 1–4:
+The following milestones have been fully completed across Sprints 1–6:
 
 ### Sprint 1: ShareDrobe Circles Engine (Phase 2 MVP) — [COMPLETED]
 - Delivered in Phase 2 (`feat/phase2-friends-and-circles`) and Milestone 6 (`feat/add-friends-to-circle`).
@@ -735,13 +919,29 @@ The following tasks have been completed across Sprints 1–4:
 - Delivered in Sprint 3 (`feat/sprint3-circle-engine`).
 
 ### Sprint 4: Lookbook Builder ("Fav Outfit"), Circle Polling & Batch Borrow — [COMPLETED]
-- **Delivered in Sprint 4 (`feat/sprint4-lookbook-builder`):**
-  - `outfits`, `outfit_items`, and `outfit_votes` tables with anti-recursion RLS policies.
-  - Lookbook Studio Builder (`/outfits/builder`) combining pieces from `My Closet` and `Circle Closets` with `Keep Private` vs `Share to Circle for Yay/Nay` toggle and side-by-side Saved Lookbook controls.
-  - Dusty Lilac Lookbook Poll Cards in the Circle Drama Feed with live `👍 Yay` / `👎 Nay` voting.
-  - Lookbook Detail route (`/outfits/[id]`) with master `"Request to Borrow Remaining Items"` batch borrow engine (`batchBorrowOutfitItems`).
-  - Post-sprint UX enhancements: uniform member closet cards, dedicated Manage Circle Members modal, one-time seen tracking for Drama Feed call-out banners, `resolveBorrowDrama` return resolution flow, and `cancelBorrowRequest` pre-approval cancellation.
-  - 54 automated QA edge-case tests passing.
+- Delivered in Sprint 4 (`feat/sprint4-lookbook-builder`).
+
+### Sprint 5: Emergency SOS Events, Lightweight PWA & Fatigue Reduction — [COMPLETED]
+- Delivered in Sprint 5 (`feat/sprint5-sos-and-pwa`).
+
+### Sprint 6: Analytics, Gamification, QR Handoff & Full UI Modernization — [COMPLETED]
+- **Delivered in Sprint 6 (`feat/sprint6-analytics-and-qr-handoff`):**
+  - PostgreSQL aggregated analytics views (`circle_leaderboards` and 90-day `item_history_timeline`).
+  - Cryptographic AES-256-GCM 24-hour time-limited QR handoff generation and scanning engine (`HandoffQrModal`, `QRScannerModal`).
+  - Responsive layout engine with 2-grid vs 3-grid persistent toggle and multi-dimensional filtering (`FeedControls`, `garment-filters`).
+  - Garment Passport on `/items/[id]` with gold QR-verified handoff badges.
+  - Circle Insights tab featuring Top Lenders and Top Borrowers Olympic leaderboards (`🥇`, `🥈`, `🥉`).
+  - Complete Lookbook navigation and piece management overhaul (add candidate pieces, delete pieces with floating `X`, `[•••]` action menu, and normalized owner badge).
+  - Complete removal of database-like `//` tags across all application headers, cards, and emails.
+  - Option to search and multi-select friends to invite immediately upon creating a new Circle.
+  - 91 passing automated tests in `test-social-actions-edge-cases.mjs` (105 total QA edge cases passing).
+
+---
+
+### Prospective Sprint 7 Focus Areas (Candidate Roadmap)
+1. **In-App Web Push Notifications:** Service Worker registration with Web Push API for real-time borrow requests, nudge sirens, and SOS event pitches.
+2. **Calendar Booking & Multi-Week Borrow Scheduling:** Visual date-picker for reserving garments for specific upcoming weekends or travel trips without instant status lock.
+3. **Circular Fashion Impact & Eco-Score Metrics:** Dynamic calculations showing gallons of water saved, CO2 diverted, and dollars saved by circulating garments within close friend circles.
 
 ---
 
@@ -924,6 +1124,56 @@ The following five case studies illustrate how the multi-agent team collaborated
 - **Resolution (BackendEngineer):** Removed `owner:owner_id` from the nested `items:item_id` select in `src/app/sharedrobe/[id]/page.tsx` and instead resolved owner profile info from `sharer:shared_by (id, full_name, email)` and the circle's `profileNameMap`.
 - **Verification (QA_Advocate):** Circle Closet immediately hydrated all shared garments accurately with owner names and per-member drawer counts.
 
+#### Case Study 6: PostgreSQL Enum Uncommitted Value Error (`55P04`)
+- **Issue:** During Sprint 6 migration execution in Supabase SQL editor, creating the `item_history_timeline` view failed with:
+  `ERROR 55P04: unsafe use of new value "qr_handoff_verified" of enum type circle_activity_type. HINT: New enum values must be committed before they can be used.`
+- **Diagnosis (LeadArchitect + BackendEngineer):** PostgreSQL requires enum modifications (`ALTER TYPE ... ADD VALUE ...`) to be committed before the newly added value can be referenced in expression evaluation within the same session or transaction. Because the view contained `(ca.action_type = 'qr_handoff_verified')::boolean`, PostgreSQL threw `55P04`.
+- **Resolution (BackendEngineer):**
+  1. Cast the enum column to text for string comparison: `(ca.action_type::text = 'qr_handoff_verified')::boolean AS is_qr_verified`.
+  2. Documented in the migration instructions that `ALTER TYPE` should be executed and committed as Step 1 before creating dependent views.
+- **Verification (QA_Advocate):** Verified in Section 11 tests in `test-social-actions-edge-cases.mjs`; migration executed seamlessly with zero syntax or transaction errors.
+
+#### Case Study 7: Lookbook Action Bar Squish & Multi-Touch Responsive Optimization
+- **Issue:** On physical mobile screens with smaller viewports (e.g. 375px/390px), the Lookbook detail header (`/outfits/[id]`) had three separate action buttons (`Make Private`, `Delete`, `Circle Name`) crowded into the top header, causing squished text, overflowing labels, and awkward multi-line wraps.
+- **Diagnosis (ProductDesigner + FrontendEngineer):** Three full-text action buttons placed side-by-side in a mobile app header violate mobile touch target minimums (44px) and cause horizontal crowding. Additionally, garments had redundant remove buttons conflicting with card links.
+- **Resolution (FrontendEngineer):**
+  1. Redesigned the header: back arrow (`<- Back`), clean centered circle pill, and a discrete `[•••]` (`MoreHorizontal`) dropdown action menu containing "Make Private" / "Share for Fit Check" and "Delete Lookbook" actions.
+  2. Replaced double thumbs on poll cards with a single consolidated reaction button (`[ThumbsUp] Yay (N)`).
+  3. Added floating chic `X` remove buttons on lookbook piece cards for creators, with a candidate piece selection drawer enforcing `MIN_OUTFIT_ITEMS = 1` and `MAX_OUTFIT_ITEMS = 8`.
+- **Verification (QA_Advocate):** Audited across mobile breakpoints in Section 17 tests; zero button clipping, text overflow, or horizontal scrollbar leaks.
+
+#### Case Study 8: Atomic Friend Batch Provisioning on Circle Creation
+- **Issue:** Users had to create a circle first, navigate into the circle, and then open a separate modal to add friends, creating a 3-step high-friction onboarding experience.
+- **Diagnosis (ProductDesigner + LeadArchitect):** Modern mobile apps allow adding collaborators at the point of circle creation. The backend `createCircle` server action lacked friend ID parameters, requiring sequential database writes.
+- **Resolution (BackendEngineer + FrontendEngineer):**
+  1. Extended `createCircle(name, description?, friendUserIds?)` to accept an array of friend UUIDs.
+  2. Added server-side validation: verified friendship status in `friendships`, batch-inserted new members into `circle_members` with `role: 'member'` and `status: 'approved'`, and dispatched Resend transactional emails in parallel.
+  3. Upgraded `CreateCircleModal.tsx` with a scrollable friend checklist, search filter, live selection counter, select-all toggle, empty-state fallback, and dynamic CTA button (`Create & Invite (N)`).
+- **Verification (QA_Advocate):** Verified in Section 18 tests in `test-social-actions-edge-cases.mjs` (all 3 assertions passing); end-to-end verified with zero ESLint/TypeScript errors.
+
+#### Case Study 9: Sprint 7 — Discovery, Sizing Profile, Fuzzy Search & Private Wishlist Engine
+- **Issue:** As circle wardrobes grew, finding garments that fit the user was slow and tedious. Users had no standard sizing profile, no instant search over titles and aesthetic `#tags`, and no way to bookmark garments from friends' circles into a private wishlist.
+- **Diagnosis (LeadArchitect + QA_Advocate):**
+  1. Profile table lacked standard sizing fields (`top_size`, `bottom_size`, `shoe_size`), and garments lacked `items.size`.
+  2. Substring matching for sizes created severe false-positives (e.g., shoe size `"US 8"` matching `"S"` for Small due to naive `.includes()`). A robust token-boundary normalization with country prefix handling (`US`, `EU`, `UK`, `SZ`) was required.
+  3. Wishlists required strict 100% private RLS (`auth.uid() = user_id`) to ensure users could only read, insert, and delete their own bookmarks.
+- **Resolution (LeadArchitect, BackendEngineer, FrontendEngineer):**
+  1. **Part 1 (Database Architecture):** Authored migration `supabase/migrations/20261115000000_sprint7_discovery.sql` adding sizing columns to `profiles` and `items`, creating the `wishlists` table with a unique `(user_id, item_id)` constraint, and applying strict RLS policies ensuring complete privacy.
+  2. **Part 2 (Server Actions & Helpers):** Created `updateUserSizes(top, bottom, shoe)`, `getUserSizes()`, `toggleWishlistItem(itemId)`, `getWishlistItems()`, and `getUserWishlistIds()` in `src/app/sharedrobe/actions.ts`. Created token-aware `matchesUserSize(itemSize, userSizes)` and `sanitizeSizeInput(input)` pure helpers in `src/app/sharedrobe/constants.ts`.
+  3. **Part 3 (Discovery UI & Fuzzy Search):** Added `<IconInput icon={Search}>` above garment grids in `CircleDetailClient.tsx` and `MyDrobeClient.tsx`. Added `My Size Only` toggle switch in `FeedControls.tsx` with accessible `role="switch"` and localStorage persistence (`${storageKey}_my_size`). Filter engine in `src/utils/garment-filters.ts` applies case-insensitive title and tag filtering combined with sizing matches.
+  4. **Part 4 (Wishlist UI & Data Entry):**
+     - Sizing inputs in `src/app/profile/ProfileClient.tsx` for Top, Bottom, and Footwear with optimistic feedback toast.
+     - Optional 'Size' input in `src/components/AddItemModal.tsx` persisted to `items.size` upon upload.
+     - Discrete Heart bookmark icon button on Circle garment cards with optimistic toggling, rollback on error, and `toggleWishlistItem` server action.
+     - Segmented `[ My Closet (N) ]  [ Wishlist (N) ✨ ]` tab in `src/app/MyDrobeClient.tsx` preloaded in `src/app/page.tsx` via `getWishlistItems()`.
+     - Private bookmarked items grid with removal handler, size badge, and empty state linking to `/sharedrobe`.
+- **Verification (QA_Advocate):**
+  - Section 19 (Part 1 DB), Section 20 (Part 2 Actions), Section 21 (Part 3 Search & Filters), and Section 22 (Part 4 Wishlist & Data Entry) automated tests in `scripts/test-social-actions-edge-cases.mjs`.
+  - **121/121 automated tests passing** (14 upload edge cases + 107 social/borrow/lookbook/passport/sprint7 tests).
+  - TypeScript compilation: 0 errors (`npx tsc --noEmit`).
+  - ESLint: 0 errors, 0 warnings (`npm run lint`).
+  - Next.js Production Build: 7/7 routes compiled with Turbopack in 1393ms (`npm run build`).
+
 ---
 
 ## 10. Multi-Agent Session Resumption & Continuity Guide
@@ -941,7 +1191,7 @@ Before writing any new code, execute the full validation suite to verify that th
 ```bash
 npm run lint         # Must report 0 errors, 0 warnings
 npm run typecheck    # Must report 0 TypeScript errors
-npm test             # Must report 68/68 passing tests
+npm test             # Must report 105/105 passing tests (14 upload + 91 social)
 npm run build        # Must compile all routes successfully with Turbopack
 ```
 
