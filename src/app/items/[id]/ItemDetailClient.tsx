@@ -712,9 +712,11 @@ export default function ItemDetailClient({
                           {isWearingLocked
                             ? `Locked from borrow requests until ${
                                 wearingTodayUntil
-                                  ? new Date(wearingTodayUntil).toLocaleDateString([], {
+                                  ? new Date(wearingTodayUntil).toLocaleString([], {
                                       month: "short",
                                       day: "numeric",
+                                      hour: "numeric",
+                                      minute: "2-digit",
                                     })
                                   : "tomorrow"
                               }`

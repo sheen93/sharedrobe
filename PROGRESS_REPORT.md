@@ -1207,6 +1207,28 @@ The following five case studies illustrate how the multi-agent team collaborated
   - ESLint: 0 errors, 0 warnings (`npm run lint`).
   - Next.js Production Build: 100% route compilation success with Turbopack (`npm run build`).
 
+#### Case Study 11: Sprint 8 UI Polish & Responsive Hardening (My Size Button, Primary Bar & Empty States)
+- **Issue:**
+  1. **My Size Button UI Cramming:** On mobile screens (360px viewport), `FeedControls` crammed four controls into a single row (`0/2 pieces` badge, `My Size` toggle, `Filter 1` button, and `2-grid/3-grid` toggle), causing the piece counter to collide with `My Size`.
+  2. **Jarring Button Aesthetics:** When active, `My Size` turned into a solid, heavy dark-navy slab (`bg-french-navy text-white`) with an asymmetrical, tiny toggle switch (`h-3.5 w-6`, `mt-0.5` knob offset) that looked misaligned and clashed with the Stitch token palette.
+  3. **Select Mode Bar Empty Void:** In `MyDrobeClient.tsx`, when not in select mode, the container was a full-width box with only a lonely "Select Mode" button and a large blank gap on the right.
+  4. **Dead-End Empty State:** When `My Size Only` was toggled ON and no wardrobe pieces matched, the screen showed a large padded empty state (`p-8`) with only a generic "Reset All Filters" button, offering no direct way to turn off just `My Size Only` or navigate to `/profile` to configure sizing.
+- **Diagnosis (ProductDesigner + FrontendEngineer):**
+  1. The primary bar needed responsive micro-spacing (`p-1.5 sm:p-2`, `gap-1 sm:gap-1.5`, `px-2 sm:px-2.5`) and non-wrapping `whitespace-nowrap` on item counts to prevent collision on narrow mobile viewports.
+  2. `My Size` button needed harmonious design alignment with the adjacent `Filter` button (`border-dusty-lilac bg-dusty-lilac/20 text-french-navy font-extrabold shadow-2xs`), a fashion `<Sparkles>` icon, and a vertically centered micro-switch (`h-4 w-7 p-0.5` with `h-3 w-3` thumb) eliminating vertical offset hacks.
+  3. `Select Mode` needed contextual helper text (`Tap to batch mark laundry`) when inactive to balance the toolbar.
+  4. The empty state needed compact mobile padding (`py-6 px-4`), an immediate `Turn Off 'My Size Only'` CTA, and a direct `Update Sizes in Profile →` link.
+- **Resolution (FrontendEngineer + QA_Advocate):**
+  1. Updated [`src/components/FeedControls.tsx`](file:///home/sheen/sharedrobe/src/components/FeedControls.tsx) with modernized `My Size` button, centered switch track, `Sparkles` icon, and responsive primary bar spacing.
+  2. Updated [`src/app/MyDrobeClient.tsx`](file:///home/sheen/sharedrobe/src/app/MyDrobeClient.tsx) with balanced Select Mode toolbar, compact empty state container, direct Turn Off My Size action, and Profile sizing shortcut.
+  3. Updated [`src/app/sharedrobe/[id]/CircleDetailClient.tsx`](file:///home/sheen/sharedrobe/src/app/sharedrobe/[id]/CircleDetailClient.tsx) with matching empty state handling for circle racks.
+  4. Updated [`src/app/items/[id]/ItemDetailClient.tsx`](file:///home/sheen/sharedrobe/src/app/items/[id]/ItemDetailClient.tsx) to format both date and time for the 24h wear lock (`toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })`).
+- **Verification (QA_Advocate):**
+  - All 147 edge-case tests in `npm test` passing cleanly.
+  - `npm run typecheck` passes with 0 errors.
+  - `npm run lint` passes with 0 errors and 0 warnings.
+  - `npm run build` compiles 100% cleanly with Turbopack.
+
 ---
 
 ## 10. Multi-Agent Session Resumption & Continuity Guide

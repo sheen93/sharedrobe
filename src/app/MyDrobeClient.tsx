@@ -4,7 +4,7 @@ import { useState, useTransition, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Shirt, Tag, Sparkles, Share2, Check, RotateCcw, Search, Heart, CheckSquare, Clock, Send } from "lucide-react";
+import { Plus, Shirt, Tag, Sparkles, Share2, Check, RotateCcw, Search, Heart, CheckSquare, Clock, Send, User } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import AddItemModal from "@/components/AddItemModal";
 import ShareItemModal from "@/components/ShareItemModal";
@@ -608,7 +608,7 @@ export default function MyDrobeClient({
                 <span>{isSelectMode ? "Exit Select Mode" : "Select Mode"}</span>
               </button>
 
-              {isSelectMode && (
+              {isSelectMode ? (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -624,6 +624,10 @@ export default function MyDrobeClient({
                     {selectedItemIds.length} selected
                   </span>
                 </div>
+              ) : (
+                <span className="text-[11px] font-medium text-muted">
+                  Tap to batch mark laundry
+                </span>
               )}
             </div>
           )}
@@ -640,7 +644,7 @@ export default function MyDrobeClient({
         <div className="flex-1">
           {activeTab === "closet" ? (
             filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk py-6 px-4 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-sm">
                 <Shirt className="h-6 w-6 stroke-[2]" />
               </div>
@@ -671,7 +675,30 @@ export default function MyDrobeClient({
                   <RotateCcw size={13} />
                   <span>Clear Search</span>
                 </button>
-              ) : items.length > 0 || filters.mySizeOnly ? (
+              ) : filters.mySizeOnly ? (
+                <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilters((prev) => ({ ...prev, mySizeOnly: false }));
+                      try {
+                        localStorage.setItem("sharedrobe_grid_mydrobe_my_size", "false");
+                      } catch {}
+                    }}
+                    className="flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover active:scale-95"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Turn Off &apos;My Size Only&apos;</span>
+                  </button>
+                  <Link
+                    href="/profile"
+                    className="flex items-center gap-1 rounded-xl border border-border-neutral bg-white px-3.5 py-2 text-xs font-bold text-french-navy shadow-2xs transition hover:bg-buttercream active:scale-95"
+                  >
+                    <User size={13} className="text-dusty-lilac" />
+                    <span>Update Sizes in Profile →</span>
+                  </Link>
+                </div>
+              ) : items.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => {

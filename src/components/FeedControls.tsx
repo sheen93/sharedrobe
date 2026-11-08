@@ -326,11 +326,11 @@ export default function FeedControls({
   return (
     <div className={cn("space-y-2", className)}>
       {/* Primary Bar */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-border-neutral bg-chalk/70 p-2 shadow-2xs backdrop-blur-xs">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-border-neutral bg-chalk/70 p-1.5 sm:p-2 shadow-2xs backdrop-blur-xs">
         {/* Left: Item count & active sort indicator on tablet/desktop */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           {typeof totalCount === "number" && (
-            <span className="shrink-0 rounded-xl bg-buttercream px-2.5 py-1 font-mono text-[11px] font-bold text-french-navy border border-border-neutral shadow-2xs">
+            <span className="shrink-0 rounded-xl bg-buttercream px-2 sm:px-2.5 py-1 font-mono text-[10px] sm:text-[11px] font-bold text-french-navy border border-border-neutral shadow-2xs whitespace-nowrap">
               {typeof filteredCount === "number" && filteredCount !== totalCount
                 ? `${filteredCount}/${totalCount} pieces`
                 : `${totalCount} ${totalCount === 1 ? "piece" : "pieces"}`}
@@ -344,7 +344,7 @@ export default function FeedControls({
         </div>
 
         {/* Right: My Size Only switch + Sort & Filter drawer button + 2/3 grid toggle */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* My Size Only Toggle Switch */}
           <button
             type="button"
@@ -352,9 +352,9 @@ export default function FeedControls({
             aria-checked={activeMySizeOnly}
             onClick={() => handleMySizeToggle(!activeMySizeOnly)}
             className={cn(
-              "flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
+              "flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
               activeMySizeOnly
-                ? "border-french-navy bg-french-navy text-white font-extrabold shadow-2xs"
+                ? "border-dusty-lilac bg-dusty-lilac/20 text-french-navy font-extrabold shadow-2xs"
                 : "border-border-neutral bg-buttercream text-french-navy hover:bg-chalk"
             )}
             title={
@@ -363,17 +363,24 @@ export default function FeedControls({
                 : "Filter by your sizes (set in Profile)"
             }
           >
+            <Sparkles
+              size={12}
+              className={cn(
+                "transition-colors",
+                activeMySizeOnly ? "text-dusty-lilac" : "text-muted"
+              )}
+            />
             <span className="text-[11px] whitespace-nowrap">My Size</span>
             <span
               className={cn(
-                "relative inline-flex h-3.5 w-6 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out",
-                activeMySizeOnly ? "bg-dusty-lilac" : "bg-border-strong"
+                "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out",
+                activeMySizeOnly ? "bg-french-navy" : "bg-border-strong/70"
               )}
             >
               <span
                 className={cn(
-                  "pointer-events-none inline-block h-2.5 w-2.5 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out mt-0.5",
-                  activeMySizeOnly ? "translate-x-3" : "translate-x-0.5"
+                  "pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out",
+                  activeMySizeOnly ? "translate-x-3" : "translate-x-0"
                 )}
               />
             </span>
@@ -384,7 +391,7 @@ export default function FeedControls({
             type="button"
             onClick={() => setIsDrawerOpen(true)}
             className={cn(
-              "flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
+              "flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
               hasActiveFilters
                 ? "border-dusty-lilac bg-dusty-lilac/20 text-french-navy font-extrabold"
                 : "border-border-neutral bg-buttercream text-french-navy hover:bg-chalk"

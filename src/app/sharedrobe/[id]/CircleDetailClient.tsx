@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Users,
+  User,
   UserPlus,
   Shield,
   Sparkles,
@@ -1191,7 +1192,7 @@ export default function CircleDetailClient({
                 />
 
                 {filteredItems.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk py-6 px-4 text-center">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-2xs">
                       <Shirt className="h-6 w-6" />
                     </div>
@@ -1237,7 +1238,30 @@ export default function CircleDetailClient({
                       >
                         Show All Circle Looks
                       </button>
-                    ) : drawerFiltered.length > 0 || circleFilters.mySizeOnly ? (
+                    ) : circleFilters.mySizeOnly ? (
+                      <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCircleFilters((prev) => ({ ...prev, mySizeOnly: false }));
+                            try {
+                              localStorage.setItem("sharedrobe_grid_circle_my_size", "false");
+                            } catch {}
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95"
+                        >
+                          <RotateCcw size={13} />
+                          <span>Turn Off &apos;My Size Only&apos;</span>
+                        </button>
+                        <Link
+                          href="/profile"
+                          className="inline-flex items-center gap-1 rounded-xl border border-border-neutral bg-white px-3.5 py-2 text-xs font-bold text-french-navy shadow-2xs transition hover:bg-buttercream active:scale-95"
+                        >
+                          <User size={13} className="text-dusty-lilac" />
+                          <span>Update Sizes in Profile →</span>
+                        </Link>
+                      </div>
+                    ) : drawerFiltered.length > 0 ? (
                       <button
                         type="button"
                         onClick={() => {
