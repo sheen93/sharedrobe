@@ -5,7 +5,7 @@ import OutfitBuilderClient, {
   type BuilderGarmentItem,
   type SavedOutfitSummary,
 } from "./OutfitBuilderClient";
-import type { OutfitVisibility } from "@/app/outfits/constants";
+import type { OutfitType, OutfitVisibility } from "@/app/outfits/constants";
 
 interface OutfitBuilderPageProps {
   searchParams: Promise<{
@@ -189,6 +189,7 @@ export default async function OutfitBuilderPage({
       id,
       title,
       visibility,
+      outfit_type,
       circle_id,
       created_at,
       outfit_items (
@@ -225,7 +226,7 @@ export default async function OutfitBuilderPage({
             image_url: itemObj.image_url,
             owner_id: itemObj.owner_id,
             ownerName:
-              itemObj.owner_id === user.id ? myDisplayName : "Circle Friend",
+            itemObj.owner_id === user.id ? myDisplayName : "Circle Friend",
             status: itemObj.status ?? "Available",
           });
         }
@@ -239,6 +240,9 @@ export default async function OutfitBuilderPage({
         id: outfitRow.id,
         title: outfitRow.title,
         visibility: (outfitRow.visibility as OutfitVisibility) ?? "private",
+        outfitType:
+          ((outfitRow as unknown as { outfit_type?: OutfitType | null })
+            .outfit_type as OutfitType) ?? "lookbook",
         circleId: outfitRow.circle_id ?? null,
         circleName: outfitRow.circle_id
           ? circleNameMap.get(outfitRow.circle_id) ?? null

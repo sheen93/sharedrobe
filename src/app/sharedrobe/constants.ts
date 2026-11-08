@@ -263,4 +263,15 @@ export function matchesUserSize(
   });
 }
 
+export interface OverdueLentItem {
+  id: string;
+  title: string;
+  imageUrl: string;
+  borrowerId: string | null;
+  borrowerName: string;
+  borrowerEmail?: string;
+  lentDate: string;
+  daysLent: number;
+}
+
 

@@ -31,6 +31,7 @@ import {
   RotateCcw,
   Search,
   Heart,
+  Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import AddFriendsToCircleModal from "@/components/AddFriendsToCircleModal";
@@ -39,6 +40,7 @@ import BorrowRequestModal, {
 } from "@/components/BorrowRequestModal";
 import QRScannerModal from "@/components/QRScannerModal";
 import IconInput from "@/components/ui/IconInput";
+import { shareViaNativeApi } from "@/utils/share";
 import {
   approveBorrowRequest,
   rejectBorrowRequest,
@@ -1405,6 +1407,34 @@ export default function CircleDetailClient({
                                 />
                               </button>
 
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  const res = await shareViaNativeApi({
+                                    title: item.title,
+                                    text: `Check out "${item.title}" in ${circle.name} on ShareDrobe!`,
+                                    url: `/items/${item.id}`,
+                                  });
+                                  showFeedback("success", res.message);
+                                }}
+                                aria-label={`Share ${item.title}`}
+                                title="Share via..."
+                                className={cn(
+                                  "flex items-center justify-center rounded-full bg-buttercream/95 text-midnight-slate shadow-xs transition hover:bg-french-navy hover:text-white backdrop-blur-xs active:scale-95",
+                                  circleGridCols === 3
+                                    ? "h-6 w-6"
+                                    : "h-7 w-7"
+                                )}
+                              >
+                                <Share2
+                                  className={cn(
+                                    circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5"
+                                  )}
+                                />
+                              </button>
+
                               <Link
                                 href={`/items/${item.id}?from=/sharedrobe/${circle.id}`}
                                 onClick={(e) => e.stopPropagation()}
@@ -1905,17 +1935,37 @@ export default function CircleDetailClient({
                               </p>
                             </div>
 
-                            <Link
-                              href={`/outfits/${lookbook.id}?from=/sharedrobe/${circle.id}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-french-navy px-2.5 py-1.5 font-mono text-[10px] font-bold text-white shadow-2xs transition hover:bg-french-navy-hover"
-                            >
-                              <span>
-                                {nonOwnedCount > 0
-                                  ? "Open & Borrow Fit →"
-                                  : "Open Fit →"}
-                              </span>
-                            </Link>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  const res = await shareViaNativeApi({
+                                    title: lookbook.title,
+                                    text: `Check out lookbook "${lookbook.title}" in ${circle.name} on ShareDrobe!`,
+                                    url: `/outfits/${lookbook.id}`,
+                                  });
+                                  showFeedback("success", res.message);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-xl border border-french-navy/30 bg-chalk px-2 py-1.5 font-mono text-[10px] font-bold text-french-navy shadow-2xs transition hover:bg-buttercream active:scale-95"
+                                title="Share via..."
+                              >
+                                <Share2 className="h-3 w-3" />
+                                <span>Share via...</span>
+                              </button>
+
+                              <Link
+                                href={`/outfits/${lookbook.id}?from=/sharedrobe/${circle.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 rounded-xl bg-french-navy px-2.5 py-1.5 font-mono text-[10px] font-bold text-white shadow-2xs transition hover:bg-french-navy-hover"
+                              >
+                                <span>
+                                  {nonOwnedCount > 0
+                                    ? "Open & Borrow Fit →"
+                                    : "Open Fit →"}
+                                </span>
+                              </Link>
+                            </div>
                           </div>
 
                           {/* Garment Collage Strip */}

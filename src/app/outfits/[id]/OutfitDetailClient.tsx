@@ -21,8 +21,10 @@ import {
   Search,
   Loader2,
   MoreHorizontal,
+  Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import { shareViaNativeApi } from "@/utils/share";
 import {
   castOutfitVote,
   batchBorrowOutfitItems,
@@ -419,6 +421,27 @@ export default function OutfitDetailClient({
                   </>
                 )}
               </span>
+
+              {/* Share via... Button */}
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await shareViaNativeApi({
+                    title: outfit.title,
+                    text: `Check out lookbook "${outfit.title}" on ShareDrobe!`,
+                    url: `/outfits/${outfit.id}`,
+                  });
+                  setFeedback({
+                    tone: "success",
+                    text: res.message,
+                  });
+                }}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-midnight-slate shadow-2xs transition hover:border-french-navy active:scale-95"
+                title="Share via..."
+                aria-label="Share lookbook"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
 
               {/* Creator Options Menu */}
               {isCreator && (

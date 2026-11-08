@@ -50,6 +50,8 @@ export default async function ItemDetailPage({
       tags,
       status,
       borrowed_by,
+      wearing_today_until,
+      detected_color,
       created_at,
       borrower:borrowed_by (
         id,
@@ -271,6 +273,8 @@ export default async function ItemDetailPage({
     borrowerName: borrower?.full_name || borrower?.email || null,
     ownerName,
     createdAt: itemData.created_at,
+    wearingTodayUntil: itemData.wearing_today_until || null,
+    detectedColor: itemData.detected_color || null,
   };
 
   // 4. Fetch 90-day unified Garment Passport history

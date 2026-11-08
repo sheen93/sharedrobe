@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import MyDrobeClient, { type WardrobeItem } from "./MyDrobeClient";
-import { getWishlistItems } from "@/app/sharedrobe/actions";
+import { getWishlistItems, getOverdueLentItems } from "@/app/sharedrobe/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,7 @@ export default async function MyDrobePage() {
     { data: rawItems, error },
     { data: profileSizes },
     wishlistRes,
+    overdueRes,
   ] = await Promise.all([
     supabase
       .from("items")
@@ -65,6 +66,7 @@ export default async function MyDrobePage() {
       .eq("id", user.id)
       .maybeSingle(),
     getWishlistItems(),
+    getOverdueLentItems(),
   ]);
 
   if (error) {
@@ -95,6 +97,9 @@ export default async function MyDrobePage() {
       userSizes={profileSizes || null}
       initialWishlistItems={
         wishlistRes.success && wishlistRes.data ? wishlistRes.data : []
+      }
+      initialOverdueItems={
+        overdueRes.success && overdueRes.data ? overdueRes.data : []
       }
     />
   );

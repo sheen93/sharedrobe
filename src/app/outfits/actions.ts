@@ -8,14 +8,18 @@ import {
   deduplicateItemIds,
   filterNonOwnedOutfitItems,
   formatSharedOutfitMessage,
+  getMaxItemsForOutfitType,
   isValidOutfitTitle,
+  isValidOutfitType,
   isValidOutfitVisibility,
   isValidOutfitVote,
   isValidUuid,
   MAX_OUTFIT_ITEMS,
   MAX_OUTFIT_TITLE_LENGTH,
+  MAX_TRIP_ITEMS,
   MIN_OUTFIT_ITEMS,
   MIN_OUTFIT_TITLE_LENGTH,
+  type OutfitType,
   type OutfitVisibility,
   type OutfitVoteType,
 } from "./constants";
@@ -29,27 +33,39 @@ export interface OutfitActionResult {
 }
 
 /**
- * 1. Creates a new Lookbook Outfit and batch-inserts its constituent items into outfit_items.
+ * 1. Creates a new Lookbook or Trip packing list outfit and batch-inserts its constituent items into outfit_items.
  *    If visibility is 'circle_public', also logs a 'shared_outfit' card to circle_activity.
+ *    Trips (max 40 pieces) remain strictly private.
  */
 export async function createOutfit(
   title: string,
   itemIds: string[],
   circleId?: string | null,
-  visibility: OutfitVisibility = "private"
+  visibility: OutfitVisibility = "private",
+  outfitType: OutfitType = "lookbook"
 ): Promise<OutfitActionResult> {
+  const normalizedType: OutfitType = isValidOutfitType(outfitType)
+    ? outfitType
+    : "lookbook";
+  const isTrip = normalizedType === "trip";
+  const maxAllowedItems = getMaxItemsForOutfitType(normalizedType);
+
   const trimmedTitle = typeof title === "string" ? title.trim() : "";
   if (!isValidOutfitTitle(trimmedTitle)) {
     return {
       success: false,
-      error: `Lookbook title must be between ${MIN_OUTFIT_TITLE_LENGTH} and ${MAX_OUTFIT_TITLE_LENGTH} characters.`,
+      error: `${
+        isTrip ? "Trip packing list" : "Lookbook"
+      } title must be between ${MIN_OUTFIT_TITLE_LENGTH} and ${MAX_OUTFIT_TITLE_LENGTH} characters.`,
     };
   }
 
   if (!Array.isArray(itemIds) || itemIds.length < MIN_OUTFIT_ITEMS) {
     return {
       success: false,
-      error: "Please select at least 1 garment to build your lookbook.",
+      error: `Please select at least 1 garment to build your ${
+        isTrip ? "trip packing list" : "lookbook"
+      }.`,
     };
   }
 
@@ -64,18 +80,25 @@ export async function createOutfit(
   if (uniqueItemIds.length < MIN_OUTFIT_ITEMS) {
     return {
       success: false,
-      error: "Please select at least 1 valid garment for your lookbook.",
+      error: `Please select at least 1 valid garment for your ${
+        isTrip ? "trip packing list" : "lookbook"
+      }.`,
     };
   }
 
-  if (uniqueItemIds.length > MAX_OUTFIT_ITEMS) {
+  if (uniqueItemIds.length > maxAllowedItems) {
     return {
       success: false,
-      error: `A lookbook can contain at most ${MAX_OUTFIT_ITEMS} garments.`,
+      error: `A ${
+        isTrip ? "trip packing list" : "lookbook"
+      } can contain at most ${maxAllowedItems} garments.`,
     };
   }
 
-  if (!isValidOutfitVisibility(visibility)) {
+  // Trips must strictly remain private
+  const effectiveVisibility: OutfitVisibility = isTrip ? "private" : visibility;
+
+  if (!isValidOutfitVisibility(effectiveVisibility)) {
     return {
       success: false,
       error: "Invalid outfit visibility. Choose 'private' or 'circle_public'.",
@@ -158,18 +181,21 @@ export async function createOutfit(
     .from("outfits")
     .insert({
       creator_id: user.id,
-      circle_id: trimmedCircleId,
+      circle_id: isTrip ? null : trimmedCircleId,
       title: trimmedTitle,
-      visibility,
+      visibility: effectiveVisibility,
+      outfit_type: normalizedType,
     })
-    .select("id, title, circle_id, visibility")
+    .select("id, title, circle_id, visibility, outfit_type")
     .single();
 
   if (outfitInsertError || !createdOutfit) {
     console.error("[createOutfit] Insert outfit error:", outfitInsertError);
     return {
       success: false,
-      error: "Could not save your lookbook. Please try again.",
+      error: `Could not save your ${
+        isTrip ? "trip packing list" : "lookbook"
+      }. Please try again.`,
     };
   }
 
@@ -189,12 +215,14 @@ export async function createOutfit(
     await supabase.from("outfits").delete().eq("id", createdOutfit.id);
     return {
       success: false,
-      error: "Could not attach garments to your lookbook. Please try again.",
+      error: `Could not attach garments to your ${
+        isTrip ? "trip packing list" : "lookbook"
+      }. Please try again.`,
     };
   }
 
-  // If shared to a circle for Yay/Nay, log a 'shared_outfit' event into circle_activity
-  if (visibility === "circle_public" && trimmedCircleId) {
+  // If shared to a circle for Yay/Nay, log a 'shared_outfit' event into circle_activity (lookbooks only)
+  if (!isTrip && effectiveVisibility === "circle_public" && trimmedCircleId) {
     const { data: creatorProfile } = await supabase
       .from("profiles")
       .select("full_name, email")
@@ -233,17 +261,18 @@ export async function createOutfit(
   revalidatePath("/outfits/builder");
   revalidatePath("/sharedrobe");
   revalidatePath("/");
-  if (trimmedCircleId) {
+  if (trimmedCircleId && !isTrip) {
     revalidatePath(`/sharedrobe/${trimmedCircleId}`);
   }
 
   return {
     success: true,
     outfitId: createdOutfit.id,
-    message:
-      visibility === "circle_public"
-        ? `Lookbook "${trimmedTitle}" is live in the Circle Drama Feed for Yay/Nay voting! ✨`
-        : `Lookbook "${trimmedTitle}" saved to your private collection! 🔒`,
+    message: isTrip
+      ? `Trip packing list "${trimmedTitle}" saved! (${uniqueItemIds.length} pieces) 🧳`
+      : effectiveVisibility === "circle_public"
+      ? `Lookbook "${trimmedTitle}" is live in the Circle Drama Feed for Yay/Nay voting! ✨`
+      : `Lookbook "${trimmedTitle}" saved to your private collection! 🔒`,
   };
 }
 
@@ -283,7 +312,7 @@ export async function toggleOutfitVisibility(
 
   const { data: outfit, error: outfitError } = await supabase
     .from("outfits")
-    .select("id, creator_id, circle_id, title, visibility")
+    .select("id, creator_id, circle_id, title, visibility, outfit_type")
     .eq("id", trimmedOutfitId)
     .maybeSingle();
 
@@ -298,6 +327,14 @@ export async function toggleOutfitVisibility(
     return {
       success: false,
       error: "Only the lookbook creator can change its visibility.",
+    };
+  }
+
+  const outfitTyped = outfit as unknown as { outfit_type?: OutfitType | null };
+  if (outfitTyped.outfit_type === "trip" && visibility === "circle_public") {
+    return {
+      success: false,
+      error: "Trip packing lists must remain private.",
     };
   }
 
@@ -1017,7 +1054,7 @@ export async function addOutfitItems(
 
   const { data: outfit, error: outfitError } = await supabase
     .from("outfits")
-    .select("id, creator_id, circle_id, title")
+    .select("id, creator_id, circle_id, title, outfit_type")
     .eq("id", trimmedOutfitId)
     .maybeSingle();
 
@@ -1056,10 +1093,16 @@ export async function addOutfitItems(
     };
   }
 
-  if (existingIdSet.size + newIdsToAdd.length > MAX_OUTFIT_ITEMS) {
+  const outfitTyped = outfit as unknown as { outfit_type?: OutfitType | null };
+  const isTrip = outfitTyped.outfit_type === "trip";
+  const maxLimit = isTrip ? MAX_TRIP_ITEMS : MAX_OUTFIT_ITEMS;
+
+  if (existingIdSet.size + newIdsToAdd.length > maxLimit) {
     return {
       success: false,
-      error: `A lookbook can contain at most ${MAX_OUTFIT_ITEMS} garments (current: ${existingIdSet.size}).`,
+      error: isTrip
+        ? `A trip packing list can contain at most ${MAX_TRIP_ITEMS} garments (current: ${existingIdSet.size}).`
+        : `A lookbook can contain at most ${MAX_OUTFIT_ITEMS} garments (current: ${existingIdSet.size}).`,
     };
   }
 

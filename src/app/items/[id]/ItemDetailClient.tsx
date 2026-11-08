@@ -32,6 +32,7 @@ import QRScannerModal from "@/components/QRScannerModal";
 import ShareItemModal from "@/components/ShareItemModal";
 import FormMessage from "@/components/ui/FormMessage";
 import { cn } from "@/utils/cn";
+import { shareViaNativeApi } from "@/utils/share";
 import {
   updateItemStatus,
   updateItemTags,
@@ -42,6 +43,7 @@ import {
   resolveBorrowDrama,
   cancelBorrowRequest,
   generateHandoffToken,
+  toggleWearingToday,
 } from "@/app/sharedrobe/actions";
 import {
   ALLOWED_ITEM_STATUSES,
@@ -79,6 +81,8 @@ export interface ItemDetailData {
   borrowerName: string | null;
   ownerName: string;
   createdAt: string;
+  wearingTodayUntil?: string | null;
+  detectedColor?: string | null;
 }
 
 interface ItemDetailClientProps {
@@ -149,6 +153,59 @@ export default function ItemDetailClient({
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
   const [qrError, setQrError] = useState<string | null>(null);
+
+  // 24-Hour Wearing Today Lock state
+  const [wearingTodayUntil, setWearingTodayUntil] = useState<string | null>(
+    item.wearingTodayUntil || null
+  );
+  const [isWearingLocked, setIsWearingLocked] = useState<boolean>(() => {
+    if (!item.wearingTodayUntil) return false;
+    return new Date(item.wearingTodayUntil).getTime() > Date.now();
+  });
+  const [isTogglingWearing, startToggleWearing] = useTransition();
+
+  const handleToggleWearingToday = () => {
+    startToggleWearing(async () => {
+      const willBeLocked = !isWearingLocked;
+      const optimisticUntil = willBeLocked
+        ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+        : null;
+
+      setWearingTodayUntil(optimisticUntil);
+      setIsWearingLocked(willBeLocked);
+
+      try {
+        const res = await toggleWearingToday(item.id);
+        if (res.success) {
+          setWearingTodayUntil(res.data?.wearingTodayUntil || null);
+          setIsWearingLocked(Boolean(res.data?.isWearingToday));
+          showFeedback("success", res.message);
+        } else {
+          setWearingTodayUntil(item.wearingTodayUntil || null);
+          setIsWearingLocked(
+            Boolean(
+              item.wearingTodayUntil &&
+                new Date(item.wearingTodayUntil).getTime() > Date.now()
+            )
+          );
+          showFeedback(
+            "error",
+            res.error || "Failed to update wearing today lock."
+          );
+        }
+      } catch (err) {
+        console.error("[ItemDetailClient] Toggle wearing today error:", err);
+        setWearingTodayUntil(item.wearingTodayUntil || null);
+        setIsWearingLocked(
+          Boolean(
+            item.wearingTodayUntil &&
+              new Date(item.wearingTodayUntil).getTime() > Date.now()
+          )
+        );
+        showFeedback("error", "An unexpected error occurred.");
+      }
+    });
+  };
 
   const handleGenerateQr = async (req: OwnerPendingBorrowRequest) => {
     setIsGeneratingQr(true);
@@ -400,9 +457,27 @@ export default function ItemDetailClient({
             </div>
           </div>
 
-          <span className="rounded-lg border border-border-neutral bg-chalk px-2 py-0.5 font-mono text-[11px] font-bold text-french-navy">
-            {item.category}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await shareViaNativeApi({
+                  title: item.title,
+                  text: `Check out "${item.title}" on ShareDrobe!`,
+                  url: `/items/${item.id}`,
+                });
+                showFeedback("success", res.message);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-french-navy transition hover:bg-border-neutral active:scale-95 shadow-2xs"
+              title="Share via..."
+              aria-label="Share garment"
+            >
+              <Share2 size={15} />
+            </button>
+            <span className="rounded-lg border border-border-neutral bg-chalk px-2 py-0.5 font-mono text-[11px] font-bold text-french-navy">
+              {item.category}
+            </span>
+          </div>
         </header>
 
         {/* Feedback Alert Banner */}
@@ -605,6 +680,81 @@ export default function ItemDetailClient({
                     </div>
                   </div>
                 )}
+
+                {/* 24-Hour 'Wearing Today' Lock Button */}
+                <div className="pt-2 border-t border-border-neutral/70">
+                  <div
+                    className={cn(
+                      "rounded-xl border p-3 transition",
+                      isWearingLocked
+                        ? "border-french-navy bg-gradient-to-r from-buttercream to-dusty-lilac/20 shadow-xs"
+                        : "border-border-neutral bg-white shadow-2xs"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <Shirt
+                            size={14}
+                            className={
+                              isWearingLocked
+                                ? "text-dusty-lilac"
+                                : "text-french-navy"
+                            }
+                          />
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-french-navy">
+                            {isWearingLocked
+                              ? "Wearing Today • Locked"
+                              : "Wearing Today Lock"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted truncate">
+                          {isWearingLocked
+                            ? `Locked from borrow requests until ${
+                                wearingTodayUntil
+                                  ? new Date(wearingTodayUntil).toLocaleDateString([], {
+                                      month: "short",
+                                      day: "numeric",
+                                    })
+                                  : "tomorrow"
+                              }`
+                            : "Lock this piece from borrow requests for 24h"}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={
+                          isTogglingWearing || currentStatus === "Lent Out"
+                        }
+                        onClick={handleToggleWearingToday}
+                        className={cn(
+                          "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition shadow-xs active:scale-95 disabled:opacity-50",
+                          isWearingLocked
+                            ? "border border-dusty-lilac bg-white text-french-navy hover:bg-buttercream"
+                            : "bg-french-navy text-white hover:bg-french-navy-hover"
+                        )}
+                      >
+                        {isTogglingWearing ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : isWearingLocked ? (
+                          <>
+                            <Check
+                              size={13}
+                              className="text-dusty-lilac stroke-[3]"
+                            />
+                            <span>Unlock</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles size={13} className="text-dusty-lilac" />
+                            <span>Wearing Today</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -881,6 +1031,23 @@ export default function ItemDetailClient({
                   >
                     <ScanLine size={15} className="text-dusty-lilac" />
                     <span>Scan Lender&apos;s Handoff QR Code</span>
+                  </button>
+                </div>
+              ) : isWearingLocked ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 rounded-2xl border border-dusty-lilac/40 bg-dusty-lilac/15 p-3.5 text-xs font-semibold text-french-navy shadow-xs">
+                    <Shirt size={16} className="text-dusty-lilac shrink-0" />
+                    <span>
+                      {item.ownerName} is wearing this piece today! Locked from borrow requests for 24 hours.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full flex items-center justify-center gap-2 rounded-2xl border border-border-neutral bg-chalk p-3.5 text-xs font-bold text-muted shadow-2xs cursor-not-allowed"
+                  >
+                    <Clock size={15} />
+                    <span>Wearing Today (Locked from Borrow Requests)</span>
                   </button>
                 </div>
               ) : item.status === "Available" && borrowCircle ? (

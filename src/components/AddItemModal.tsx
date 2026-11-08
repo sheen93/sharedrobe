@@ -25,6 +25,7 @@ import {
   resolveStorageError,
   resolveDatabaseError,
 } from "@/utils/upload-errors";
+import { extractDominantColor } from "@/utils/color-thief";
 
 interface AddItemModalProps {
   isOpen: boolean;
@@ -60,6 +61,8 @@ export interface DraftItem {
   tags: string[];
   isSharable: boolean;
   size?: string;
+  detectedColor?: string;
+  colorFamily?: string;
 }
 
 type UploadStep = "idle" | "uploading_storage" | "saving_db";
@@ -197,6 +200,24 @@ export default function AddItemModal({
       // Keep items in in-memory React state using URL.createObjectURL()
       const previewUrl = URL.createObjectURL(compressed);
 
+      // Extract dominant color and map to Stitch token & color family
+      let detectedColor: string | undefined;
+      let colorFamily: string | undefined;
+      try {
+        const colorResult = await extractDominantColor(compressed);
+        if (colorResult?.hex) {
+          detectedColor = colorResult.hex;
+          colorFamily = colorResult.colorFamily;
+        }
+      } catch (colorErr) {
+        console.warn("Could not extract dominant color:", colorErr);
+      }
+
+      const initialTags = [...defaultTags];
+      if (colorFamily && !initialTags.includes(colorFamily)) {
+        initialTags.push(colorFamily);
+      }
+
       newDrafts.push({
         id: `${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}`,
         file: compressed,
@@ -207,9 +228,11 @@ export default function AddItemModal({
             ? defaultTitle
             : "",
         category: defaultCategory,
-        tags: [...defaultTags],
+        tags: initialTags,
         isSharable: defaultIsSharable,
         size: "",
+        detectedColor,
+        colorFamily,
       });
     }
 
@@ -397,6 +420,7 @@ export default function AddItemModal({
           owner_id: userId,
           is_sharable: d.isSharable,
           size: d.size?.trim() || null,
+          detected_color: d.detectedColor || null,
         });
 
         if (dbError) {
@@ -726,6 +750,27 @@ export default function AddItemModal({
                         </button>
                       </span>
                     ))}
+                  </div>
+                )}
+
+                {/* Auto-extracted Color Swatch */}
+                {currentDraft?.detectedColor && (
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-dusty-lilac/30 bg-dusty-lilac/10 px-3 py-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-xs"
+                        style={{ backgroundColor: currentDraft.detectedColor }}
+                      />
+                      <span className="text-[11px] font-bold text-french-navy">
+                        Color Auto-Detected:{" "}
+                        <span className="capitalize text-dusty-lilac font-extrabold">
+                          {currentDraft.colorFamily || "Custom"}
+                        </span>
+                      </span>
+                    </div>
+                    <span className="font-mono text-[10px] text-muted">
+                      {currentDraft.detectedColor}
+                    </span>
                   </div>
                 )}
               </div>

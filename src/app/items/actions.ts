@@ -11,6 +11,11 @@ import {
   ALLOWED_ITEM_TAGS,
   extractStoragePath,
 } from "./constants";
+import {
+  setBulkLaundryStatus as sharedrobeSetBulkLaundryStatus,
+  toggleWearingToday as sharedrobeToggleWearingToday,
+  getOverdueLentItems as sharedrobeGetOverdueLentItems,
+} from "@/app/sharedrobe/actions";
 
 /**
  * Updates the lending status of an item.
@@ -294,4 +299,19 @@ export async function deleteItem(
     message: `"${item.title}" was successfully deleted from your wardrobe.`,
     data: { deletedId: itemId },
   };
+}
+
+export async function setBulkLaundryStatus(
+  itemIds: string[],
+  isLaundry: boolean
+) {
+  return sharedrobeSetBulkLaundryStatus(itemIds, isLaundry);
+}
+
+export async function toggleWearingToday(itemId: string) {
+  return sharedrobeToggleWearingToday(itemId);
+}
+
+export async function getOverdueLentItems() {
+  return sharedrobeGetOverdueLentItems();
 }

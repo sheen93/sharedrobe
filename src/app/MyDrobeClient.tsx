@@ -4,7 +4,7 @@ import { useState, useTransition, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Shirt, Tag, Sparkles, Share2, Check, RotateCcw, Search, Heart } from "lucide-react";
+import { Plus, Shirt, Tag, Sparkles, Share2, Check, RotateCcw, Search, Heart, CheckSquare, Clock, Send } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import AddItemModal from "@/components/AddItemModal";
 import ShareItemModal from "@/components/ShareItemModal";
@@ -19,8 +19,22 @@ import {
   DEFAULT_GARMENT_FILTERS,
   filterAndSortGarments,
 } from "@/utils/garment-filters";
-import { getUserSizes, getWishlistItems, toggleWishlistItem } from "@/app/sharedrobe/actions";
-import { matchesUserSize, type UserSizes, type WishlistItemData } from "@/app/sharedrobe/constants";
+import {
+  getUserSizes,
+  getWishlistItems,
+  toggleWishlistItem,
+  setBulkLaundryStatus,
+  getOverdueLentItems,
+  nudgeReturn,
+  resolveBorrowDrama,
+} from "@/app/sharedrobe/actions";
+import {
+  matchesUserSize,
+  type UserSizes,
+  type WishlistItemData,
+  type OverdueLentItem,
+} from "@/app/sharedrobe/constants";
+import { shareViaNativeApi } from "@/utils/share";
 import { cn } from "@/utils/cn";
 
 export const CATEGORIES = [
@@ -54,13 +68,17 @@ interface MyDrobeClientProps {
   userId: string;
   userSizes?: UserSizes | null;
   initialWishlistItems?: WishlistItemData[];
+  initialOverdueItems?: OverdueLentItem[];
 }
 
 export default function MyDrobeClient({
-  initialItems: items,
+  initialItems,
   userSizes: initialUserSizes = null,
   initialWishlistItems = [],
+  initialOverdueItems = [],
 }: MyDrobeClientProps) {
+  const [items, setItems] = useState<WardrobeItem[]>(initialItems);
+
   const [activeTab, setActiveTab] = useState<"closet" | "wishlist">("closet");
   const [wishlistItems, setWishlistItems] = useState<WishlistItemData[]>(
     initialWishlistItems
@@ -69,6 +87,70 @@ export default function MyDrobeClient({
   const [filters, setFilters] = useState<GarmentFilterState>(DEFAULT_GARMENT_FILTERS);
   const [searchQuery, setSearchQuery] = useState("");
   const [userSizes, setUserSizes] = useState<UserSizes | null>(initialUserSizes);
+
+  // Bulk Laundry Select Mode state
+  const [isSelectMode, setIsSelectMode] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const [isBulkPending, startBulkTransition] = useTransition();
+  const [bulkFeedback, setBulkFeedback] = useState<string | null>(null);
+
+  const toggleSelectItem = (itemId: string) => {
+    setSelectedItemIds((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
+
+  const handleSelectAllToggle = () => {
+    if (selectedItemIds.length === filteredItems.length) {
+      setSelectedItemIds([]);
+    } else {
+      setSelectedItemIds(filteredItems.map((i) => i.id));
+    }
+  };
+
+  const handleBulkLaundry = (isLaundry: boolean) => {
+    if (selectedItemIds.length === 0) return;
+    startBulkTransition(async () => {
+      const targetStatus = isLaundry ? "In Laundry" : "Available";
+      const count = selectedItemIds.length;
+
+      // Optimistic state update
+      setItems((prev) =>
+        prev.map((item) =>
+          selectedItemIds.includes(item.id)
+            ? {
+                ...item,
+                status: targetStatus,
+                borrowedBy: null,
+                borrowerName: null,
+              }
+            : item
+        )
+      );
+
+      try {
+        const res = await setBulkLaundryStatus(selectedItemIds, isLaundry);
+        if (res.success) {
+          setBulkFeedback(
+            `Successfully marked ${count} garment${count === 1 ? "" : "s"} as ${targetStatus}!`
+          );
+          setSelectedItemIds([]);
+          setIsSelectMode(false);
+          setTimeout(() => setBulkFeedback(null), 4000);
+          router.refresh();
+        } else {
+          setBulkFeedback(res.error || "Failed to update bulk laundry status.");
+          setTimeout(() => setBulkFeedback(null), 4000);
+        }
+      } catch (err) {
+        console.error("Bulk laundry update failed:", err);
+        setBulkFeedback("An error occurred during bulk update.");
+        setTimeout(() => setBulkFeedback(null), 4000);
+      }
+    });
+  };
 
   useEffect(() => {
     if (!userSizes) {
@@ -89,6 +171,72 @@ export default function MyDrobeClient({
       });
     }
   }, [initialWishlistItems]);
+
+  // Overdue Lent Items State & Proactive Nudge Handlers
+  const [overdueItems, setOverdueItems] = useState<OverdueLentItem[]>(initialOverdueItems);
+  const [activeNudgeActionId, setActiveNudgeActionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialOverdueItems.length === 0) {
+      getOverdueLentItems().then((res) => {
+        if (res.success && res.data) {
+          setOverdueItems(res.data);
+        }
+      });
+    }
+  }, [initialOverdueItems]);
+
+  const handleResolveOverdue = async (overdue: OverdueLentItem) => {
+    setActiveNudgeActionId(`resolve-${overdue.id}`);
+    setOverdueItems((prev) => prev.filter((item) => item.id !== overdue.id));
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === overdue.id
+          ? { ...item, status: "Available", borrowedBy: null, borrowerName: null }
+          : item
+      )
+    );
+
+    try {
+      const res = await resolveBorrowDrama({ itemId: overdue.id });
+      if (res.success) {
+        setShareFeedback(`🎉 "${overdue.title}" is back in your closet & marked Available!`);
+        setTimeout(() => setShareFeedback(null), 4000);
+        router.refresh();
+      } else {
+        setOverdueItems((prev) => [overdue, ...prev]);
+        setShareFeedback(res.error || "Could not resolve return status.");
+        setTimeout(() => setShareFeedback(null), 4000);
+      }
+    } catch (err) {
+      console.error("Resolve overdue failed:", err);
+      setOverdueItems((prev) => [overdue, ...prev]);
+      setShareFeedback("Error resolving return status.");
+      setTimeout(() => setShareFeedback(null), 4000);
+    } finally {
+      setActiveNudgeActionId(null);
+    }
+  };
+
+  const handleNudgeOverdue = async (overdue: OverdueLentItem) => {
+    setActiveNudgeActionId(`nudge-${overdue.id}`);
+    try {
+      const res = await nudgeReturn(overdue.id, "private");
+      if (res.success) {
+        setShareFeedback(`💌 Sent a gentle return nudge to ${overdue.borrowerName}!`);
+        setTimeout(() => setShareFeedback(null), 4000);
+      } else {
+        setShareFeedback(res.error || `Could not nudge ${overdue.borrowerName}.`);
+        setTimeout(() => setShareFeedback(null), 4000);
+      }
+    } catch (err) {
+      console.error("Nudge overdue failed:", err);
+      setShareFeedback("Error sending return nudge.");
+      setTimeout(() => setShareFeedback(null), 4000);
+    } finally {
+      setActiveNudgeActionId(null);
+    }
+  };
 
   const handleRemoveWishlistItem = async (itemId: string) => {
     const itemToRemove = wishlistItems.find((w) => w.item.id === itemId);
@@ -243,6 +391,71 @@ export default function MyDrobeClient({
             }
           />
 
+          {/* Proactive Sticky Nudge Banner for Overdue Lent Items */}
+          {overdueItems.length > 0 && (
+            <div className="sticky top-2 z-30 mt-3 space-y-2">
+              {overdueItems.map((overdue) => (
+                <div
+                  key={overdue.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border-2 border-dusty-lilac bg-buttercream/95 p-3.5 shadow-md backdrop-blur-md animate-in slide-in-from-top-2 duration-200"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-dusty-lilac/40 bg-chalk shadow-2xs">
+                      <Image
+                        src={overdue.imageUrl}
+                        alt={overdue.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/15 px-1.5 py-0.2 font-mono text-[9px] font-extrabold text-dusty-lilac uppercase">
+                          <Clock className="h-2.5 w-2.5" />
+                          Lent {overdue.daysLent}d ago
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs font-extrabold text-midnight-slate truncate">
+                        Did{" "}
+                        <span className="text-french-navy font-black">
+                          {overdue.borrowerName}
+                        </span>{" "}
+                        return your{" "}
+                        <span className="text-dusty-lilac font-black">
+                          {overdue.title}
+                        </span>{" "}
+                        yet?
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                    <button
+                      type="button"
+                      disabled={activeNudgeActionId === `resolve-${overdue.id}`}
+                      onClick={() => handleResolveOverdue(overdue)}
+                      className="inline-flex items-center gap-1 rounded-xl bg-french-navy px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                    >
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Resolve</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={activeNudgeActionId === `nudge-${overdue.id}`}
+                      onClick={() => handleNudgeOverdue(overdue)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-dusty-lilac bg-chalk px-3 py-1.5 text-xs font-bold text-dusty-lilac shadow-xs transition hover:bg-dusty-lilac/10 active:scale-95 disabled:opacity-50"
+                    >
+                      <Send className="h-3 w-3 text-dusty-lilac" />
+                      <span>Nudge</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Segmented Control: My Closet vs. Private Wishlist */}
           <div className="mt-3 grid grid-cols-2 rounded-2xl border border-border-neutral bg-chalk p-1 text-xs font-bold shadow-2xs">
             <button
@@ -372,6 +585,57 @@ export default function MyDrobeClient({
             className="mb-2.5"
           />
 
+          {/* Bulk Laundry Mode Toolbar (Closet tab) */}
+          {activeTab === "closet" && items.length > 0 && (
+            <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-border-neutral bg-chalk/80 px-3 py-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelectMode(!isSelectMode);
+                  setSelectedItemIds([]);
+                }}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
+                  isSelectMode
+                    ? "border border-rose-200 bg-rose-50 text-rose-700"
+                    : "border border-border-neutral bg-white text-french-navy hover:bg-buttercream"
+                )}
+              >
+                <CheckSquare
+                  size={13}
+                  className={isSelectMode ? "text-rose-600" : "text-dusty-lilac"}
+                />
+                <span>{isSelectMode ? "Exit Select Mode" : "Select Mode"}</span>
+              </button>
+
+              {isSelectMode && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllToggle}
+                    className="rounded-lg border border-border-neutral bg-white px-2 py-1 text-[11px] font-bold text-french-navy transition hover:bg-buttercream"
+                  >
+                    {selectedItemIds.length === filteredItems.length &&
+                    filteredItems.length > 0
+                      ? "Deselect All"
+                      : "Select All"}
+                  </button>
+                  <span className="font-mono text-xs font-extrabold text-dusty-lilac">
+                    {selectedItemIds.length} selected
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Bulk feedback notification banner */}
+          {bulkFeedback && (
+            <div className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-900 animate-in fade-in duration-200">
+              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>{bulkFeedback}</span>
+            </div>
+          )}
+
         {/* Wardrobe Items Display */}
         <div className="flex-1">
           {activeTab === "closet" ? (
@@ -436,13 +700,48 @@ export default function MyDrobeClient({
                 gridCols === 3 ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3"
               )}
             >
-              {filteredItems.map((item) => (
+              {filteredItems.map((item) => {
+                const isSelected = selectedItemIds.includes(item.id);
+                return (
                 <div
                   key={item.id}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-border-neutral bg-chalk shadow-xs transition hover:shadow-md hover:border-french-navy/40"
+                  onClick={() => {
+                    if (isSelectMode) {
+                      toggleSelectItem(item.id);
+                    }
+                  }}
+                  className={cn(
+                    "group relative flex flex-col overflow-hidden rounded-2xl border bg-chalk shadow-xs transition hover:shadow-md",
+                    isSelectMode ? "cursor-pointer" : "",
+                    isSelected
+                      ? "border-french-navy ring-2 ring-french-navy/40 bg-buttercream/50"
+                      : "border-border-neutral hover:border-french-navy/40"
+                  )}
                 >
+                  {/* Select Mode Checkbox Overlay */}
+                  {isSelectMode && (
+                    <div className="absolute top-2 left-2 z-20">
+                      <div
+                        className={cn(
+                          "flex h-5 w-5 items-center justify-center rounded-md border shadow-xs transition",
+                          isSelected
+                            ? "border-french-navy bg-french-navy text-white"
+                            : "border-border-strong bg-white/90 text-transparent"
+                        )}
+                      >
+                        <Check size={12} strokeWidth={3} />
+                      </div>
+                    </div>
+                  )}
+
                   <Link
-                    href={`/items/${item.id}`}
+                    href={isSelectMode ? "#" : `/items/${item.id}`}
+                    onClick={(e) => {
+                      if (isSelectMode) {
+                        e.preventDefault();
+                        toggleSelectItem(item.id);
+                      }
+                    }}
                     className="flex flex-1 flex-col focus:outline-hidden"
                   >
                     <div className="relative aspect-[4/5] w-full overflow-hidden bg-buttercream">
@@ -526,40 +825,68 @@ export default function MyDrobeClient({
                     </div>
                   </Link>
 
-                  {/* Share to Circle Trigger & Status */}
+                  {/* Share to Circle Trigger, Native Share via..., & Status */}
                   <div className={cn(gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0")}>
-                    <div className="mt-1.5 flex items-center justify-between border-t border-border-neutral/60 pt-1.5">
-                      <span className="font-mono text-[9px] text-muted truncate max-w-[70px]">
+                    <div className="mt-1.5 flex items-center justify-between border-t border-border-neutral/60 pt-1.5 gap-1">
+                      <span className="font-mono text-[9px] text-muted truncate max-w-[50px]">
                         {item.sharedCirclesCount && item.sharedCirclesCount > 0
                           ? gridCols === 3
-                            ? `${item.sharedCirclesCount} in circle`
+                            ? `${item.sharedCirclesCount} cir.`
                             : `In ${item.sharedCirclesCount} ${
                                 item.sharedCirclesCount === 1 ? "Circle" : "Circles"
                               }`
                           : "Private"}
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleOpenShare(item);
-                        }}
-                        className={cn(
-                          "flex items-center justify-center rounded-lg border border-border-neutral bg-buttercream font-bold text-french-navy transition hover:border-french-navy hover:bg-french-navy hover:text-white shadow-2xs active:scale-95",
-                          gridCols === 3
-                            ? "h-6 w-6 p-0 text-[9px]"
-                            : "px-2 py-1 text-[10px] gap-1"
-                        )}
-                        title={`Share "${item.title}" to circles`}
-                      >
-                        <Share2 size={gridCols === 3 ? 11 : 10} strokeWidth={2.5} />
-                        {gridCols !== 3 && <span>Share</span>}
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const res = await shareViaNativeApi({
+                              title: item.title,
+                              text: `Check out "${item.title}" on ShareDrobe!`,
+                              url: `/items/${item.id}`,
+                            });
+                            setShareFeedback(res.message);
+                            setTimeout(() => setShareFeedback(null), 3500);
+                          }}
+                          className={cn(
+                            "flex items-center justify-center rounded-lg border border-border-neutral bg-chalk font-bold text-french-navy transition hover:border-french-navy hover:bg-buttercream shadow-2xs active:scale-95",
+                            gridCols === 3
+                              ? "h-6 w-6 p-0 text-[9px]"
+                              : "px-2 py-1 text-[10px] gap-1"
+                          )}
+                          title={`Share "${item.title}" via...`}
+                        >
+                          <Share2 size={gridCols === 3 ? 11 : 10} strokeWidth={2.5} />
+                          {gridCols !== 3 && <span>Share via...</span>}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleOpenShare(item);
+                          }}
+                          className={cn(
+                            "flex items-center justify-center rounded-lg border border-border-neutral bg-buttercream font-bold text-french-navy transition hover:border-french-navy hover:bg-french-navy hover:text-white shadow-2xs active:scale-95",
+                            gridCols === 3
+                              ? "h-6 w-6 p-0 text-[9px]"
+                              : "px-2 py-1 text-[10px] gap-1"
+                          )}
+                          title={`Share "${item.title}" to circles`}
+                        >
+                          <Sparkles size={gridCols === 3 ? 11 : 10} strokeWidth={2.5} />
+                          {gridCols !== 3 && <span>Circles</span>}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              ))}
+              );
+            })}
             </div>
           )
         ) : (
@@ -729,17 +1056,37 @@ export default function MyDrobeClient({
                             ? "Available"
                             : w.item.status}
                         </span>
-                        <Link
-                          href={`/items/${w.item.id}?from=/`}
-                          className={cn(
-                            "flex items-center justify-center rounded-lg bg-french-navy font-bold text-white transition hover:bg-french-navy-hover active:scale-95 shadow-2xs",
-                            gridCols === 3
-                              ? "h-6 px-1.5 text-[8px]"
-                              : "px-2 py-1 text-[9px] gap-1"
-                          )}
-                        >
-                          <span>View Piece →</span>
-                        </Link>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              const res = await shareViaNativeApi({
+                                title: w.item.title,
+                                text: `Check out "${w.item.title}" on ShareDrobe!`,
+                                url: `/items/${w.item.id}`,
+                              });
+                              setShareFeedback(res.message);
+                              setTimeout(() => setShareFeedback(null), 3500);
+                            }}
+                            className="flex h-6 w-6 items-center justify-center rounded-lg border border-border-neutral bg-chalk text-french-navy hover:bg-buttercream transition shadow-2xs active:scale-95"
+                            title="Share via..."
+                          >
+                            <Share2 size={10} strokeWidth={2.5} />
+                          </button>
+                          <Link
+                            href={`/items/${w.item.id}?from=/`}
+                            className={cn(
+                              "flex items-center justify-center rounded-lg bg-french-navy font-bold text-white transition hover:bg-french-navy-hover active:scale-95 shadow-2xs",
+                              gridCols === 3
+                                ? "h-6 px-1.5 text-[8px]"
+                                : "px-2 py-1 text-[9px] gap-1"
+                            )}
+                          >
+                            <span>View Piece →</span>
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -749,6 +1096,46 @@ export default function MyDrobeClient({
           )}
         </div>
       </div>
+
+      {/* Bulk Laundry Floating Action Bar (Docked above bottom nav) */}
+      {isSelectMode && (
+        <div className="fixed bottom-18 left-0 right-0 z-40 px-4">
+          <div className="mx-auto max-w-lg rounded-2xl border border-french-navy/20 bg-white/95 p-3.5 shadow-xl backdrop-blur-md animate-in slide-in-from-bottom duration-200">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-mono text-xs font-extrabold text-french-navy">
+                  {selectedItemIds.length} item{selectedItemIds.length === 1 ? "" : "s"} selected
+                </span>
+                <p className="text-[10px] text-muted truncate">
+                  Bulk wardrobe status update
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={selectedItemIds.length === 0 || isBulkPending}
+                  onClick={() => handleBulkLaundry(true)}
+                  className="flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-500 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 active:scale-95 disabled:opacity-50"
+                >
+                  <Shirt size={13} />
+                  <span>Mark as Laundry</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={selectedItemIds.length === 0 || isBulkPending}
+                  onClick={() => handleBulkLaundry(false)}
+                  className="flex items-center gap-1 rounded-xl bg-french-navy px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                >
+                  <Check size={13} strokeWidth={2.5} />
+                  <span>Mark Available</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Persistent Bottom Nav Docked as Part of the Screen */}
       <BottomNav />

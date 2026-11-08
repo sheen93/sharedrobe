@@ -1,13 +1,29 @@
 export const OUTFIT_VISIBILITIES = ["private", "circle_public"] as const;
 export type OutfitVisibility = (typeof OUTFIT_VISIBILITIES)[number];
 
+export const OUTFIT_TYPES = ["lookbook", "trip"] as const;
+export type OutfitType = (typeof OUTFIT_TYPES)[number];
+
 export const OUTFIT_VOTE_TYPES = ["yay", "nay"] as const;
 export type OutfitVoteType = (typeof OUTFIT_VOTE_TYPES)[number];
 
 export const MIN_OUTFIT_TITLE_LENGTH = 2;
 export const MAX_OUTFIT_TITLE_LENGTH = 80;
 export const MIN_OUTFIT_ITEMS = 1;
-export const MAX_OUTFIT_ITEMS = 12;
+export const MAX_LOOKBOOK_ITEMS = 8;
+export const MAX_TRIP_ITEMS = 40;
+export const MAX_OUTFIT_ITEMS = MAX_LOOKBOOK_ITEMS;
+
+export function isValidOutfitType(type: unknown): type is OutfitType {
+  return (
+    typeof type === "string" &&
+    (OUTFIT_TYPES as readonly string[]).includes(type.trim())
+  );
+}
+
+export function getMaxItemsForOutfitType(type: OutfitType = "lookbook"): number {
+  return type === "trip" ? MAX_TRIP_ITEMS : MAX_LOOKBOOK_ITEMS;
+}
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

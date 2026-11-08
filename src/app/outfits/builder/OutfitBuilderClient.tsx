@@ -19,6 +19,8 @@ import {
   ThumbsDown,
   Layers,
   Eye,
+  Luggage,
+  Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import {
@@ -27,9 +29,13 @@ import {
   deleteOutfit,
 } from "@/app/outfits/actions";
 import {
-  MAX_OUTFIT_ITEMS,
+  MAX_LOOKBOOK_ITEMS,
+  MAX_TRIP_ITEMS,
+  getMaxItemsForOutfitType,
+  type OutfitType,
   type OutfitVisibility,
 } from "@/app/outfits/constants";
+import { shareViaNativeApi } from "@/utils/share";
 import { cn } from "@/utils/cn";
 
 export interface BuilderGarmentItem {
@@ -55,6 +61,7 @@ export interface SavedOutfitSummary {
   id: string;
   title: string;
   visibility: OutfitVisibility;
+  outfitType?: OutfitType;
   circleId: string | null;
   circleName: string | null;
   createdAt: string;
@@ -103,6 +110,10 @@ export default function OutfitBuilderClient({
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedCircleFilter, setSelectedCircleFilter] =
     useState<string>("all");
+
+  // Outfit Type state: 'lookbook' (max 8) vs 'trip' (max 40)
+  const [outfitType, setOutfitType] = useState<OutfitType>("lookbook");
+  const maxCanvasPieces = getMaxItemsForOutfitType(outfitType);
 
   // Selected items on the Outfit Canvas (ordered array of item IDs)
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
@@ -188,10 +199,12 @@ export default function OutfitBuilderClient({
       if (prev.includes(item.id)) {
         return prev.filter((id) => id !== item.id);
       }
-      if (prev.length >= MAX_OUTFIT_ITEMS) {
+      if (prev.length >= maxCanvasPieces) {
         setFeedback({
           type: "error",
-          text: `You can add up to ${MAX_OUTFIT_ITEMS} pieces per lookbook.`,
+          text: `You can add up to ${maxCanvasPieces} pieces for a ${
+            outfitType === "trip" ? "trip packing list" : "lookbook"
+          }.`,
         });
         return prev;
       }
@@ -207,7 +220,9 @@ export default function OutfitBuilderClient({
     if (selectedItemIds.length === 0) {
       setFeedback({
         type: "error",
-        text: "Tap at least 1 garment below to add it to your Outfit Canvas first!",
+        text: `Tap at least 1 garment below to add it to your ${
+          outfitType === "trip" ? "Trip Packing Canvas" : "Outfit Canvas"
+        } first!`,
       });
       return;
     }
@@ -219,13 +234,18 @@ export default function OutfitBuilderClient({
     e.preventDefault();
     setModalError(null);
 
+    const isTrip = outfitType === "trip";
     const trimmedTitle = outfitTitle.trim();
     if (trimmedTitle.length < 2) {
-      setModalError("Give your lookbook a fun name (at least 2 characters)!");
+      setModalError(
+        `Give your ${
+          isTrip ? "trip packing list" : "lookbook"
+        } a fun name (at least 2 characters)!`
+      );
       return;
     }
 
-    if (visibilityMode === "circle_public" && !targetCircleId) {
+    if (!isTrip && visibilityMode === "circle_public" && !targetCircleId) {
       setModalError(
         "Please select a circle to share your lookbook for Yay/Nay voting."
       );
@@ -234,7 +254,7 @@ export default function OutfitBuilderClient({
 
     startTransition(async () => {
       const resolvedCircle =
-        visibilityMode === "circle_public"
+        !isTrip && visibilityMode === "circle_public"
           ? targetCircleId
           : initialCircleId || null;
 
@@ -242,11 +262,15 @@ export default function OutfitBuilderClient({
         trimmedTitle,
         selectedItemIds,
         resolvedCircle,
-        visibilityMode
+        isTrip ? "private" : visibilityMode,
+        outfitType
       );
 
       if (!result.success) {
-        setModalError(result.error ?? "Failed to save lookbook.");
+        setModalError(
+          result.error ??
+            `Failed to save ${isTrip ? "trip packing list" : "lookbook"}.`
+        );
         return;
       }
 
@@ -255,7 +279,9 @@ export default function OutfitBuilderClient({
       setSelectedItemIds([]);
       setFeedback({
         type: "success",
-        text: result.message ?? "Lookbook saved!",
+        text:
+          result.message ??
+          `${isTrip ? "Trip packing list" : "Lookbook"} saved!`,
       });
       router.refresh();
     });
@@ -373,17 +399,73 @@ export default function OutfitBuilderClient({
             aria-label="Outfit Canvas"
             className="mt-4 overflow-hidden rounded-2xl border-2 border-dusty-lilac/50 bg-gradient-to-br from-dusty-lilac/15 via-chalk to-buttercream p-3.5 shadow-sm"
           >
+            {/* Segmented Mode Toggle: Lookbook (Max 8) vs Trip Packing List (Max 40) */}
+            <div className="mb-3 flex rounded-xl border border-border-neutral bg-chalk/80 p-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setOutfitType("lookbook");
+                  if (selectedItemIds.length > MAX_LOOKBOOK_ITEMS) {
+                    setFeedback({
+                      type: "error",
+                      text: `Switched to Lookbook mode (max ${MAX_LOOKBOOK_ITEMS} pieces). Canvas currently has ${selectedItemIds.length} items.`,
+                    });
+                  } else {
+                    setFeedback(null);
+                  }
+                }}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition",
+                  outfitType === "lookbook"
+                    ? "bg-dusty-lilac text-white shadow-xs"
+                    : "text-muted hover:text-midnight-slate"
+                )}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Lookbook (Max 8)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOutfitType("trip");
+                  setVisibilityMode("private");
+                  setFeedback(null);
+                }}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition",
+                  outfitType === "trip"
+                    ? "bg-french-navy text-white shadow-xs"
+                    : "text-muted hover:text-midnight-slate"
+                )}
+              >
+                <Luggage className="h-3.5 w-3.5" />
+                <span>Trip Packing (Max 40)</span>
+              </button>
+            </div>
+
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-dusty-lilac text-white shadow-xs">
-                  <Layers className="h-4 w-4" />
+                <span
+                  className={cn(
+                    "flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-xs",
+                    outfitType === "trip" ? "bg-french-navy" : "bg-dusty-lilac"
+                  )}
+                >
+                  {outfitType === "trip" ? (
+                    <Luggage className="h-4 w-4" />
+                  ) : (
+                    <Layers className="h-4 w-4" />
+                  )}
                 </span>
                 <div>
                   <h2 className="text-xs font-extrabold uppercase tracking-wider text-midnight-slate">
-                    Active Outfit Canvas
+                    {outfitType === "trip"
+                      ? "Trip Packing Canvas"
+                      : "Active Outfit Canvas"}
                   </h2>
                   <p className="text-[10px] font-semibold text-muted">
-                    {selectedItems.length} / {MAX_OUTFIT_ITEMS} pieces
+                    {selectedItems.length} / {maxCanvasPieces} pieces
+                    {outfitType === "trip" && " • Private Luggage"}
                     {borrowedCountOnCanvas > 0 &&
                       ` • ${borrowedCountOnCanvas} from friends`}
                   </p>
@@ -720,32 +802,39 @@ export default function OutfitBuilderClient({
                       {/* Top Status Row + Compact Delete Action */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[9px] font-bold uppercase",
-                              isPublic
-                                ? "bg-dusty-lilac text-white"
-                                : "bg-french-navy/10 text-french-navy"
-                            )}
-                          >
-                            {isPublic ? (
-                              <>
-                                <Globe className="h-2.5 w-2.5 shrink-0" />
-                                <span className="truncate">
-                                  {outfit.circleName
-                                    ? `Shared in ${outfit.circleName}`
-                                    : "Circle Public"}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Lock className="h-2.5 w-2.5 shrink-0" />
-                                <span>Private Look</span>
-                              </>
-                            )}
-                          </span>
+                          {outfit.outfitType === "trip" ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-french-navy px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-white shadow-xs">
+                              <Luggage className="h-2.5 w-2.5 shrink-0" />
+                              <span>Trip Packing List</span>
+                            </span>
+                          ) : (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[9px] font-bold uppercase",
+                                isPublic
+                                  ? "bg-dusty-lilac text-white"
+                                  : "bg-french-navy/10 text-french-navy"
+                              )}
+                            >
+                              {isPublic ? (
+                                <>
+                                  <Globe className="h-2.5 w-2.5 shrink-0" />
+                                  <span className="truncate">
+                                    {outfit.circleName
+                                      ? `Shared in ${outfit.circleName}`
+                                      : "Circle Public"}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Lock className="h-2.5 w-2.5 shrink-0" />
+                                  <span>Private Look</span>
+                                </>
+                              )}
+                            </span>
+                          )}
 
-                          {isPublic && (
+                          {isPublic && outfit.outfitType !== "trip" && (
                             <span className="inline-flex items-center gap-2 rounded-md bg-buttercream px-2 py-0.5 font-mono text-[10px] font-bold text-midnight-slate">
                               <span className="inline-flex items-center gap-0.5 text-emerald-700">
                                 <ThumbsUp className="h-2.5 w-2.5" />{" "}
@@ -806,34 +895,67 @@ export default function OutfitBuilderClient({
                         </div>
                       </Link>
 
-                      {/* Side-by-Side Equal-Height Action Toolbar */}
-                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border-neutral/70 pt-2.5">
+                      {/* Side-by-Side Equal-Height Action Toolbar with Share via */}
+                      <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-border-neutral/70 pt-2.5">
                         <Link
                           href={`/outfits/${outfit.id}?from=/outfits/builder`}
-                          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-french-navy px-3 text-[11px] font-bold whitespace-nowrap text-white shadow-2xs transition hover:bg-french-navy-hover active:scale-95"
+                          className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl bg-french-navy px-2 text-[10px] font-bold whitespace-nowrap text-white shadow-2xs transition hover:bg-french-navy-hover active:scale-95"
                         >
-                          <Eye className="h-3.5 w-3.5 text-dusty-lilac" />
-                          <span>Open Lookbook</span>
+                          <Eye className="h-3 w-3 text-dusty-lilac shrink-0" />
+                          <span className="truncate">
+                            {outfit.outfitType === "trip" ? "Open Trip" : "Open Fit"}
+                          </span>
                         </Link>
+
+                        {outfit.outfitType === "trip" ? (
+                          <div className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-border-neutral bg-chalk/60 px-2 text-[10px] font-bold text-muted">
+                            <Lock className="h-3 w-3 text-muted shrink-0" />
+                            <span className="truncate">Private</span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleToggleSavedVisibility(outfit)}
+                            className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-border-strong bg-buttercream px-2 text-[10px] font-bold whitespace-nowrap text-midnight-slate transition hover:border-dusty-lilac hover:bg-dusty-lilac/10 active:scale-95 disabled:opacity-50"
+                            title="Toggle Private / Circle Public"
+                          >
+                            {isPublic ? (
+                              <>
+                                <Lock className="h-3 w-3 text-french-navy shrink-0" />
+                                <span className="truncate">Private</span>
+                              </>
+                            ) : (
+                              <>
+                                <Globe className="h-3 w-3 text-dusty-lilac shrink-0" />
+                                <span className="truncate">Share Poll</span>
+                              </>
+                            )}
+                          </button>
+                        )}
 
                         <button
                           type="button"
-                          disabled={isPending}
-                          onClick={() => handleToggleSavedVisibility(outfit)}
-                          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-buttercream px-3 text-[11px] font-bold whitespace-nowrap text-midnight-slate transition hover:border-dusty-lilac hover:bg-dusty-lilac/10 active:scale-95 disabled:opacity-50"
-                          title="Toggle Private / Circle Public"
+                          onClick={async () => {
+                            const res = await shareViaNativeApi({
+                              title: outfit.title,
+                              text:
+                                outfit.outfitType === "trip"
+                                  ? `Check out my packing list "${outfit.title}" on ShareDrobe!`
+                                  : `Check out my lookbook "${outfit.title}" on ShareDrobe!`,
+                              url: `/outfits/${outfit.id}`,
+                            });
+                            setFeedback({
+                              type: "success",
+                              text: res.message,
+                            });
+                            setTimeout(() => setFeedback(null), 3500);
+                          }}
+                          className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-border-strong bg-chalk px-2 text-[10px] font-bold whitespace-nowrap text-midnight-slate transition hover:border-french-navy hover:bg-buttercream active:scale-95"
+                          title="Share via..."
                         >
-                          {isPublic ? (
-                            <>
-                              <Lock className="h-3 w-3 text-french-navy" />
-                              <span>Make Private</span>
-                            </>
-                          ) : (
-                            <>
-                              <Globe className="h-3 w-3 text-dusty-lilac" />
-                              <span>Share for Poll</span>
-                            </>
-                          )}
+                          <Share2 className="h-3 w-3 text-french-navy shrink-0" />
+                          <span className="truncate">Share via...</span>
                         </button>
                       </div>
                     </div>
@@ -858,14 +980,25 @@ export default function OutfitBuilderClient({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-dusty-lilac">
-                    <Sparkles className="h-3 w-3" />
-                    SAVE LOOKBOOK
+                    {outfitType === "trip" ? (
+                      <>
+                        <Luggage className="h-3 w-3" />
+                        SAVE TRIP PACKING LIST
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3 w-3" />
+                        SAVE LOOKBOOK
+                      </>
+                    )}
                   </span>
                   <h2
                     id="save-outfit-modal-title"
                     className="mt-1 text-lg font-extrabold text-midnight-slate"
                   >
-                    Name & Share Your Fit
+                    {outfitType === "trip"
+                      ? "Pack Your Trip Wardrobe"
+                      : "Name & Share Your Fit"}
                   </h2>
                 </div>
                 <button
@@ -883,7 +1016,9 @@ export default function OutfitBuilderClient({
                     htmlFor="outfit-title-input"
                     className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted"
                   >
-                    Lookbook Title
+                    {outfitType === "trip"
+                      ? "Trip Packing List Title"
+                      : "Lookbook Title"}
                   </label>
                   <input
                     id="outfit-title-input"
@@ -892,77 +1027,103 @@ export default function OutfitBuilderClient({
                     maxLength={80}
                     value={outfitTitle}
                     onChange={(e) => setOutfitTitle(e.target.value)}
-                    placeholder="e.g., Soho Gallery Night Out ✨"
+                    placeholder={
+                      outfitType === "trip"
+                        ? "e.g., Amalfi Coast Summer '26 🧳"
+                        : "e.g., Soho Gallery Night Out ✨"
+                    }
                     className="mt-1.5 w-full rounded-xl border border-border-strong bg-chalk px-3.5 py-2.5 text-xs font-semibold text-midnight-slate placeholder:text-muted focus:border-french-navy focus:outline-hidden"
                   />
                 </div>
 
-                {/* Visibility Toggle: 'Keep Private' vs 'Share to Circle for Yay/Nay' */}
-                <div>
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                    Visibility & Circle Poll
-                  </span>
-                  <div className="mt-1.5 grid grid-cols-1 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setVisibilityMode("private")}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl border p-3 text-left transition",
-                        visibilityMode === "private"
-                          ? "border-2 border-french-navy bg-french-navy/5"
-                          : "border-border-neutral bg-chalk hover:border-french-navy/40"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-french-navy text-white">
-                          <Lock className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <p className="text-xs font-bold text-midnight-slate">
-                            Keep Private
-                          </p>
-                          <p className="text-[10px] text-muted">
-                            Only visible in your personal Lookbook Studio
-                          </p>
-                        </div>
+                {/* Visibility Toggle or Trip Lock */}
+                {outfitType === "trip" ? (
+                  <div>
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                      Visibility
+                    </span>
+                    <div className="mt-1.5 flex items-center gap-2.5 rounded-xl border-2 border-french-navy bg-french-navy/5 p-3">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-french-navy text-white shrink-0">
+                        <Lock className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-midnight-slate">
+                          Personal Trip Packing List (Private 🔒)
+                        </p>
+                        <p className="text-[10px] text-muted">
+                          Trips remain strictly private so you can plan up to{" "}
+                          {MAX_TRIP_ITEMS} pieces just for yourself.
+                        </p>
                       </div>
-                      {visibilityMode === "private" && (
-                        <Check className="h-4 w-4 text-french-navy" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setVisibilityMode("circle_public")}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl border p-3 text-left transition",
-                        visibilityMode === "circle_public"
-                          ? "border-2 border-dusty-lilac bg-dusty-lilac/15"
-                          : "border-border-neutral bg-chalk hover:border-dusty-lilac/60"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dusty-lilac text-white">
-                          <Globe className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <p className="text-xs font-bold text-midnight-slate">
-                            Share to Circle for Yay/Nay
-                          </p>
-                          <p className="text-[10px] text-muted">
-                            Drops a Dusty Lilac Lookbook Card for 👍/👎 votes!
-                          </p>
-                        </div>
-                      </div>
-                      {visibilityMode === "circle_public" && (
-                        <Check className="h-4 w-4 text-dusty-lilac" />
-                      )}
-                    </button>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div>
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                      Visibility & Circle Poll
+                    </span>
+                    <div className="mt-1.5 grid grid-cols-1 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setVisibilityMode("private")}
+                        className={cn(
+                          "flex items-center justify-between rounded-xl border p-3 text-left transition",
+                          visibilityMode === "private"
+                            ? "border-2 border-french-navy bg-french-navy/5"
+                            : "border-border-neutral bg-chalk hover:border-french-navy/40"
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-french-navy text-white">
+                            <Lock className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-xs font-bold text-midnight-slate">
+                              Keep Private
+                            </p>
+                            <p className="text-[10px] text-muted">
+                              Only visible in your personal Lookbook Studio
+                            </p>
+                          </div>
+                        </div>
+                        {visibilityMode === "private" && (
+                          <Check className="h-4 w-4 text-french-navy" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setVisibilityMode("circle_public")}
+                        className={cn(
+                          "flex items-center justify-between rounded-xl border p-3 text-left transition",
+                          visibilityMode === "circle_public"
+                            ? "border-2 border-dusty-lilac bg-dusty-lilac/15"
+                            : "border-border-neutral bg-chalk hover:border-dusty-lilac/60"
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dusty-lilac text-white">
+                            <Globe className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <p className="text-xs font-bold text-midnight-slate">
+                              Share to Circle for Yay/Nay
+                            </p>
+                            <p className="text-[10px] text-muted">
+                              Drops a Dusty Lilac Lookbook Card for 👍/👎 votes!
+                            </p>
+                          </div>
+                        </div>
+                        {visibilityMode === "circle_public" && (
+                          <Check className="h-4 w-4 text-dusty-lilac" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Circle Picker when 'Share to Circle for Yay/Nay' is chosen */}
-                {visibilityMode === "circle_public" && (
+                {outfitType !== "trip" && visibilityMode === "circle_public" && (
                   <div>
                     <label
                       htmlFor="target-circle-select"
@@ -1010,14 +1171,21 @@ export default function OutfitBuilderClient({
                     type="submit"
                     disabled={
                       isPending ||
-                      (visibilityMode === "circle_public" &&
+                      (outfitType !== "trip" &&
+                        visibilityMode === "circle_public" &&
                         circles.length === 0)
                     }
                     className="inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover disabled:opacity-50"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
+                    {outfitType === "trip" ? (
+                      <Luggage className="h-3.5 w-3.5 text-dusty-lilac" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
+                    )}
                     {isPending
                       ? "Saving..."
+                      : outfitType === "trip"
+                      ? "Save Trip Packing List 🧳"
                       : visibilityMode === "circle_public"
                       ? "Drop Lookbook in Circle ✨"
                       : "Save Private Look 🔒"}

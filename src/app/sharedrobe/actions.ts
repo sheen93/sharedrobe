@@ -28,6 +28,7 @@ import {
   type HandoffTokenPayload,
   type UserSizes,
   type WishlistItemData,
+  type OverdueLentItem,
   sanitizeSizeInput,
 } from "./constants";
 import { encryptHandoffToken, decryptHandoffToken } from "@/utils/qr/crypto";
@@ -1469,7 +1470,7 @@ export async function createBorrowRequest(
   // 2. Fetch item details and verify it is shared in this circle
   const { data: item, error: itemErr } = await supabase
     .from("items")
-    .select("id, title, owner_id, status")
+    .select("id, title, owner_id, status, wearing_today_until")
     .eq("id", itemId)
     .maybeSingle();
 
@@ -1491,6 +1492,17 @@ export async function createBorrowRequest(
     return {
       success: false,
       error: `Too slow! "${item.title}" is currently ${item.status} and unavailable to borrow right now.`,
+    };
+  }
+
+  // Enforce 24-hour wearing today lock
+  if (
+    item.wearing_today_until &&
+    new Date(item.wearing_today_until).getTime() > Date.now()
+  ) {
+    return {
+      success: false,
+      error: `"${item.title}" is currently locked because the owner is wearing it today! Check back tomorrow.`,
     };
   }
 
@@ -3667,6 +3679,252 @@ export async function getUserWishlistIds(): Promise<ActionResult<string[]>> {
     success: true,
     message: "Wishlist IDs loaded.",
     data: (data || []).map((w) => w.item_id),
+  };
+}
+
+/**
+ * Updates the laundry status for multiple wardrobe items belonging to the authenticated user.
+ * When isLaundry is true, sets status to 'In Laundry', clears borrowed_by and wearing_today_until.
+ * When isLaundry is false, reverts status to 'Available', clears borrowed_by and wearing_today_until.
+ */
+export async function setBulkLaundryStatus(
+  itemIds: string[],
+  isLaundry: boolean
+): Promise<ActionResult<{ updatedCount: number; status: string }>> {
+  if (!Array.isArray(itemIds) || itemIds.length === 0) {
+    return { success: false, error: "Please select at least one garment." };
+  }
+
+  const validIds = Array.from(new Set(itemIds.filter(isValidUuid)));
+  if (validIds.length === 0) {
+    return { success: false, error: "No valid garment IDs provided." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required to update wardrobe items." };
+  }
+
+  const newStatus = isLaundry ? "In Laundry" : "Available";
+
+  const { data: updatedRows, error: updateErr } = await supabase
+    .from("items")
+    .update({
+      status: newStatus,
+      borrowed_by: null,
+      wearing_today_until: null,
+    })
+    .in("id", validIds)
+    .eq("owner_id", user.id)
+    .select("id");
+
+  if (updateErr) {
+    return {
+      success: false,
+      error: updateErr.message || "Failed to update laundry status.",
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/sharedrobe");
+
+  const count = updatedRows?.length || 0;
+  return {
+    success: true,
+    message: `Successfully marked ${count} garment${count === 1 ? "" : "s"} as ${newStatus}.`,
+    data: { updatedCount: count, status: newStatus },
+  };
+}
+
+/**
+ * Toggles a 24-hour 'Wearing Today' lock on an owned wardrobe item.
+ * When active, locks the item from borrow requests for 24 hours (auto-reverts to Available on expiry).
+ * Toggling an already locked item releases the lock immediately.
+ */
+export async function toggleWearingToday(
+  itemId: string
+): Promise<ActionResult<{ isWearingToday: boolean; wearingTodayUntil: string | null }>> {
+  if (!isValidUuid(itemId)) {
+    return { success: false, error: "Invalid garment ID specified." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Authentication required to mark item as wearing today." };
+  }
+
+  // 1. Fetch item and verify ownership
+  const { data: item, error: itemErr } = await supabase
+    .from("items")
+    .select("id, title, owner_id, status, wearing_today_until")
+    .eq("id", itemId)
+    .maybeSingle();
+
+  if (itemErr || !item) {
+    return { success: false, error: "Garment could not be found." };
+  }
+
+  if (item.owner_id !== user.id) {
+    return {
+      success: false,
+      error: "You can only lock garments in your own wardrobe.",
+    };
+  }
+
+  if (item.status === "Lent Out") {
+    return {
+      success: false,
+      error: `Cannot mark "${item.title}" as wearing today while it is lent out to a friend.`,
+    };
+  }
+
+  const isCurrentlyWearing = Boolean(
+    item.wearing_today_until && new Date(item.wearing_today_until).getTime() > Date.now()
+  );
+
+  if (isCurrentlyWearing) {
+    // Release the lock
+    const { error: clearErr } = await supabase
+      .from("items")
+      .update({ wearing_today_until: null })
+      .eq("id", itemId)
+      .eq("owner_id", user.id);
+
+    if (clearErr) {
+      return { success: false, error: clearErr.message || "Failed to unlock garment." };
+    }
+
+    revalidatePath("/");
+    revalidatePath(`/items/${itemId}`);
+    revalidatePath("/sharedrobe");
+
+    return {
+      success: true,
+      message: `"${item.title}" is no longer marked as wearing today.`,
+      data: { isWearingToday: false, wearingTodayUntil: null },
+    };
+  }
+
+  // Set 24-hour lock
+  const lockExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+  const { error: lockErr } = await supabase
+    .from("items")
+    .update({ wearing_today_until: lockExpiresAt })
+    .eq("id", itemId)
+    .eq("owner_id", user.id);
+
+  if (lockErr) {
+    return { success: false, error: lockErr.message || "Failed to lock garment." };
+  }
+
+  revalidatePath("/");
+  revalidatePath(`/items/${itemId}`);
+  revalidatePath("/sharedrobe");
+
+  return {
+    success: true,
+    message: `Marked "${item.title}" as wearing today! Garment is locked from borrow requests for 24h.`,
+    data: { isWearingToday: true, wearingTodayUntil: lockExpiresAt },
+  };
+}
+
+/**
+ * Queries wardrobe items owned by the authenticated user that are currently 'Lent Out'
+ * for more than 14 days, populated with borrower details for dashboard nudges.
+ */
+export async function getOverdueLentItems(): Promise<ActionResult<OverdueLentItem[]>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: true, message: "Unauthenticated", data: [] };
+  }
+
+  // 1. Fetch owned items that are 'Lent Out'
+  const { data: lentItems, error: itemsErr } = await supabase
+    .from("items")
+    .select(`
+      id,
+      title,
+      image_url,
+      status,
+      borrowed_by,
+      created_at,
+      borrower:borrowed_by (
+        id,
+        full_name,
+        email
+      )
+    `)
+    .eq("owner_id", user.id)
+    .eq("status", "Lent Out");
+
+  if (itemsErr) {
+    return { success: false, error: itemsErr.message || "Failed to query lent items." };
+  }
+
+  if (!lentItems || lentItems.length === 0) {
+    return { success: true, message: "No overdue items found.", data: [] };
+  }
+
+  // 2. Query latest approved borrow requests to get the exact handoff timestamp
+  const itemIds = lentItems.map((i) => i.id);
+  const { data: requests } = await supabase
+    .from("borrow_requests")
+    .select("item_id, updated_at, created_at, status")
+    .in("item_id", itemIds)
+    .eq("status", "approved")
+    .order("updated_at", { ascending: false });
+
+  const requestMap = new Map<string, string>();
+  for (const req of (requests || [])) {
+    if (!requestMap.has(req.item_id)) {
+      requestMap.set(req.item_id, req.updated_at || req.created_at);
+    }
+  }
+
+  const now = Date.now();
+  const overdue: OverdueLentItem[] = [];
+
+  for (const item of lentItems) {
+    const rawDate = requestMap.get(item.id) || item.created_at;
+    const lentTime = rawDate ? new Date(rawDate).getTime() : now;
+    const elapsedMs = now - lentTime;
+    const daysLent = Math.floor(elapsedMs / (1000 * 60 * 60 * 24));
+
+    if (daysLent >= 14) {
+      const borrowerRecord = Array.isArray(item.borrower) ? item.borrower[0] : item.borrower;
+      const borrowerName = borrowerRecord?.full_name || "Your Friend";
+      const borrowerEmail = borrowerRecord?.email || undefined;
+
+      overdue.push({
+        id: item.id,
+        title: item.title,
+        imageUrl: item.image_url,
+        borrowerId: item.borrowed_by,
+        borrowerName,
+        borrowerEmail,
+        lentDate: new Date(lentTime).toISOString(),
+        daysLent,
+      });
+    }
+  }
+
+  return {
+    success: true,
+    message: `Found ${overdue.length} overdue lent garment(s).`,
+    data: overdue,
   };
 }
 

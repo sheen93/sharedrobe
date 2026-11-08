@@ -2,8 +2,8 @@
 
 > **Document Type:** Multi-Agent System Handoff & System State Blueprint  
 > **Repository:** `sheen93/sharedrobe`  
-> **Last Updated:** November 8, 2026 (Sprint 7 Complete — Discovery, Sizing & Wishlist)  
-> **Current Active Branch:** `feat/sprint7-discovery-and-wishlist`  
+> **Last Updated:** November 8, 2026 (Sprint 8 Complete — Autonomous Wardrobe Ops & Engagement)  
+> **Current Active Branch:** `feat/sprint8-autonomous-ops-and-engagement`  
 > **Active Environment:** Next.js 16.3.5 (App Router, Turbopack) / React 19 / TypeScript 5 / Tailwind CSS v4 / Supabase (@supabase/ssr)
 
 ---
@@ -1173,6 +1173,39 @@ The following five case studies illustrate how the multi-agent team collaborated
   - TypeScript compilation: 0 errors (`npx tsc --noEmit`).
   - ESLint: 0 errors, 0 warnings (`npm run lint`).
   - Next.js Production Build: 7/7 routes compiled with Turbopack in 1393ms (`npm run build`).
+
+#### Case Study 10: Sprint 8 — Autonomous Wardrobe Operations, Inventory Intelligence, Trip Packing & Native Deep-Linking
+- **Issue:**
+  1. Managing high-volume wardrobes was tedious: toggling items into laundry required updating them one-by-one; color tagging required manual entry; borrowers could request pieces the owner was actively wearing today.
+  2. Wardrobe owners lost track of lent-out pieces with zero proactive dashboard reminders for long-term loans.
+  3. Lookbook builder had a strict 8-piece cap suitable for everyday fits but insufficient for travel packing planning (capsule suitcases).
+  4. Garment and fit sharing lacked native iOS/Android system share sheet integration, forcing manual URL copying.
+- **Diagnosis (LeadArchitect + QA_Advocate):**
+  1. An autonomous multi-agent workflow was activated: LeadArchitect, BackendEngineer, FrontendEngineer, and QA_Advocate executed all parts autonomously under QA gating without blocking human intervention after Gate 1 SQL approval.
+  2. Database required schema extensions: `outfit_type` ENUM (`'lookbook'`, `'trip'`), `items.detected_color`, `items.wearing_today_until`, and `outfits.outfit_type`.
+  3. Re-exports in `"use server"` files violate Next.js Turbopack compiler rules; all Server Action exports must be declared as explicit `async function` declarations.
+- **Resolution (LeadArchitect, BackendEngineer, FrontendEngineer, QA_Advocate):**
+  1. **Part 1 (Database Architecture):**
+     - Migration `supabase/migrations/20261122000000_sprint8_9_combined.sql` creating `outfit_type` ENUM, adding `detected_color` (text) and `wearing_today_until` (timestamptz) to `items`, and adding `outfit_type` to `outfits` (default `'lookbook'`) with performance indexes.
+  2. **Part 2 (Server Actions & Business Logic):**
+     - `setBulkLaundryStatus(itemIds, isLaundry)`: Batch-updates item statuses to `'In Laundry'` or `'Available'`, clearing active wear locks and borrower links.
+     - `toggleWearingToday(itemId)`: Calculates 24-hour expiration lock (`Date.now() + 86,400,000ms`), locks item from borrow requests, and auto-releases when expired or manually clicked.
+     - `getOverdueLentItems()`: Queries garments with status `'Lent Out'` for >= 14 days, hydrated with borrower profile info for dashboard nudges.
+     - Re-exported as explicit `async function` delegates in `src/app/items/actions.ts` to satisfy Turbopack `"use server"` purity rules.
+  3. **Part 3 (Inventory Ops UI):**
+     - **Color Extraction:** Built zero-dependency pixel quantizer `src/utils/color-thief.ts` extracting dominant hex colors from HTML5 Canvas with Euclidean distance mapping to Stitch color families (`French Navy`, `Dusty Lilac`, `Buttercream`, `Slate`, `Rose`, `Sage`, `Burgundy`, `Gold`, `Camel`, `Mocha`), auto-populating tags in `src/components/AddItemModal.tsx`.
+     - **Bulk Laundry Selection:** Added 'Select Mode' in `src/app/MyDrobeClient.tsx` with multi-select checkboxes, live counter, and docked floating bottom action bar (`Mark In Laundry (N)` / `Mark Available (N)`).
+     - **24-Hour Wear Lock:** Added 'Wearing Today' lock button on `src/app/items/[id]/ItemDetailClient.tsx` with live countdown timer and borrow request prevention.
+  4. **Part 4 (Engagement & Utility UI):**
+     - **Proactive Overdue Nudges:** Sticky top banner on `src/app/MyDrobeClient.tsx` (`"Did [Friend] return your [Item] yet? It's been lent out for N days."`) with quick 'Resolve' (opens drama modal) and 'Nudge' (dispatches friendly return reminder) actions.
+     - **Trip Packing Lists:** Added Lookbook (max 8) vs Trip Packing (max 40) toggle pill in `src/app/outfits/builder/OutfitBuilderClient.tsx`. Enforced strict privacy for trips in `createOutfit`, `toggleOutfitVisibility`, and builder save modal.
+     - **Native Deep-Linking:** Created `src/utils/share.ts` with `shareViaNativeApi` wrapping `navigator.share({ title, url })` with fallback to `navigator.clipboard.writeText` and user cancellation (`AbortError`) handling. Integrated across MyDrobe, Circle Rack, Item Detail, Lookbook Studio, and Outfit Detail headers.
+- **Verification (QA_Advocate):**
+  - Section 23 (Part 1 DB), Section 24 (Part 2 Actions), Section 25 (Part 3 Inventory Ops), and Section 26 (Part 4 Engagement & Utility) automated tests in `scripts/test-social-actions-edge-cases.mjs`.
+  - **147/147 automated tests passing** across upload, borrow, social, lookbook, passport, wishlist, and ops test suites.
+  - TypeScript compilation: 0 errors (`npx tsc --noEmit`).
+  - ESLint: 0 errors, 0 warnings (`npm run lint`).
+  - Next.js Production Build: 100% route compilation success with Turbopack (`npm run build`).
 
 ---
 
