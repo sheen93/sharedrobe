@@ -381,17 +381,17 @@ export default function OutfitDetailClient({
   }, [candidateItems, candidateSearchQuery]);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-linen sm:py-6">
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-buttercream sm:rounded-[32px] sm:border sm:border-border-neutral sm:shadow-2xl">
-        <div className="flex-1 p-4 pb-8 sm:p-5 sm:pb-8">
+    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+        <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* ============================================================== */}
-          {/* TOP NAVIGATION BAR: Clean, uncluttered mobile header           */}
+          {/* TOP NAVIGATION BAR: Clean editorial mobile header              */}
           {/* ============================================================== */}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border-neutral bg-chalk px-3 py-2 text-xs font-bold text-midnight-slate transition hover:border-french-navy active:scale-95"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-hairline bg-surface px-3.5 text-xs font-bold text-ink shadow-card transition hover:border-hairline-strong active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back</span>
@@ -401,22 +401,22 @@ export default function OutfitDetailClient({
               {/* Circle Status Badge */}
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs border",
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold tracking-wide shadow-2xs",
                   isCirclePublic
-                    ? "bg-dusty-lilac text-white border-dusty-lilac/80"
-                    : "bg-french-navy/10 text-french-navy border-french-navy/20"
+                    ? "border-accent/30 bg-accent text-white"
+                    : "border-hairline bg-surface-subtle text-ink-secondary"
                 )}
               >
                 {isCirclePublic ? (
                   <>
-                    <Globe className="h-3.5 w-3.5" />
+                    <Globe className="h-3.5 w-3.5 shrink-0" />
                     <span className="max-w-[130px] truncate">
                       {outfit.circleName || "Circle Fit"}
                     </span>
                   </>
                 ) : (
                   <>
-                    <Lock className="h-3.5 w-3.5" />
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                     <span>Private Fit</span>
                   </>
                 )}
@@ -436,7 +436,7 @@ export default function OutfitDetailClient({
                     text: res.message,
                   });
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-midnight-slate shadow-2xs transition hover:border-french-navy active:scale-95"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink shadow-card transition hover:border-hairline-strong active:scale-95"
                 title="Share via..."
                 aria-label="Share lookbook"
               >
@@ -449,7 +449,7 @@ export default function OutfitDetailClient({
                   <button
                     type="button"
                     onClick={() => setIsActionsMenuOpen((prev) => !prev)}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-midnight-slate shadow-2xs transition hover:border-french-navy active:scale-95"
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink shadow-card transition hover:border-hairline-strong active:scale-95"
                     aria-label="Lookbook options"
                     title="Lookbook options"
                   >
@@ -463,7 +463,7 @@ export default function OutfitDetailClient({
                         className="fixed inset-0 z-40"
                         onClick={() => setIsActionsMenuOpen(false)}
                       />
-                      <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-2xl border border-border-neutral bg-buttercream p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute right-0 top-13 z-50 w-56 overflow-hidden rounded-2xl border border-hairline bg-surface p-1.5 shadow-editorial animate-in fade-in zoom-in-95 duration-150">
                         {outfit.circleId && (
                           <button
                             type="button"
@@ -472,24 +472,24 @@ export default function OutfitDetailClient({
                               setIsActionsMenuOpen(false);
                               handleToggleVisibility();
                             }}
-                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-midnight-slate transition hover:bg-chalk active:scale-[0.99]"
+                            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-ink transition hover:bg-surface-subtle active:scale-[0.99]"
                           >
                             {isCirclePublic ? (
                               <>
-                                <Lock className="h-4 w-4 text-french-navy shrink-0" />
+                                <Lock className="h-4 w-4 shrink-0 text-ink" />
                                 <div>
-                                  <p className="font-extrabold">Make Private</p>
-                                  <p className="text-[10px] font-normal text-muted">
+                                  <p className="font-bold">Make Private</p>
+                                  <p className="text-[10px] font-normal text-ink-muted">
                                     Remove from circle voting
                                   </p>
                                 </div>
                               </>
                             ) : (
                               <>
-                                <Globe className="h-4 w-4 text-dusty-lilac shrink-0" />
+                                <Globe className="h-4 w-4 shrink-0 text-accent" />
                                 <div>
-                                  <p className="font-extrabold">Share for Fit Check</p>
-                                  <p className="text-[10px] font-normal text-muted">
+                                  <p className="font-bold">Share for Fit Check</p>
+                                  <p className="text-[10px] font-normal text-ink-muted">
                                     Post to Circle Drama Feed
                                   </p>
                                 </div>
@@ -499,7 +499,7 @@ export default function OutfitDetailClient({
                         )}
 
                         {outfit.circleId && (
-                          <div className="my-1 border-t border-border-neutral/60" />
+                          <div className="my-1 border-t border-hairline" />
                         )}
 
                         <button
@@ -508,12 +508,12 @@ export default function OutfitDetailClient({
                             setIsActionsMenuOpen(false);
                             setIsDeleteModalOpen(true);
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-rose-600 transition hover:bg-rose-50 active:scale-[0.99]"
+                          className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-coral transition hover:bg-coral-soft active:scale-[0.99]"
                         >
-                          <Trash2 className="h-4 w-4 text-rose-500 shrink-0" />
+                          <Trash2 className="h-4 w-4 shrink-0 text-coral" />
                           <div>
-                            <p className="font-extrabold">Delete Lookbook</p>
-                            <p className="text-[10px] font-normal text-rose-500/80">
+                            <p className="font-bold">Delete Lookbook</p>
+                            <p className="text-[10px] font-normal text-coral/80">
                               Permanently remove fit
                             </p>
                           </div>
@@ -527,20 +527,21 @@ export default function OutfitDetailClient({
           </div>
 
           {/* Lookbook Hero Header Card */}
-          <div className="mt-4 overflow-hidden rounded-3xl border-2 border-dusty-lilac/60 bg-gradient-to-br from-dusty-lilac/25 via-chalk to-buttercream p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
+          <div className="relative mt-4 overflow-hidden rounded-[26px] border border-hairline bg-surface p-4.5 shadow-editorial">
+            <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-accent-soft blur-2xl" />
+            <div className="relative flex items-start justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
-                  <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-accent">
+                  <Sparkles className="h-3.5 w-3.5 text-accent" />
                   Curated Lookbook • {outfit.items.length}{" "}
                   {outfit.items.length === 1 ? "Piece" : "Pieces"}
                 </span>
-                <h1 className="mt-1 text-xl font-extrabold tracking-tight text-midnight-slate">
+                <h1 className="mt-1.5 font-display text-2xl font-bold leading-tight tracking-tight text-ink">
                   {outfit.title}
                 </h1>
-                <p className="mt-0.5 text-xs font-medium text-graphite">
+                <p className="mt-1 text-xs font-medium text-ink-secondary">
                   Styled by{" "}
-                  <span className="font-bold text-midnight-slate">
+                  <span className="font-bold text-ink">
                     {isCreator ? "You" : outfit.creatorName}
                   </span>
                   {outfit.circleName && ` in ${outfit.circleName}`}
@@ -550,12 +551,12 @@ export default function OutfitDetailClient({
 
             {/* Yay / Nay Poll Bar if Circle Public */}
             {isCirclePublic && (
-              <div className="mt-4 rounded-2xl border border-dusty-lilac/40 bg-buttercream/95 p-3">
+              <div className="relative mt-4 rounded-2xl border border-hairline bg-surface-subtle/75 p-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-midnight-slate">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-ink">
                     Circle Fit Check ✨
                   </span>
-                  <span className="text-[11px] font-semibold text-muted">
+                  <span className="font-mono text-[11px] font-semibold text-ink-muted">
                     {yayCount + nayCount}{" "}
                     {yayCount + nayCount === 1 ? "vote" : "votes"}
                   </span>
@@ -567,10 +568,10 @@ export default function OutfitDetailClient({
                     disabled={isPending}
                     onClick={() => handleVote("yay")}
                     className={cn(
-                      "flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-extrabold transition active:scale-95",
+                      "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-xs font-extrabold transition active:scale-95",
                       optimisticVote === "yay"
-                        ? "border-2 border-emerald-600 bg-emerald-600 text-white shadow-sm"
-                        : "border-border-strong bg-chalk text-midnight-slate hover:border-emerald-500"
+                        ? "border-2 border-sage bg-sage text-white shadow-card"
+                        : "border-hairline-strong bg-surface text-ink hover:border-sage/60 hover:bg-sage-soft/40"
                     )}
                   >
                     <ThumbsUp className="h-4 w-4" />
@@ -582,10 +583,10 @@ export default function OutfitDetailClient({
                     disabled={isPending}
                     onClick={() => handleVote("nay")}
                     className={cn(
-                      "flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-extrabold transition active:scale-95",
+                      "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-xs font-extrabold transition active:scale-95",
                       optimisticVote === "nay"
-                        ? "border-2 border-rose-600 bg-rose-600 text-white shadow-sm"
-                        : "border-border-strong bg-chalk text-midnight-slate hover:border-rose-500"
+                        ? "border-2 border-coral bg-coral text-white shadow-card"
+                        : "border-hairline-strong bg-surface text-ink hover:border-coral/60 hover:bg-coral-soft/40"
                     )}
                   >
                     <ThumbsDown className="h-4 w-4" />
@@ -599,27 +600,29 @@ export default function OutfitDetailClient({
           {/* Feedback Banner */}
           {feedback && (
             <div
+              role={feedback.tone === "error" ? "alert" : "status"}
               className={cn(
-                "mt-3 flex items-center justify-between gap-2 rounded-xl border p-3 text-xs font-semibold",
+                "mt-3.5 flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold shadow-2xs",
                 feedback.tone === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                  : "border-rose-200 bg-rose-50 text-rose-900"
+                  ? "border-sage/30 bg-sage-soft text-ink"
+                  : "border-coral/30 bg-coral-soft text-coral"
               )}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 {feedback.tone === "success" ? (
-                  <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <Check className="h-4 w-4 shrink-0 text-sage" />
                 ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-coral" />
                 )}
-                <span>{feedback.text}</span>
+                <span className="leading-snug">{feedback.text}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setFeedback(null)}
-                className="rounded-lg p-1 opacity-70 hover:opacity-100"
+                aria-label="Dismiss notification"
+                className="flex h-11 w-11 -my-1.5 -mr-1.5 shrink-0 items-center justify-center rounded-xl opacity-75 transition hover:opacity-100"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           )}
@@ -628,10 +631,10 @@ export default function OutfitDetailClient({
           <section className="mt-5" aria-label="Lookbook Garments">
             <div className="flex items-center justify-between gap-2 px-1">
               <div>
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-midnight-slate">
+                <h2 className="font-display text-lg font-bold tracking-tight text-ink">
                   Pieces in This Fit ({outfit.items.length})
                 </h2>
-                <span className="text-[10px] text-muted">
+                <span className="text-[11px] text-ink-muted">
                   {nonOwnedItems.length === 0
                     ? "100% from your closet"
                     : nonOwnedItems.length === outfit.items.length
@@ -645,7 +648,7 @@ export default function OutfitDetailClient({
                   type="button"
                   onClick={handleOpenAddModal}
                   disabled={outfit.items.length >= 8 || isPending}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-french-navy px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl bg-ink px-4 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
                   title={
                     outfit.items.length >= 8
                       ? "Maximum 8 pieces per lookbook"
@@ -658,7 +661,7 @@ export default function OutfitDetailClient({
               )}
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="mt-3.5 grid grid-cols-2 gap-3">
               {outfit.items.map((item) => {
                 const isMine =
                   item.owner_id?.trim().toLowerCase() ===
@@ -671,13 +674,13 @@ export default function OutfitDetailClient({
                 return (
                   <div
                     key={item.id}
-                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-border-neutral bg-chalk shadow-2xs transition hover:border-french-navy/40 hover:shadow-md"
+                    className="group relative flex flex-col overflow-hidden rounded-[22px] border border-hairline bg-surface shadow-card transition hover:border-hairline-strong hover:shadow-editorial"
                   >
                     <Link
                       href={`/items/${item.id}?from=/outfits/${outfit.id}`}
                       className="block"
                     >
-                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-buttercream">
+                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
                         <Image
                           src={item.image_url}
                           alt={item.title}
@@ -688,10 +691,10 @@ export default function OutfitDetailClient({
 
                         <span
                           className={cn(
-                            "absolute top-2 left-2 rounded-md px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide shadow-xs",
+                            "absolute top-2.5 left-2.5 rounded-lg px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide shadow-2xs",
                             isMine
-                              ? "bg-french-navy text-white"
-                              : "bg-dusty-lilac text-white"
+                              ? "bg-ink/90 text-white"
+                              : "bg-accent/95 text-white"
                           )}
                         >
                           {isMine
@@ -700,18 +703,18 @@ export default function OutfitDetailClient({
                         </span>
 
                         {!isMine && (
-                          <div className="absolute bottom-2 left-2 right-2">
+                          <div className="absolute bottom-2.5 left-2.5 right-2.5">
                             {isPendingReq ? (
-                              <span className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-dusty-lilac/95 px-2 py-1 text-[9px] font-bold text-white shadow-xs">
-                                <Clock className="h-2.5 w-2.5" />
+                              <span className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-accent/95 px-2 py-1 text-[10px] font-bold text-white shadow-2xs">
+                                <Clock className="h-3 w-3" />
                                 Pending ✨
                               </span>
                             ) : item.status === "Available" ? (
-                              <span className="inline-flex w-full items-center justify-center rounded-lg bg-emerald-600/95 px-2 py-1 text-[9px] font-bold text-white shadow-xs">
+                              <span className="inline-flex w-full items-center justify-center rounded-xl bg-sage/95 px-2 py-1 text-[10px] font-bold text-white shadow-2xs">
                                 Available
                               </span>
                             ) : (
-                              <span className="inline-flex w-full items-center justify-center rounded-lg bg-amber-500/95 px-2 py-1 text-[9px] font-bold text-white shadow-xs">
+                              <span className="inline-flex w-full items-center justify-center rounded-xl bg-coral/95 px-2 py-1 text-[10px] font-bold text-white shadow-2xs">
                                 {item.status}
                               </span>
                             )}
@@ -720,16 +723,16 @@ export default function OutfitDetailClient({
                       </div>
 
                       <div className="p-2.5">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-dusty-lilac">
+                        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-accent">
                           {item.category}
                         </span>
-                        <h3 className="mt-0.5 truncate text-xs font-extrabold text-midnight-slate">
+                        <h3 className="mt-0.5 truncate text-xs font-bold text-ink">
                           {item.title}
                         </h3>
                       </div>
                     </Link>
 
-                    {/* Single sleek remove action button on card for creators */}
+                    {/* Creator piece remove button */}
                     {isCreator && (
                       <button
                         type="button"
@@ -739,13 +742,14 @@ export default function OutfitDetailClient({
                           e.stopPropagation();
                           handleRemovePiece(item.id, item.title);
                         }}
-                        className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-buttercream/95 text-graphite shadow-sm transition hover:bg-rose-50 hover:text-rose-600 active:scale-90"
+                        className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface/95 text-ink-secondary shadow-card backdrop-blur-xs transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-90"
                         title="Remove piece from fit"
+                        aria-label={`Remove ${item.title} from fit`}
                       >
                         {isBeingRemoved ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-500" />
+                          <Loader2 className="h-4 w-4 animate-spin text-coral" />
                         ) : (
-                          <X className="h-4 w-4 stroke-[2.5]" />
+                          <Trash2 className="h-4 w-4" />
                         )}
                       </button>
                     )}
@@ -761,17 +765,17 @@ export default function OutfitDetailClient({
           {nonOwnedItems.length > 0 && (
             <section
               aria-label="Batch Borrow Controls"
-              className="mt-6 rounded-2xl border-2 border-dusty-lilac/60 bg-chalk p-4 shadow-sm"
+              className="mt-6 rounded-[24px] border border-hairline bg-surface p-4 shadow-editorial"
             >
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-french-navy text-white shadow-xs">
-                  <Shirt className="h-5 w-5 text-dusty-lilac" />
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-2xs">
+                  <Shirt className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-extrabold text-midnight-slate">
+                  <h3 className="font-display text-base font-bold text-ink">
                     Complete This Lookbook ✨
                   </h3>
-                  <p className="mt-0.5 text-xs text-graphite">
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
                     {borrowableRemainingItems.length > 0
                       ? `This outfit includes ${borrowableRemainingItems.length} available ${
                           borrowableRemainingItems.length === 1
@@ -791,17 +795,17 @@ export default function OutfitDetailClient({
                     setModalError(null);
                     setIsBatchBorrowModalOpen(true);
                   }}
-                  className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-french-navy px-4 py-3 text-xs font-extrabold text-white shadow-md transition hover:bg-french-navy-hover active:scale-[0.99]"
+                  className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-3 text-xs font-extrabold tracking-wide text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-50"
                 >
-                  <Sparkles className="h-4 w-4 text-dusty-lilac" />
+                  <Sparkles className="h-4 w-4 text-accent" />
                   <span>
-                    Request to Borrow Remaining Items (
+                    Batch Borrow Remaining Items (
                     {borrowableRemainingItems.length})
                   </span>
                 </button>
               ) : (
-                <div className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dusty-lilac/40 bg-dusty-lilac/15 px-4 py-2.5 text-xs font-bold text-french-navy">
-                  <Clock className="h-4 w-4 text-dusty-lilac" />
+                <div className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-accent/25 bg-accent-soft px-4 py-2.5 text-xs font-bold text-ink">
+                  <Clock className="h-4 w-4 text-accent" />
                   <span>All Borrowable Pieces Requested ✨</span>
                 </div>
               )}
@@ -817,68 +821,72 @@ export default function OutfitDetailClient({
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-pieces-modal-title"
-            className="fixed inset-0 z-50 flex items-end justify-center bg-midnight-slate/60 p-0 sm:items-center sm:p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
-            <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-[32px] border border-border-neutral bg-buttercream p-5 shadow-2xl sm:rounded-3xl">
-              <div className="flex items-start justify-between gap-2 border-b border-border-neutral pb-3">
+            <div className="flex max-h-[88vh] w-full max-w-md flex-col rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-5 shadow-editorial sm:rounded-[30px] sm:p-6 pb-safe">
+              {/* Mobile Drag Handle */}
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-hairline-strong sm:hidden" />
+
+              <div className="flex items-start justify-between gap-2 border-b border-hairline pb-3.5">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-dusty-lilac">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-accent">
                     <Plus className="h-3 w-3 stroke-[2.5]" />
                     Add Pieces • Fit Builder
                   </span>
                   <h2
                     id="add-pieces-modal-title"
-                    className="mt-1 text-lg font-extrabold text-midnight-slate"
+                    className="mt-1.5 font-display text-xl font-bold text-ink"
                   >
                     Add Pieces to Fit
                   </h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-ink-muted">
                     Choose garments from your closet or circle racks (Max 8 total)
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl border border-border-neutral bg-chalk p-1.5 text-muted hover:text-midnight-slate"
+                  aria-label="Close add pieces modal"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Search bar */}
-              <div className="relative mt-3">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted" />
+              <div className="relative mt-3.5">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                 <input
                   type="text"
                   placeholder="Search pieces by title, category, or tag..."
                   value={candidateSearchQuery}
                   onChange={(e) => setCandidateSearchQuery(e.target.value)}
-                  className="w-full rounded-xl border border-border-strong bg-chalk py-2 pl-9 pr-3 text-xs font-semibold text-midnight-slate placeholder:text-muted focus:border-french-navy focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface py-2.5 pl-10 pr-3.5 text-xs font-semibold text-ink placeholder:text-ink-muted focus:border-ink focus:outline-hidden"
                 />
               </div>
 
               {addModalError && (
-                <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50 p-2 text-xs font-semibold text-rose-800">
+                <div className="mt-2.5 rounded-2xl border border-coral/30 bg-coral-soft p-2.5 text-xs font-semibold text-coral">
                   {addModalError}
                 </div>
               )}
 
               {/* Candidates Grid */}
-              <div className="mt-3 flex-1 overflow-y-auto pr-1">
+              <div className="mt-3.5 flex-1 overflow-y-auto pr-1">
                 {isLoadingCandidates ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <Loader2 className="h-7 w-7 animate-spin text-dusty-lilac" />
-                    <p className="mt-2 text-xs font-bold text-midnight-slate">
+                    <Loader2 className="h-7 w-7 animate-spin text-accent" />
+                    <p className="mt-2 text-xs font-bold text-ink">
                       Loading available closet pieces...
                     </p>
                   </div>
                 ) : filteredCandidates.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-10 text-center">
-                    <Shirt className="h-8 w-8 text-muted/60" />
-                    <p className="mt-2 text-xs font-bold text-midnight-slate">
+                    <Shirt className="h-8 w-8 text-ink-muted/60" />
+                    <p className="mt-2 font-display text-sm font-bold text-ink">
                       No eligible pieces found
                     </p>
-                    <p className="text-[11px] text-muted">
+                    <p className="mt-0.5 text-[11px] text-ink-muted">
                       All your garments or circle pieces are already in this fit or none match your search.
                     </p>
                   </div>
@@ -892,13 +900,13 @@ export default function OutfitDetailClient({
                           type="button"
                           onClick={() => toggleCandidateSelection(candidate.id)}
                           className={cn(
-                            "group relative flex flex-col overflow-hidden rounded-xl border p-1 text-left transition active:scale-98",
+                            "group relative flex flex-col overflow-hidden rounded-2xl border p-1.5 text-left transition active:scale-[0.98]",
                             isSelected
-                              ? "border-2 border-french-navy bg-french-navy/5 shadow-xs"
-                              : "border-border-neutral bg-chalk hover:border-dusty-lilac"
+                              ? "border-2 border-accent bg-accent-soft/40 shadow-card"
+                              : "border-hairline bg-surface hover:border-hairline-strong"
                           )}
                         >
-                          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-buttercream">
+                          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-subtle">
                             <Image
                               src={candidate.image_url}
                               alt={candidate.title}
@@ -907,21 +915,21 @@ export default function OutfitDetailClient({
                               className="object-cover"
                             />
                             {isSelected && (
-                              <div className="absolute inset-0 flex items-center justify-center bg-french-navy/30">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-french-navy text-white shadow-md">
+                              <div className="absolute inset-0 flex items-center justify-center bg-ink/35">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white shadow-editorial">
                                   <Check className="h-4 w-4 stroke-[3]" />
                                 </span>
                               </div>
                             )}
-                            <span className="absolute bottom-1 left-1 rounded-md bg-midnight-slate/80 px-1.5 py-0.5 text-[8px] font-bold uppercase text-white">
+                            <span className="absolute bottom-1.5 left-1.5 rounded-md bg-ink/85 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-white">
                               {candidate.ownerName}
                             </span>
                           </div>
-                          <div className="p-1">
-                            <p className="truncate text-[11px] font-bold text-midnight-slate">
+                          <div className="p-1.5">
+                            <p className="truncate text-[11px] font-bold text-ink">
                               {candidate.title}
                             </p>
-                            <p className="text-[9px] font-semibold text-dusty-lilac uppercase">
+                            <p className="font-mono text-[9px] font-semibold uppercase text-accent">
                               {candidate.category}
                             </p>
                           </div>
@@ -933,18 +941,18 @@ export default function OutfitDetailClient({
               </div>
 
               {/* Bottom Actions */}
-              <div className="mt-3 flex items-center justify-between border-t border-border-neutral pt-3">
-                <span className="text-xs font-bold text-midnight-slate">
+              <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-hairline pt-3.5">
+                <span className="font-mono text-xs font-bold text-ink">
                   {selectedCandidateIds.length} selected{" "}
-                  <span className="text-[11px] font-normal text-muted">
-                    ({8 - outfit.items.length - selectedCandidateIds.length} slots remaining)
+                  <span className="text-[11px] font-normal text-ink-muted">
+                    ({8 - outfit.items.length - selectedCandidateIds.length} left)
                   </span>
                 </span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="rounded-xl border border-border-neutral bg-chalk px-3 py-2 text-xs font-bold text-graphite hover:text-midnight-slate"
+                    className="min-h-[44px] rounded-2xl border border-hairline bg-surface px-3.5 py-2 text-xs font-bold text-ink-secondary transition hover:text-ink"
                   >
                     Cancel
                   </button>
@@ -952,7 +960,7 @@ export default function OutfitDetailClient({
                     type="button"
                     disabled={selectedCandidateIds.length === 0 || isPending}
                     onClick={handleAddPiecesSubmit}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
                   >
                     {isPending ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -978,29 +986,43 @@ export default function OutfitDetailClient({
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-lookbook-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-midnight-slate/60 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
-            <div className="w-full max-w-sm rounded-3xl border border-border-neutral bg-buttercream p-5 shadow-2xl">
-              <div className="flex items-center gap-3 text-rose-600">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-100">
-                  <Trash2 className="h-5 w-5" />
+            <div className="w-full max-w-md rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-5 shadow-editorial sm:max-w-sm sm:rounded-[30px] sm:p-6 pb-safe">
+              {/* Mobile Drag Handle */}
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-hairline-strong sm:hidden" />
+
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 text-coral">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-coral-soft">
+                    <Trash2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3
+                      id="delete-lookbook-modal-title"
+                      className="font-display text-lg font-bold text-ink"
+                    >
+                      Delete This Lookbook?
+                    </h3>
+                    <p className="text-xs text-ink-muted">
+                      This styling will be removed.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3
-                    id="delete-lookbook-modal-title"
-                    className="text-base font-extrabold text-midnight-slate"
-                  >
-                    Delete This Lookbook?
-                  </h3>
-                  <p className="text-xs text-muted">
-                    This styling will be removed.
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  disabled={isDeletingLookbook}
+                  onClick={() => setIsDeleteModalOpen(false)}
+                  aria-label="Close delete confirmation"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
-              <p className="mt-3 text-xs leading-relaxed text-graphite">
+              <p className="mt-3.5 text-xs leading-relaxed text-ink-secondary">
                 Are you sure you want to delete{" "}
-                <span className="font-bold text-midnight-slate">
+                <span className="font-bold text-ink">
                   &ldquo;{outfit.title}&rdquo;
                 </span>
                 ? Your garments will remain safe in your wardrobe.
@@ -1011,7 +1033,7 @@ export default function OutfitDetailClient({
                   type="button"
                   disabled={isDeletingLookbook}
                   onClick={() => setIsDeleteModalOpen(false)}
-                  className="rounded-xl border border-border-neutral bg-chalk px-4 py-2 text-xs font-bold text-midnight-slate hover:border-french-navy active:scale-95"
+                  className="min-h-[44px] rounded-2xl border border-hairline bg-surface px-4 py-2 text-xs font-bold text-ink transition hover:border-hairline-strong active:scale-95"
                 >
                   Cancel
                 </button>
@@ -1019,7 +1041,7 @@ export default function OutfitDetailClient({
                   type="button"
                   disabled={isDeletingLookbook}
                   onClick={handleDeleteLookbook}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-coral px-5 py-2 text-xs font-bold text-white shadow-card transition hover:bg-coral/90 active:scale-95 disabled:opacity-50"
                 >
                   {isDeletingLookbook ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1041,19 +1063,22 @@ export default function OutfitDetailClient({
             role="dialog"
             aria-modal="true"
             aria-labelledby="batch-borrow-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-midnight-slate/60 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
-            <div className="w-full max-w-sm rounded-3xl border border-border-neutral bg-buttercream p-5 shadow-2xl">
+            <div className="w-full max-w-md rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-5 shadow-editorial sm:max-w-sm sm:rounded-[30px] sm:p-6 pb-safe">
+              {/* Mobile Drag Handle */}
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-hairline-strong sm:hidden" />
+
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-dusty-lilac">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-accent">
                     <Sparkles className="h-3 w-3" />
                     Borrow Pieces • {borrowableRemainingItems.length}{" "}
                     {borrowableRemainingItems.length === 1 ? "Piece" : "Pieces"}
                   </span>
                   <h2
                     id="batch-borrow-modal-title"
-                    className="mt-1 text-lg font-extrabold text-midnight-slate"
+                    className="mt-1.5 font-display text-xl font-bold text-ink"
                   >
                     Borrow Remaining Pieces
                   </h2>
@@ -1061,21 +1086,22 @@ export default function OutfitDetailClient({
                 <button
                   type="button"
                   onClick={() => setIsBatchBorrowModalOpen(false)}
-                  className="rounded-xl border border-border-neutral bg-chalk p-1.5 text-muted hover:text-midnight-slate"
+                  aria-label="Close borrow modal"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* List of items being batch-requested */}
-              <div className="mt-3 max-h-36 space-y-1.5 overflow-y-auto rounded-2xl border border-border-neutral bg-chalk p-2.5">
+              <div className="mt-3.5 max-h-40 space-y-2 overflow-y-auto rounded-2xl border border-hairline bg-surface p-2.5 shadow-2xs">
                 {borrowableRemainingItems.map((piece) => (
                   <div
                     key={piece.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-buttercream px-2.5 py-1.5"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-surface-subtle px-2.5 py-2"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-border-neutral">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface">
                         <Image
                           src={piece.image_url}
                           alt={piece.title}
@@ -1084,22 +1110,22 @@ export default function OutfitDetailClient({
                           className="object-cover"
                         />
                       </div>
-                      <p className="truncate text-xs font-bold text-midnight-slate">
+                      <p className="truncate text-xs font-bold text-ink">
                         {piece.title}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[10px] font-bold text-dusty-lilac">
+                    <span className="shrink-0 font-mono text-[10px] font-bold text-accent">
                       @{piece.ownerName.split(" ")[0]}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <form onSubmit={handleBatchBorrowSubmit} className="mt-4 space-y-3">
+              <form onSubmit={handleBatchBorrowSubmit} className="mt-4 space-y-3.5">
                 <div>
                   <label
                     htmlFor="batch-duration-select"
-                    className="block text-[10px] font-extrabold uppercase tracking-wider text-muted"
+                    className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted"
                   >
                     How long are you borrowing this fit for? (Required)
                   </label>
@@ -1112,7 +1138,7 @@ export default function OutfitDetailClient({
                         e.target.value as BorrowDurationOption | ""
                       )
                     }
-                    className="mt-1.5 w-full rounded-xl border border-border-strong bg-chalk px-3 py-2.5 text-xs font-bold text-midnight-slate focus:border-french-navy focus:outline-hidden"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-xs font-bold text-ink focus:border-ink focus:outline-hidden"
                   >
                     <option value="" disabled>
                       Choose your borrow vibe...
@@ -1126,7 +1152,7 @@ export default function OutfitDetailClient({
                 </div>
 
                 {modalError && (
-                  <p className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800">
+                  <p className="rounded-2xl border border-coral/30 bg-coral-soft p-3 text-xs font-semibold text-coral">
                     {modalError}
                   </p>
                 )}
@@ -1135,23 +1161,25 @@ export default function OutfitDetailClient({
                   <button
                     type="button"
                     onClick={() => setIsBatchBorrowModalOpen(false)}
-                    className="rounded-xl border border-border-neutral bg-chalk px-4 py-2.5 text-xs font-bold text-graphite hover:text-midnight-slate"
+                    className="min-h-[44px] rounded-2xl border border-hairline bg-surface px-4 py-2.5 text-xs font-bold text-ink-secondary transition hover:text-ink"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isPending || !selectedDuration}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
-                    {isPending
-                      ? "Sending Requests..."
-                      : `Send ${borrowableRemainingItems.length} ${
-                          borrowableRemainingItems.length === 1
-                            ? "Request"
-                            : "Requests"
-                        } ✨`}
+                    <Sparkles className="h-3.5 w-3.5 text-accent" />
+                    <span>
+                      {isPending
+                        ? "Sending Requests..."
+                        : `Send ${borrowableRemainingItems.length} ${
+                            borrowableRemainingItems.length === 1
+                              ? "Request"
+                              : "Requests"
+                          } ✨`}
+                    </span>
                   </button>
                 </div>
               </form>

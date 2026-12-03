@@ -214,8 +214,8 @@ export default function FeedControls({
         localStorage.setItem(`${storageKey}_my_size`, String(next.mySizeOnly));
       } catch {}
     }
-    if (next.sortBy && onSortChange) {
-      onSortChange(next.sortBy);
+    if (next.sortBy) {
+      if (onSortChange) onSortChange(next.sortBy);
       try {
         localStorage.setItem(`${storageKey}_sort`, next.sortBy);
       } catch {}
@@ -235,8 +235,8 @@ export default function FeedControls({
     if (next.tag !== undefined && onTagFilterChange) {
       onTagFilterChange(next.tag);
     }
-    if (next.status !== undefined && onStatusFilterChange) {
-      onStatusFilterChange(next.status);
+    if (next.status !== undefined) {
+      if (onStatusFilterChange) onStatusFilterChange(next.status);
       try {
         localStorage.setItem(`${storageKey}_status`, next.status);
       } catch {}
@@ -326,11 +326,11 @@ export default function FeedControls({
   return (
     <div className={cn("space-y-2", className)}>
       {/* Primary Bar */}
-      <div className="flex items-center justify-between gap-1.5 sm:gap-2 rounded-2xl border border-border-neutral bg-chalk/70 p-1.5 sm:p-2 shadow-2xs backdrop-blur-xs">
+      <div className="flex items-center justify-between gap-1 rounded-2xl border border-hairline bg-surface-subtle/85 p-1.5 shadow-2xs sm:gap-2 sm:p-2">
         {/* Left: Item count & active sort indicator on tablet/desktop */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex min-w-0 items-center gap-1.5">
           {typeof totalCount === "number" && (
-            <span className="shrink-0 rounded-xl bg-buttercream px-2 sm:px-2.5 py-1 font-mono text-[10px] sm:text-[11px] font-bold text-french-navy border border-border-neutral shadow-2xs whitespace-nowrap">
+            <span className="shrink-0 truncate rounded-xl border border-hairline bg-surface px-2 py-1.5 font-mono text-[10px] font-bold whitespace-nowrap text-ink-primary shadow-2xs sm:px-2.5 sm:text-[11px]">
               {typeof filteredCount === "number" && filteredCount !== totalCount
                 ? `${filteredCount}/${totalCount} pieces`
                 : `${totalCount} ${totalCount === 1 ? "piece" : "pieces"}`}
@@ -338,13 +338,13 @@ export default function FeedControls({
           )}
 
           {/* Desktop/tablet current sort helper */}
-          <span className="hidden sm:inline-flex truncate text-xs font-semibold text-muted">
+          <span className="hidden truncate text-xs font-semibold text-ink-muted sm:inline-flex">
             {SORT_LABELS[activeSort] || "Recently Added"}
           </span>
         </div>
 
         {/* Right: My Size Only switch + Sort & Filter drawer button + 2/3 grid toggle */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {/* My Size Only Toggle Switch */}
           <button
             type="button"
@@ -352,10 +352,10 @@ export default function FeedControls({
             aria-checked={activeMySizeOnly}
             onClick={() => handleMySizeToggle(!activeMySizeOnly)}
             className={cn(
-              "flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
+              "flex min-h-[34px] items-center gap-1 rounded-xl border px-1.5 py-1 text-xs font-bold shadow-2xs transition active:scale-95 sm:gap-1.5 sm:px-2.5",
               activeMySizeOnly
-                ? "border-dusty-lilac bg-dusty-lilac/20 text-french-navy font-extrabold shadow-2xs"
-                : "border-border-neutral bg-buttercream text-french-navy hover:bg-chalk"
+                ? "border-accent/50 bg-accent-soft font-extrabold text-ink-primary"
+                : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
             )}
             title={
               userSizesSummary
@@ -364,17 +364,19 @@ export default function FeedControls({
             }
           >
             <Sparkles
-              size={12}
+              size={11}
               className={cn(
-                "transition-colors",
-                activeMySizeOnly ? "text-dusty-lilac" : "text-muted"
+                "hidden transition-colors min-[375px]:inline",
+                activeMySizeOnly ? "text-accent" : "text-ink-muted"
               )}
             />
-            <span className="text-[11px] whitespace-nowrap">My Size</span>
+            <span className="text-[10px] whitespace-nowrap sm:text-[11px]">
+              My Size
+            </span>
             <span
               className={cn(
                 "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out",
-                activeMySizeOnly ? "bg-french-navy" : "bg-border-strong/70"
+                activeMySizeOnly ? "bg-accent" : "bg-hairline-strong"
               )}
             >
               <span
@@ -391,17 +393,17 @@ export default function FeedControls({
             type="button"
             onClick={() => setIsDrawerOpen(true)}
             className={cn(
-              "flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
+              "flex min-h-[34px] items-center gap-1 rounded-xl border px-2 py-1 text-xs font-bold shadow-2xs transition active:scale-95 sm:gap-1.5 sm:px-2.5",
               hasActiveFilters
-                ? "border-dusty-lilac bg-dusty-lilac/20 text-french-navy font-extrabold"
-                : "border-border-neutral bg-buttercream text-french-navy hover:bg-chalk"
+                ? "border-accent/50 bg-accent-soft font-extrabold text-ink-primary"
+                : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
             )}
             title="Sort and filter items"
           >
-            <SlidersHorizontal size={13} className="text-dusty-lilac" />
-            <span>Filter</span>
+            <SlidersHorizontal size={12} className="text-accent" />
+            <span className="text-[11px]">Filter</span>
             {hasActiveFilters && (
-              <span className="rounded-md bg-french-navy px-1.5 py-0.2 font-mono text-[9px] font-bold text-white">
+              <span className="rounded-md bg-ink px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                 {activeFilterCount}
               </span>
             )}
@@ -409,7 +411,7 @@ export default function FeedControls({
 
           {/* 2-grid / 3-grid icon toggle */}
           <div
-            className="flex items-center rounded-xl border border-border-neutral bg-buttercream p-0.5 shadow-2xs"
+            className="flex items-center rounded-xl border border-hairline bg-surface p-0.5 shadow-2xs"
             role="group"
             aria-label="Grid layout toggle"
           >
@@ -421,8 +423,8 @@ export default function FeedControls({
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-lg transition active:scale-95",
                 gridCols === 2
-                  ? "bg-french-navy text-white shadow-2xs"
-                  : "text-muted hover:text-midnight-slate"
+                  ? "bg-ink text-white shadow-2xs"
+                  : "text-ink-muted hover:text-ink-primary"
               )}
             >
               <Grid2X2 size={14} strokeWidth={2.5} />
@@ -435,8 +437,8 @@ export default function FeedControls({
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-lg transition active:scale-95",
                 gridCols === 3
-                  ? "bg-french-navy text-white shadow-2xs"
-                  : "text-muted hover:text-midnight-slate"
+                  ? "bg-ink text-white shadow-2xs"
+                  : "text-ink-muted hover:text-ink-primary"
               )}
             >
               <Grid3X3 size={14} strokeWidth={2.5} />
@@ -453,17 +455,17 @@ export default function FeedControls({
               key={idx}
               type="button"
               onClick={chip.onClear}
-              className="inline-flex items-center gap-1 rounded-lg border border-dusty-lilac/50 bg-dusty-lilac/15 px-2 py-0.5 text-[10px] font-bold text-french-navy transition hover:bg-dusty-lilac/30 hover:border-dusty-lilac active:scale-95"
+              className="inline-flex min-h-[28px] items-center gap-1 rounded-xl border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-ink-primary transition hover:border-accent hover:bg-accent/20 active:scale-95"
               title="Click to remove filter"
             >
               <span>{chip.label}</span>
-              <X size={11} className="text-dusty-lilac" />
+              <X size={11} className="text-accent" />
             </button>
           ))}
           <button
             type="button"
             onClick={handleResetAll}
-            className="font-mono text-[10px] font-bold text-muted hover:text-french-navy underline ml-1"
+            className="ml-1 px-1 py-0.5 font-mono text-[10px] font-bold text-ink-muted underline hover:text-ink-primary"
           >
             Clear all
           </button>
@@ -473,36 +475,38 @@ export default function FeedControls({
       {/* Sort & Filter Mobile Bottom-Sheet Drawer */}
       {isDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-midnight-slate/50 backdrop-blur-xs transition-opacity duration-200"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-ink/50 backdrop-blur-xs transition-opacity duration-200"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sort-filter-title"
           onClick={() => setIsDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-md mx-auto max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-border-neutral bg-buttercream p-5 shadow-2xl animate-in slide-in-from-bottom duration-200"
+            className="mx-auto max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[30px] border-t border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:mb-4 sm:rounded-[30px] sm:border"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer handle */}
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border-strong" />
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-hairline-strong" />
 
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border-neutral/60 pb-3">
+            <div className="flex items-center justify-between border-b border-hairline pb-3">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal size={16} className="text-dusty-lilac" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                  <SlidersHorizontal size={15} />
+                </span>
                 <h3
                   id="sort-filter-title"
-                  className="font-serif text-base font-bold text-french-navy"
+                  className="font-display text-lg font-bold text-ink-primary"
                 >
-                  Sort & Filter Closet
+                  Sort &amp; Filter Closet
                 </h3>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {hasActiveFilters && (
                   <button
                     type="button"
                     onClick={handleResetAll}
-                    className="flex items-center gap-1 font-mono text-[11px] font-bold text-dusty-lilac hover:text-french-navy transition"
+                    className="flex min-h-[44px] items-center gap-1 px-2 font-mono text-[11px] font-bold text-accent transition hover:text-ink-primary"
                   >
                     <RotateCcw size={11} />
                     <span>Reset All</span>
@@ -511,27 +515,27 @@ export default function FeedControls({
                 <button
                   type="button"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-chalk text-muted hover:text-midnight-slate transition"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface text-ink-muted transition hover:bg-surface-subtle hover:text-ink-primary active:scale-95"
                   aria-label="Close sort sheet"
                 >
-                  <X size={15} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
             <div className="mt-4 space-y-5">
               {/* SECTION: MY SIZE ONLY TOGGLE */}
-              <div className="rounded-2xl border border-border-neutral bg-chalk/60 p-3">
+              <div className="rounded-[20px] border border-hairline bg-surface p-3.5 shadow-card">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac border border-border-neutral shadow-2xs">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                       <Sparkles size={15} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-french-navy">
+                      <h4 className="text-xs font-bold text-ink-primary">
                         My Size Only
                       </h4>
-                      <p className="text-[11px] text-muted">
+                      <p className="text-[11px] text-ink-muted">
                         {userSizesSummary
                           ? `Active sizes: ${userSizesSummary}`
                           : "Filters garments matching your Top, Bottom, or Footwear sizing"}
@@ -545,8 +549,8 @@ export default function FeedControls({
                     aria-checked={activeMySizeOnly}
                     onClick={() => handleMySizeToggle(!activeMySizeOnly)}
                     className={cn(
-                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-2xs",
-                      activeMySizeOnly ? "bg-french-navy" : "bg-border-strong"
+                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent shadow-2xs transition-colors duration-200 ease-in-out focus:outline-none",
+                      activeMySizeOnly ? "bg-accent" : "bg-hairline-strong"
                     )}
                   >
                     <span
@@ -561,78 +565,93 @@ export default function FeedControls({
 
               {/* SECTION 1: SORT ORDER */}
               <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Sparkles size={13} className="text-dusty-lilac" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Sparkles size={13} className="text-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Sort Order
                   </h4>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {(["recent", "title_asc", "title_desc", "category", "color"] as SortOption[]).map(
-                    (opt) => {
-                      const isSelected = activeSort === opt;
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => updateFilters({ sortBy: opt })}
-                          className={cn(
-                            "flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition active:scale-98",
-                            isSelected
-                              ? "border border-french-navy bg-french-navy font-bold text-white shadow-2xs"
-                              : "border border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
-                          )}
-                        >
-                          <span className="truncate">{SORT_LABELS[opt]}</span>
-                          {isSelected && <Check size={12} className="shrink-0" />}
-                        </button>
-                      );
-                    }
-                  )}
+                  {(
+                    [
+                      "recent",
+                      "title_asc",
+                      "title_desc",
+                      "category",
+                      "color",
+                    ] as SortOption[]
+                  ).map((opt) => {
+                    const isSelected = activeSort === opt;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => updateFilters({ sortBy: opt })}
+                        className={cn(
+                          "flex min-h-[38px] items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition active:scale-98",
+                          isSelected
+                            ? "border-ink bg-ink font-bold text-white shadow-card"
+                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        )}
+                      >
+                        <span className="truncate">{SORT_LABELS[opt]}</span>
+                        {isSelected && <Check size={12} className="shrink-0" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* SECTION 2: GARMENT TYPE / CATEGORY */}
               <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Layers size={13} className="text-dusty-lilac" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Layers size={13} className="text-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Garment Type
                   </h4>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {(["all", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Bags", "Accessories"] as CategoryFilterOption[]).map(
-                    (cat) => {
-                      const isSelected = activeCategory === cat;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => updateFilters({ category: cat })}
-                          className={cn(
-                            "rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95",
-                            isSelected
-                              ? "border-french-navy bg-french-navy text-white shadow-2xs font-bold"
-                              : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
-                          )}
-                        >
-                          {CATEGORY_LABELS[cat]}
-                        </button>
-                      );
-                    }
-                  )}
+                  {(
+                    [
+                      "all",
+                      "Tops",
+                      "Bottoms",
+                      "Dresses",
+                      "Outerwear",
+                      "Shoes",
+                      "Bags",
+                      "Accessories",
+                    ] as CategoryFilterOption[]
+                  ).map((cat) => {
+                    const isSelected = activeCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => updateFilters({ category: cat })}
+                        className={cn(
+                          "min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95",
+                          isSelected
+                            ? "border-ink bg-ink font-bold text-white shadow-card"
+                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        )}
+                      >
+                        {CATEGORY_LABELS[cat]}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* SECTION 3: OCCASION FILTER (Formal, Casual, Official) */}
               <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Briefcase size={13} className="text-dusty-lilac" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Briefcase size={13} className="text-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Occasion &amp; Vibe
                   </h4>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                   {OCCASION_OPTIONS.map((occ) => {
                     const isSelected = activeOccasion === occ.value;
                     return (
@@ -641,10 +660,10 @@ export default function FeedControls({
                         type="button"
                         onClick={() => updateFilters({ occasion: occ.value })}
                         className={cn(
-                          "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition active:scale-95",
+                          "flex min-h-[38px] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-french-navy bg-french-navy text-white shadow-2xs font-bold"
-                            : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
+                            ? "border-ink bg-ink font-bold text-white shadow-card"
+                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
                         )}
                       >
                         <span className="text-sm">{occ.icon}</span>
@@ -657,13 +676,13 @@ export default function FeedControls({
 
               {/* SECTION 4: SEASONAL FILTER */}
               <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <SunMedium size={13} className="text-dusty-lilac" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <SunMedium size={13} className="text-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Seasonal Filter
                   </h4>
                 </div>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
                   {SEASON_OPTIONS.map((sea) => {
                     const isSelected = activeSeason === sea.value;
                     return (
@@ -672,10 +691,10 @@ export default function FeedControls({
                         type="button"
                         onClick={() => updateFilters({ season: sea.value })}
                         className={cn(
-                          "flex flex-col items-center justify-center rounded-xl border py-2 px-1 text-center font-mono text-[11px] font-bold transition active:scale-95",
+                          "flex flex-col items-center justify-center rounded-xl border px-1 py-2 text-center font-mono text-[11px] font-bold transition active:scale-95",
                           isSelected
-                            ? "border-french-navy bg-french-navy text-white shadow-2xs"
-                            : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
+                            ? "border-ink bg-ink text-white shadow-card"
+                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
                         )}
                       >
                         <span className="text-base">{sea.icon}</span>
@@ -688,13 +707,13 @@ export default function FeedControls({
 
               {/* SECTION 5: COLOR FAMILY */}
               <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Palette size={13} className="text-dusty-lilac" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Palette size={13} className="text-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Color Family
                   </h4>
                 </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
                   {COLOR_OPTIONS.map((col) => {
                     const isSelected = activeColor === col.value;
                     return (
@@ -703,14 +722,21 @@ export default function FeedControls({
                         type="button"
                         onClick={() => updateFilters({ color: col.value })}
                         className={cn(
-                          "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition active:scale-95",
+                          "flex min-h-[36px] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-french-navy bg-french-navy text-white shadow-2xs font-bold"
-                            : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
+                            ? "border-ink bg-ink font-bold text-white shadow-card"
+                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
                         )}
                       >
-                        <span className={cn("h-3 w-3 shrink-0 rounded-full", col.dotColor)} />
-                        <span className="truncate">{col.label.split("/")[0].trim()}</span>
+                        <span
+                          className={cn(
+                            "h-3 w-3 shrink-0 rounded-full",
+                            col.dotColor
+                          )}
+                        />
+                        <span className="truncate">
+                          {col.label.split("/")[0].trim()}
+                        </span>
                       </button>
                     );
                   })}
@@ -719,9 +745,9 @@ export default function FeedControls({
 
               {/* SECTION 6: STYLE & AESTHETIC TAGS */}
               <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Tag size={13} className="text-dusty-lilac" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Tag size={13} className="text-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Aesthetic Tags
                   </h4>
                 </div>
@@ -730,10 +756,10 @@ export default function FeedControls({
                     type="button"
                     onClick={() => updateFilters({ tag: "all" })}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1 text-xs font-semibold transition active:scale-95",
+                      "min-h-[32px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition active:scale-95",
                       activeTag === "all"
-                        ? "border-french-navy bg-french-navy text-white shadow-2xs font-bold"
-                        : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
+                        ? "border-ink bg-ink font-bold text-white shadow-card"
+                        : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
                     )}
                   >
                     All Tags
@@ -746,10 +772,10 @@ export default function FeedControls({
                         type="button"
                         onClick={() => updateFilters({ tag: t })}
                         className={cn(
-                          "rounded-lg border px-2.5 py-1 text-xs font-semibold transition active:scale-95",
+                          "min-h-[32px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-french-navy bg-french-navy text-white shadow-2xs font-bold"
-                            : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
+                            ? "border-ink bg-ink font-bold text-white shadow-card"
+                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
                         )}
                       >
                         #{t}
@@ -760,48 +786,48 @@ export default function FeedControls({
               </div>
 
               {/* SECTION 7: AVAILABILITY STATUS */}
-              {onStatusFilterChange && (
-                <div className="border-t border-border-neutral/60 pt-3">
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted mb-2">
+              {(onStatusFilterChange || onFiltersChange) && (
+                <div className="border-t border-hairline pt-3">
+                  <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     Garment Availability
                   </h4>
                   <div className="grid grid-cols-3 gap-1.5">
-                    {(["all", "available", "lent_out"] as StatusFilterOption[]).map(
-                      (st) => {
-                        const isSelected = activeStatus === st;
-                        return (
-                          <button
-                            key={st}
-                            type="button"
-                            onClick={() => updateFilters({ status: st })}
-                            className={cn(
-                              "rounded-xl border px-2.5 py-2 text-center font-mono text-[11px] font-bold transition active:scale-95",
-                              isSelected
-                                ? "border-french-navy bg-french-navy text-white shadow-2xs"
-                                : "border-border-neutral bg-chalk text-midnight-slate hover:bg-buttercream"
-                            )}
-                          >
-                            {st === "all"
-                              ? "All"
-                              : st === "available"
-                              ? "Available"
-                              : "Lent Out"}
-                          </button>
-                        );
-                      }
-                    )}
+                    {(
+                      ["all", "available", "lent_out"] as StatusFilterOption[]
+                    ).map((st) => {
+                      const isSelected = activeStatus === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => updateFilters({ status: st })}
+                          className={cn(
+                            "min-h-[38px] rounded-xl border px-2.5 py-2 text-center font-mono text-[11px] font-bold transition active:scale-95",
+                            isSelected
+                              ? "border-ink bg-ink text-white shadow-card"
+                              : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                          )}
+                        >
+                          {st === "all"
+                            ? "All"
+                            : st === "available"
+                            ? "Available"
+                            : "Lent Out"}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
             </div>
 
             {/* Apply & Close */}
-            <div className="mt-6 border-t border-border-neutral/60 pt-3 flex gap-2">
+            <div className="mt-6 flex gap-2 border-t border-hairline pt-3.5 pb-1">
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={handleResetAll}
-                  className="rounded-xl border border-border-neutral bg-chalk px-4 py-2.5 text-xs font-bold text-muted hover:text-midnight-slate transition"
+                  className="min-h-[44px] rounded-2xl border border-hairline bg-surface px-4 py-2.5 text-xs font-bold text-ink-muted transition hover:border-hairline-strong hover:text-ink-primary"
                 >
                   Reset
                 </button>
@@ -809,10 +835,15 @@ export default function FeedControls({
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-french-navy py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover active:scale-98"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl bg-ink py-2.5 text-xs font-bold text-white shadow-editorial transition hover:bg-ink-hover active:scale-98"
               >
-                <Sparkles size={14} className="text-dusty-lilac" />
-                <span>Show {typeof filteredCount === "number" ? `${filteredCount} pieces` : "Results"}</span>
+                <Sparkles size={14} className="text-accent" />
+                <span>
+                  Show{" "}
+                  {typeof filteredCount === "number"
+                    ? `${filteredCount} pieces`
+                    : "Results"}
+                </span>
               </button>
             </div>
           </div>

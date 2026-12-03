@@ -13,7 +13,10 @@ interface BottomNavProps {
 export default function BottomNav({ className }: BottomNavProps) {
   const pathname = usePathname();
 
-  const isMyDrobe = pathname === "/";
+  const isMyDrobe =
+    pathname === "/" ||
+    pathname.startsWith("/items") ||
+    pathname.startsWith("/outfits");
   const isProfile = pathname.startsWith("/profile");
   const isShareDrobe = pathname.startsWith("/sharedrobe");
 
@@ -21,7 +24,7 @@ export default function BottomNav({ className }: BottomNavProps) {
     <nav
       aria-label="Main Navigation"
       className={cn(
-        "sticky bottom-0 z-30 mt-auto flex w-full items-center justify-between border-t border-border-neutral/30 bg-french-navy px-6 py-2.5 text-white shadow-lg sm:rounded-b-[31px]",
+        "sticky bottom-0 z-30 mt-auto flex w-full items-center justify-between gap-2 border-t border-hairline/90 bg-canvas/92 px-4 pt-2 pb-safe backdrop-blur-xl sm:rounded-b-[35px]",
         className
       )}
     >
@@ -29,24 +32,17 @@ export default function BottomNav({ className }: BottomNavProps) {
       <Link
         href="/"
         className={cn(
-          "flex flex-col items-center gap-0.5 transition",
+          "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
           isMyDrobe
-            ? "text-dusty-lilac"
-            : "text-border-neutral/70 hover:text-white"
+            ? "bg-ink text-white shadow-card"
+            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
         )}
       >
-        <div
-          className={cn(
-            "flex h-6 w-9 items-center justify-center rounded-lg",
-            isMyDrobe && "bg-white/10"
-          )}
-        >
-          <Shirt className="h-4 w-4 stroke-[2.5]" />
-        </div>
+        <Shirt className="h-4 w-4 stroke-[2.3]" />
         <span
           className={cn(
             "text-[10px] tracking-tight",
-            isMyDrobe ? "font-bold" : "font-medium"
+            isMyDrobe ? "font-bold" : "font-semibold"
           )}
         >
           MyDrobe
@@ -57,24 +53,17 @@ export default function BottomNav({ className }: BottomNavProps) {
       <Link
         href="/sharedrobe"
         className={cn(
-          "flex flex-col items-center gap-0.5 transition",
+          "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
           isShareDrobe
-            ? "text-dusty-lilac"
-            : "text-border-neutral/70 hover:text-white"
+            ? "bg-ink text-white shadow-card"
+            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
         )}
       >
-        <div
-          className={cn(
-            "flex h-6 w-9 items-center justify-center rounded-lg",
-            isShareDrobe && "bg-white/10"
-          )}
-        >
-          <Users className="h-4 w-4 stroke-[2.5]" />
-        </div>
+        <Users className="h-4 w-4 stroke-[2.3]" />
         <span
           className={cn(
             "text-[10px] tracking-tight",
-            isShareDrobe ? "font-bold" : "font-medium"
+            isShareDrobe ? "font-bold" : "font-semibold"
           )}
         >
           ShareDrobe
@@ -85,24 +74,17 @@ export default function BottomNav({ className }: BottomNavProps) {
       <Link
         href="/profile"
         className={cn(
-          "flex flex-col items-center gap-0.5 transition",
+          "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
           isProfile
-            ? "text-dusty-lilac"
-            : "text-border-neutral/70 hover:text-white"
+            ? "bg-ink text-white shadow-card"
+            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
         )}
       >
-        <div
-          className={cn(
-            "flex h-6 w-9 items-center justify-center rounded-lg",
-            isProfile && "bg-white/10"
-          )}
-        >
-          <User className="h-4 w-4 stroke-[2.5]" />
-        </div>
+        <User className="h-4 w-4 stroke-[2.3]" />
         <span
           className={cn(
             "text-[10px] tracking-tight",
-            isProfile ? "font-bold" : "font-medium"
+            isProfile ? "font-bold" : "font-semibold"
           )}
         >
           Profile

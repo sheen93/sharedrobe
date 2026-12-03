@@ -1,9 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import Image from "next/image";
-import { X, QrCode, Clock, Check, Copy, Sparkles, ShieldCheck } from "lucide-react";
+import {
+  X,
+  QrCode,
+  Clock,
+  Check,
+  Copy,
+  Sparkles,
+  ShieldCheck,
+  Share2,
+} from "lucide-react";
+import { buildHandoffDeepLink } from "@/app/sharedrobe/constants";
+import { shareViaNativeApi } from "@/utils/share";
 
 interface HandoffQrModalProps {
   isOpen: boolean;
@@ -15,6 +26,16 @@ interface HandoffQrModalProps {
   borrowerName: string;
   circleName?: string;
   durationIntent?: string;
+}
+
+function formatCountdown(expiresAt: string, nowMs: number): string {
+  const expMs = new Date(expiresAt).getTime();
+  if (Number.isNaN(expMs)) return "24 hours";
+  const remaining = Math.max(0, expMs - nowMs);
+  if (remaining === 0) return "Expired";
+  const hours = Math.floor(remaining / (60 * 60 * 1000));
+  const mins = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+  return hours > 0 ? `Expires in ${hours}h ${mins}m` : `Expires in ${mins}m`;
 }
 
 export default function HandoffQrModal({
@@ -29,20 +50,42 @@ export default function HandoffQrModal({
   durationIntent,
 }: HandoffQrModalProps) {
   const [copied, setCopied] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const interval = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(interval);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleCopy = async () => {
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "";
+  const handoffUrl = buildHandoffDeepLink(origin, token);
+
+  const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(token);
+      await navigator.clipboard.writeText(handoffUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setShareNote(null);
+      setTimeout(() => setCopied(false), 2200);
     } catch (e) {
-      console.warn("Failed to copy token to clipboard:", e);
+      console.warn("Failed to copy handoff link to clipboard:", e);
     }
   };
 
-  // Format expiration timestamp
+  const handleShareLink = async () => {
+    const res = await shareViaNativeApi({
+      title: `ShareDrobe Handoff — ${itemTitle}`,
+      text: `Scan or tap to confirm borrowing "${itemTitle}" from my closet.`,
+      url: handoffUrl,
+    });
+    setShareNote(res.message);
+    setTimeout(() => setShareNote(null), 3000);
+  };
+
   let formattedExpiry = "24 hours";
   try {
     const expDate = new Date(expiresAt);
@@ -58,48 +101,53 @@ export default function HandoffQrModal({
     // fallback
   }
 
+  const countdownLabel = formatCountdown(expiresAt, nowMs);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-midnight-slate/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-modal-title"
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-sm rounded-3xl border border-border-neutral bg-buttercream p-5 shadow-2xl animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-t-[30px] border border-hairline bg-canvas p-5 pb-safe shadow-2xl sm:rounded-[30px] animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-hairline-strong sm:hidden" />
+
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border-neutral/60 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-french-navy text-white">
-              <QrCode size={16} />
+        <div className="flex items-center justify-between border-b border-hairline pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink text-white shadow-card">
+              <QrCode size={18} className="text-accent" />
             </span>
             <div>
               <h3
                 id="qr-modal-title"
-                className="font-serif text-sm font-bold text-french-navy"
+                className="font-display text-base font-bold text-ink"
               >
                 Handoff QR Code
               </h3>
-              <p className="font-mono text-[10px] text-muted">
-                24-Hour Verified Handoff
+              <p className="font-mono text-[10px] font-semibold text-ink-muted">
+                24-Hour Verified Deep Link
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-chalk text-muted hover:text-midnight-slate transition"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
             aria-label="Close QR Modal"
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
 
         {/* Garment & Borrower Context */}
-        <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-border-neutral/80 bg-chalk p-2.5 shadow-2xs">
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-border-neutral bg-buttercream">
+        <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-3 shadow-card">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
             {itemImageUrl ? (
               <Image
                 src={itemImageUrl}
@@ -109,20 +157,20 @@ export default function HandoffQrModal({
                 className="object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-buttercream text-dusty-lilac">
+              <div className="flex h-full w-full items-center justify-center bg-surface-subtle text-accent">
                 <Sparkles size={16} />
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="truncate text-xs font-bold text-midnight-slate">
+            <h4 className="truncate text-xs font-bold text-ink">
               {itemTitle}
             </h4>
-            <p className="truncate text-[11px] font-semibold text-dusty-lilac">
-              Borrower: <span className="text-french-navy font-bold">{borrowerName}</span>
+            <p className="truncate text-[11px] font-semibold text-accent">
+              Borrower: <span className="font-bold text-ink">{borrowerName}</span>
             </p>
             {durationIntent && (
-              <p className="truncate font-mono text-[9px] text-muted">
+              <p className="truncate font-mono text-[10px] text-ink-muted">
                 Duration: {durationIntent}
                 {circleName ? ` • ${circleName}` : ""}
               </p>
@@ -130,62 +178,80 @@ export default function HandoffQrModal({
           </div>
         </div>
 
-        {/* QR Code Container */}
-        <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border-strong bg-chalk p-4 shadow-inner">
-          <div className="rounded-xl border border-border-neutral bg-white p-3 shadow-md">
+        {/* QR Code Container (Universal HTTPS Deep-Link Payload) */}
+        <div className="mt-4 flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-hairline-strong bg-surface-subtle p-4 shadow-inner">
+          <div className="rounded-2xl border border-hairline bg-white p-3.5 shadow-card">
             <QRCode
-              value={token}
+              value={handoffUrl}
               size={180}
               bgColor="#FFFFFF"
-              fgColor="#1D2A44"
+              fgColor="#17141A"
               level="M"
             />
           </div>
 
-          {/* 24-Hour Expiration Badge */}
-          <div className="mt-3 flex items-center gap-1.5 rounded-full border border-dusty-lilac/30 bg-dusty-lilac/10 px-3 py-1 text-[11px] font-bold text-french-navy">
-            <Clock size={12} className="text-dusty-lilac" />
-            <span>Valid until {formattedExpiry}</span>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 font-mono text-[10px] font-bold text-ink">
+              <Clock size={12} className="text-accent" />
+              <span>{countdownLabel}</span>
+            </span>
+            <span className="font-mono text-[10px] text-ink-muted">
+              Valid until {formattedExpiry}
+            </span>
           </div>
         </div>
 
         {/* Instructional micro-copy */}
-        <div className="mt-3.5 flex items-start gap-2 rounded-xl bg-chalk/60 p-2.5 text-left border border-border-neutral/60">
-          <ShieldCheck size={16} className="shrink-0 text-dusty-lilac mt-0.5" />
-          <p className="text-[11px] text-muted leading-tight">
-            Have <span className="font-bold text-midnight-slate">{borrowerName}</span> scan
-            this QR code on their phone using the Contextual Scanner in Sharedrobe to confirm handoff.
+        <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-hairline bg-surface p-3 text-left">
+          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sage" />
+          <p className="text-[11px] leading-snug text-ink-secondary">
+            <strong className="text-ink">{borrowerName}</strong> can point their phone camera directly at this QR code or scan inside ShareDrobe to verify handoff.
           </p>
         </div>
 
+        {shareNote && (
+          <p className="mt-2.5 rounded-xl bg-accent-soft px-3 py-2 text-center text-[11px] font-semibold text-ink">
+            {shareNote}
+          </p>
+        )}
+
         {/* Actions */}
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={handleCopy}
-            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-border-neutral bg-chalk py-2.5 text-xs font-bold text-french-navy transition hover:bg-buttercream active:scale-98"
+            onClick={handleCopyLink}
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-surface py-2.5 text-xs font-bold text-ink transition hover:bg-surface-subtle active:scale-95"
           >
             {copied ? (
               <>
-                <Check size={13} className="text-emerald-600" />
-                <span className="text-emerald-600">Copied!</span>
+                <Check size={14} className="text-sage" />
+                <span className="text-sage">Link Copied!</span>
               </>
             ) : (
               <>
-                <Copy size={13} />
-                <span>Copy Token</span>
+                <Copy size={14} className="text-accent" />
+                <span>Copy Handoff Link</span>
               </>
             )}
           </button>
 
           <button
             type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl bg-french-navy py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-98"
+            onClick={handleShareLink}
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-surface-subtle py-2.5 text-xs font-bold text-ink transition hover:bg-surface active:scale-95"
           >
-            Done
+            <Share2 size={14} className="text-accent" />
+            <span>Share Link</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-2.5 min-h-[46px] w-full rounded-2xl bg-ink py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985]"
+        >
+          Done
+        </button>
       </div>
     </div>
   );

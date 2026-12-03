@@ -1,5 +1,11 @@
 import crypto from "node:crypto";
-import type { HandoffTokenPayload } from "@/app/sharedrobe/constants";
+import {
+  buildHandoffDeepLink,
+  extractHandoffToken,
+  type HandoffTokenPayload,
+} from "@/app/sharedrobe/constants";
+
+export { buildHandoffDeepLink, extractHandoffToken };
 
 /**
  * Returns the 256-bit AES key derived from the application secret.

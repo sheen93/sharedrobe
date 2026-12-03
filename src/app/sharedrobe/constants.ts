@@ -274,4 +274,67 @@ export interface OverdueLentItem {
   daysLent: number;
 }
 
+const RAW_HANDOFF_TOKEN_REGEX =
+  /^[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}$/;
+
+/**
+ * Builds the universal HTTPS/localhost deep-link URL encoded inside Handoff QR codes
+ * and Share links so native phone camera apps open `/handoff?token=...` directly.
+ */
+export function buildHandoffDeepLink(origin: string, token: string): string {
+  const cleanToken = typeof token === "string" ? token.trim() : "";
+  const cleanOrigin =
+    typeof origin === "string" ? origin.trim().replace(/\/+$/, "") : "";
+  const encoded = encodeURIComponent(cleanToken);
+  return cleanOrigin
+    ? `${cleanOrigin}/handoff?token=${encoded}`
+    : `/handoff?token=${encoded}`;
+}
+
+/**
+ * Extracts a 3-part AES-256-GCM handoff token from either a full deep-link URL
+ * (`https://<host>/handoff?token=...`), relative URL (`/handoff?token=...`),
+ * or raw token string. Returns null for empty or structurally invalid inputs.
+ */
+export function extractHandoffToken(scannedValue: unknown): string | null {
+  if (typeof scannedValue !== "string") return null;
+  const trimmed = scannedValue.trim();
+  if (!trimmed) return null;
+
+  if (RAW_HANDOFF_TOKEN_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const parsedUrl = trimmed.startsWith("/")
+      ? new URL(trimmed, "https://sharedrobe.local")
+      : new URL(trimmed);
+
+    const tokenParam =
+      parsedUrl.searchParams.get("token")?.trim() ||
+      parsedUrl.searchParams.get("handoff")?.trim() ||
+      "";
+
+    if (RAW_HANDOFF_TOKEN_REGEX.test(tokenParam)) {
+      return tokenParam;
+    }
+  } catch {
+    // Fallback regex extraction if URL formatting is partial
+    const queryMatch = trimmed.match(/[?&]token=([^&#\s]+)/i);
+    if (queryMatch && queryMatch[1]) {
+      try {
+        const decoded = decodeURIComponent(queryMatch[1]).trim();
+        if (RAW_HANDOFF_TOKEN_REGEX.test(decoded)) {
+          return decoded;
+        }
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  return null;
+}
+
+
 

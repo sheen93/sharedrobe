@@ -21,6 +21,8 @@ import {
   Eye,
   Luggage,
   Share2,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import {
@@ -341,32 +343,32 @@ export default function OutfitBuilderClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-linen sm:py-6">
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-buttercream sm:rounded-[32px] sm:border sm:border-border-neutral sm:shadow-2xl">
-        <div className="flex-1 p-4 sm:p-5 pb-8 sm:pb-8">
+    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+        <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Top Navigation & Header */}
           <div className="flex items-center justify-between gap-2">
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border-neutral bg-chalk px-3 py-2 text-xs font-bold text-midnight-slate transition hover:border-french-navy/40 active:scale-95"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-hairline bg-surface px-3.5 text-xs font-bold text-ink shadow-card transition hover:border-hairline-strong active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              <span>Back</span>
             </Link>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-dusty-lilac/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-dusty-lilac">
-              <Sparkles className="h-3 w-3" />
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-accent">
+              <Sparkles className="h-3.5 w-3.5" />
               Lookbook Studio
             </span>
           </div>
 
-          <div className="mt-3 flex items-end justify-between gap-3">
+          <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-midnight-slate">
+              <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-ink">
                 Outfit Canvas Builder
               </h1>
-              <p className="mt-0.5 text-xs text-muted">
-                Mix pieces from your closet & your friends&apos; circle racks ✨
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Mix pieces from your closet &amp; your friends&apos; circle racks ✨
               </p>
             </div>
           </div>
@@ -374,33 +376,42 @@ export default function OutfitBuilderClient({
           {/* Feedback Banner */}
           {feedback && (
             <div
+              role={feedback.type === "error" ? "alert" : "status"}
               className={cn(
-                "mt-3 flex items-center justify-between gap-2 rounded-xl border p-3 text-xs font-semibold",
+                "mt-3.5 flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold shadow-2xs",
                 feedback.type === "success"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                  : "border-rose-200 bg-rose-50 text-rose-900"
+                  ? "border-sage/30 bg-sage-soft text-ink"
+                  : "border-coral/30 bg-coral-soft text-coral"
               )}
             >
-              <span>{feedback.text}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                {feedback.type === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-sage" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0 text-coral" />
+                )}
+                <span className="leading-snug">{feedback.text}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setFeedback(null)}
-                className="rounded-lg p-1 opacity-70 hover:opacity-100"
+                aria-label="Dismiss notification"
+                className="flex h-11 w-11 -my-1.5 -mr-1.5 shrink-0 items-center justify-center rounded-xl opacity-75 transition hover:opacity-100"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           )}
 
           {/* ============================================================== */}
-          {/* OUTFIT CANVAS BOARD (Dusty Lilac & Chalk Stitch Aesthetic)     */}
+          {/* OUTFIT CANVAS BOARD (Neon Atelier Editorial)                   */}
           {/* ============================================================== */}
           <section
             aria-label="Outfit Canvas"
-            className="mt-4 overflow-hidden rounded-2xl border-2 border-dusty-lilac/50 bg-gradient-to-br from-dusty-lilac/15 via-chalk to-buttercream p-3.5 shadow-sm"
+            className="relative mt-4 overflow-hidden rounded-[26px] border border-hairline bg-surface p-4 shadow-editorial"
           >
             {/* Segmented Mode Toggle: Lookbook (Max 8) vs Trip Packing List (Max 40) */}
-            <div className="mb-3 flex rounded-xl border border-border-neutral bg-chalk/80 p-1 shadow-2xs">
+            <div className="mb-3.5 grid grid-cols-2 gap-1.5 rounded-2xl border border-hairline bg-surface-subtle p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -415,13 +426,13 @@ export default function OutfitBuilderClient({
                   }
                 }}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition",
+                  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]",
                   outfitType === "lookbook"
-                    ? "bg-dusty-lilac text-white shadow-xs"
-                    : "text-muted hover:text-midnight-slate"
+                    ? "bg-accent text-white shadow-card"
+                    : "text-ink-muted hover:text-ink"
                 )}
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 <span>Lookbook (Max 8)</span>
               </button>
               <button
@@ -432,23 +443,25 @@ export default function OutfitBuilderClient({
                   setFeedback(null);
                 }}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition",
+                  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]",
                   outfitType === "trip"
-                    ? "bg-french-navy text-white shadow-xs"
-                    : "text-muted hover:text-midnight-slate"
+                    ? "bg-ink text-white shadow-card"
+                    : "text-ink-muted hover:text-ink"
                 )}
               >
-                <Luggage className="h-3.5 w-3.5" />
+                <Luggage className="h-3.5 w-3.5 shrink-0" />
                 <span>Trip Packing (Max 40)</span>
               </button>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <span
                   className={cn(
-                    "flex h-7 w-7 items-center justify-center rounded-lg text-white shadow-xs",
-                    outfitType === "trip" ? "bg-french-navy" : "bg-dusty-lilac"
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-2xs",
+                    outfitType === "trip"
+                      ? "bg-ink text-white"
+                      : "bg-accent-soft text-accent"
                   )}
                 >
                   {outfitType === "trip" ? (
@@ -458,12 +471,12 @@ export default function OutfitBuilderClient({
                   )}
                 </span>
                 <div>
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-midnight-slate">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-ink">
                     {outfitType === "trip"
                       ? "Trip Packing Canvas"
                       : "Active Outfit Canvas"}
                   </h2>
-                  <p className="text-[10px] font-semibold text-muted">
+                  <p className="font-mono text-[10px] font-semibold text-ink-muted">
                     {selectedItems.length} / {maxCanvasPieces} pieces
                     {outfitType === "trip" && " • Private Luggage"}
                     {borrowedCountOnCanvas > 0 &&
@@ -476,7 +489,7 @@ export default function OutfitBuilderClient({
                 <button
                   type="button"
                   onClick={() => setSelectedItemIds([])}
-                  className="rounded-lg border border-border-neutral bg-buttercream px-2.5 py-1 text-[11px] font-bold text-muted transition hover:border-rose-300 hover:text-rose-600"
+                  className="min-h-[36px] rounded-xl border border-hairline bg-surface-subtle px-3 text-[11px] font-bold text-ink-secondary transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95"
                 >
                   Clear Canvas
                 </button>
@@ -484,25 +497,22 @@ export default function OutfitBuilderClient({
             </div>
 
             {selectedItems.length === 0 ? (
-              <div className="mt-3 flex flex-col items-center justify-center rounded-xl border border-dashed border-dusty-lilac/50 bg-buttercream/80 px-4 py-7 text-center">
-                <Sparkles className="h-6 w-6 text-dusty-lilac" />
-                <p className="mt-2 text-xs font-bold text-midnight-slate">
+              <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-surface-subtle/60 px-4 py-7 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+                <p className="mt-2.5 font-display text-sm font-bold text-ink">
                   Your Outfit Canvas is waiting for a look!
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted">
+                <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-ink-muted">
                   Tap garments below from{" "}
-                  <span className="font-semibold text-midnight-slate">
-                    My Closet
-                  </span>{" "}
-                  or{" "}
-                  <span className="font-semibold text-dusty-lilac">
-                    Circle Closets
-                  </span>{" "}
+                  <span className="font-bold text-ink">My Closet</span> or{" "}
+                  <span className="font-bold text-accent">Circle Closets</span>{" "}
                   to layer your outfit.
                 </p>
               </div>
             ) : (
-              <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+              <div className="mt-3.5 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {selectedItems.map((item) => {
                   const isMine =
                     item.owner_id?.trim().toLowerCase() ===
@@ -510,9 +520,9 @@ export default function OutfitBuilderClient({
                   return (
                     <div
                       key={item.id}
-                      className="group relative flex flex-col overflow-hidden rounded-xl border border-border-neutral bg-buttercream shadow-xs"
+                      className="group relative flex flex-col overflow-hidden rounded-2xl border border-hairline bg-canvas shadow-2xs"
                     >
-                      <div className="relative aspect-square w-full overflow-hidden bg-chalk">
+                      <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
                         <Image
                           src={item.image_url}
                           alt={item.title}
@@ -524,16 +534,16 @@ export default function OutfitBuilderClient({
                           type="button"
                           onClick={() => handleToggleCanvasItem(item)}
                           aria-label={`Remove ${item.title} from canvas`}
-                          className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-midnight-slate/80 text-white shadow-xs transition hover:bg-rose-600"
+                          className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-ink/85 text-white shadow-card transition hover:bg-coral active:scale-90"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                         <span
                           className={cn(
-                            "absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[8px] font-extrabold uppercase shadow-xs",
+                            "absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase shadow-2xs",
                             isMine
-                              ? "bg-french-navy/90 text-white"
-                              : "bg-dusty-lilac/95 text-white"
+                              ? "bg-ink/90 text-white"
+                              : "bg-accent/95 text-white"
                           )}
                         >
                           {isMine
@@ -542,10 +552,10 @@ export default function OutfitBuilderClient({
                         </span>
                       </div>
                       <div className="p-1.5">
-                        <p className="truncate text-[10px] font-bold text-midnight-slate">
+                        <p className="truncate text-[10px] font-bold text-ink-primary">
                           {item.title}
                         </p>
-                        <p className="truncate font-mono text-[9px] text-muted">
+                        <p className="truncate font-mono text-[9px] text-ink-muted">
                           {item.category}
                         </p>
                       </div>
@@ -556,8 +566,8 @@ export default function OutfitBuilderClient({
             )}
 
             {/* Save Outfit Master Trigger */}
-            <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border-neutral/80 pt-3">
-              <div className="text-[11px] font-medium text-graphite">
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-hairline pt-3.5">
+              <div className="text-[11px] font-medium text-ink-secondary">
                 {selectedItems.length === 0
                   ? "Select pieces below to unlock Save"
                   : `Ready to save ${selectedItems.length} ${
@@ -570,14 +580,14 @@ export default function OutfitBuilderClient({
                 disabled={selectedItems.length === 0 || isPending}
                 onClick={handleOpenSaveModal}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95",
+                  "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-bold text-white shadow-card transition active:scale-95",
                   selectedItems.length > 0
-                    ? "bg-french-navy hover:bg-french-navy-hover"
-                    : "cursor-not-allowed bg-french-navy/40"
+                    ? "bg-ink hover:bg-ink-hover"
+                    : "cursor-not-allowed bg-ink/35"
                 )}
               >
-                <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
-                Save Outfit
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                <span>Save Outfit</span>
               </button>
             </div>
           </section>
@@ -586,47 +596,47 @@ export default function OutfitBuilderClient({
           {/* TABBED ITEM SELECTOR ('My Closet' vs 'Circle Closets')         */}
           {/* ============================================================== */}
           <section className="mt-5" aria-label="Wardrobe Item Selector">
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border-neutral bg-chalk p-1.5">
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-hairline bg-surface-subtle p-1">
               <button
                 type="button"
                 onClick={() => setActiveClosetTab("my_closet")}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition",
+                  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]",
                   activeClosetTab === "my_closet"
-                    ? "bg-french-navy text-white shadow-xs"
-                    : "text-muted hover:text-midnight-slate"
+                    ? "bg-ink text-white shadow-card"
+                    : "text-ink-muted hover:text-ink"
                 )}
               >
-                <Shirt className="h-3.5 w-3.5" />
-                My Closet ({myClosetItems.length})
+                <Shirt className="h-3.5 w-3.5 shrink-0" />
+                <span>My Closet ({myClosetItems.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveClosetTab("circle_closets")}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition",
+                  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]",
                   activeClosetTab === "circle_closets"
-                    ? "bg-dusty-lilac text-white shadow-xs"
-                    : "text-muted hover:text-midnight-slate"
+                    ? "bg-accent text-white shadow-card"
+                    : "text-ink-muted hover:text-ink"
                 )}
               >
-                <Users className="h-3.5 w-3.5" />
-                Circle Closets ({circleClosetItems.length})
+                <Users className="h-3.5 w-3.5 shrink-0" />
+                <span>Circle Closets ({circleClosetItems.length})</span>
               </button>
             </div>
 
             {/* Optional Circle Filter when on 'Circle Closets' tab */}
             {activeClosetTab === "circle_closets" && circles.length > 0 && (
-              <div className="hide-scrollbar -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 py-0.5">
+              <div className="hide-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 py-0.5">
                 <button
                   type="button"
                   onClick={() => setSelectedCircleFilter("all")}
                   className={cn(
-                    "shrink-0 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition",
+                    "min-h-[36px] shrink-0 rounded-xl px-3 py-1.5 font-mono text-[10px] font-bold uppercase transition",
                     selectedCircleFilter === "all"
-                      ? "bg-dusty-lilac text-white"
-                      : "border border-border-neutral bg-chalk text-muted hover:text-midnight-slate"
+                      ? "bg-accent text-white shadow-card"
+                      : "border border-hairline bg-surface text-ink-muted hover:text-ink"
                   )}
                 >
                   All Circles
@@ -637,10 +647,10 @@ export default function OutfitBuilderClient({
                     type="button"
                     onClick={() => setSelectedCircleFilter(c.id)}
                     className={cn(
-                      "shrink-0 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition",
+                      "min-h-[36px] shrink-0 rounded-xl px-3 py-1.5 font-mono text-[10px] font-bold uppercase transition",
                       selectedCircleFilter === c.id
-                        ? "bg-dusty-lilac text-white"
-                        : "border border-border-neutral bg-chalk text-muted hover:text-midnight-slate"
+                        ? "bg-accent text-white shadow-card"
+                        : "border border-hairline bg-surface text-ink-muted hover:text-ink"
                     )}
                   >
                     {c.name}
@@ -650,7 +660,7 @@ export default function OutfitBuilderClient({
             )}
 
             {/* Category Filter Pills */}
-            <div className="hide-scrollbar -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 py-1">
+            <div className="hide-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 py-1">
               {CATEGORIES.map((cat) => {
                 const isActive = activeCategory === cat;
                 return (
@@ -659,10 +669,10 @@ export default function OutfitBuilderClient({
                     type="button"
                     onClick={() => setActiveCategory(cat)}
                     className={cn(
-                      "shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold tracking-tight transition",
+                      "min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold tracking-tight transition",
                       isActive
-                        ? "bg-french-navy text-white shadow-xs"
-                        : "border border-border-neutral bg-chalk text-muted hover:text-midnight-slate"
+                        ? "bg-ink text-white shadow-card"
+                        : "border border-hairline bg-surface text-ink-muted hover:text-ink"
                     )}
                   >
                     {cat}
@@ -674,14 +684,16 @@ export default function OutfitBuilderClient({
             {/* Garment Selector Grid */}
             <div className="mt-3">
               {displayedSelectorItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-7 text-center">
-                  <Shirt className="h-6 w-6 text-muted" />
-                  <p className="mt-2 text-xs font-bold text-midnight-slate">
+                <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-hairline-strong bg-surface p-7 text-center shadow-2xs">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle text-ink-muted">
+                    <Shirt className="h-5 w-5" />
+                  </span>
+                  <p className="mt-2.5 font-display text-sm font-bold text-ink">
                     {activeClosetTab === "my_closet"
                       ? "No matching pieces in My Closet"
                       : "No matching pieces in Circle Closets"}
                   </p>
-                  <p className="mt-1 text-[11px] text-muted">
+                  <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-ink-muted">
                     {activeClosetTab === "my_closet"
                       ? "Upload items in MyDrobe or switch to Circle Closets to style friends' pieces."
                       : "Ask friends to share items into your circles to mix them into lookbooks!"}
@@ -691,20 +703,22 @@ export default function OutfitBuilderClient({
                 <div className="grid grid-cols-2 gap-3">
                   {displayedSelectorItems.map((item) => {
                     const isSelected = selectedItemIds.includes(item.id);
-                    const isMine = item.owner_id === currentUserId;
+                    const isMine =
+                      item.owner_id?.trim().toLowerCase() ===
+                      currentUserId?.trim().toLowerCase();
                     return (
                       <button
                         key={`${activeClosetTab}-${item.id}`}
                         type="button"
                         onClick={() => handleToggleCanvasItem(item)}
                         className={cn(
-                          "group relative flex flex-col overflow-hidden rounded-2xl border text-left transition active:scale-[0.99]",
+                          "group relative flex flex-col overflow-hidden rounded-[22px] border text-left transition active:scale-[0.98]",
                           isSelected
-                            ? "border-2 border-dusty-lilac bg-dusty-lilac/10 shadow-md ring-2 ring-dusty-lilac/30"
-                            : "border-border-neutral bg-chalk hover:border-french-navy/40"
+                            ? "border-2 border-accent bg-accent-soft/35 shadow-editorial ring-2 ring-accent/20"
+                            : "border-hairline bg-surface shadow-card hover:border-hairline-strong"
                         )}
                       >
-                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-buttercream">
+                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
                           <Image
                             src={item.image_url}
                             alt={item.title}
@@ -716,10 +730,10 @@ export default function OutfitBuilderClient({
                           {/* Selection Check Badge */}
                           <div
                             className={cn(
-                              "absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full border shadow-xs transition",
+                              "absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-card transition",
                               isSelected
-                                ? "border-dusty-lilac bg-dusty-lilac text-white"
-                                : "border-border-strong bg-buttercream/90 text-midnight-slate"
+                                ? "border-accent bg-accent text-white"
+                                : "border-hairline-strong bg-surface/95 text-ink"
                             )}
                           >
                             {isSelected ? (
@@ -733,16 +747,16 @@ export default function OutfitBuilderClient({
                           <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1">
                             <span
                               className={cn(
-                                "truncate rounded-md px-2 py-0.5 font-mono text-[9px] font-bold uppercase shadow-xs",
+                                "truncate rounded-lg px-2 py-0.5 font-mono text-[9px] font-bold uppercase shadow-2xs",
                                 isMine
-                                  ? "bg-french-navy/90 text-white"
-                                  : "bg-dusty-lilac/95 text-white"
+                                  ? "bg-ink/90 text-white"
+                                  : "bg-accent/95 text-white"
                               )}
                             >
                               {isMine ? "My Closet" : `${item.ownerName}'s`}
                             </span>
                             {item.status !== "Available" && (
-                              <span className="rounded-md bg-amber-500/95 px-1.5 py-0.5 font-mono text-[8px] font-bold text-white">
+                              <span className="rounded-lg bg-coral/95 px-1.5 py-0.5 font-mono text-[8px] font-bold text-white">
                                 {item.status}
                               </span>
                             )}
@@ -751,16 +765,16 @@ export default function OutfitBuilderClient({
 
                         <div className="p-2.5">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-dusty-lilac">
+                            <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-accent">
                               {item.category}
                             </span>
                             {item.circleName && (
-                              <span className="truncate font-mono text-[9px] text-muted">
+                              <span className="truncate font-mono text-[9px] text-ink-muted">
                                 {item.circleName}
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 truncate text-xs font-bold text-midnight-slate">
+                          <p className="mt-0.5 truncate text-xs font-bold text-ink">
                             {item.title}
                           </p>
                         </div>
@@ -773,52 +787,52 @@ export default function OutfitBuilderClient({
           </section>
 
           {/* ============================================================== */}
-          {/* SAVED LOOKBOOKS SECTION                                        */}
+          {/* SAVED LOOKBOOKS & TRIPS SECTION                                */}
           {/* ============================================================== */}
           {savedOutfits.length > 0 && (
             <section
-              className="mt-6 border-t border-border-neutral pt-5"
+              className="mt-6 border-t border-hairline pt-5"
               aria-label="Your Saved Lookbooks"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-extrabold text-midnight-slate">
+                  <h2 className="font-display text-lg font-bold tracking-tight text-ink">
                     Your Saved Lookbooks ({savedOutfits.length})
                   </h2>
-                  <p className="text-[11px] text-muted">
+                  <p className="text-[11px] text-ink-muted">
                     Tap a lookbook to open details or toggle circle polling
                   </p>
                 </div>
               </div>
 
-              <div className="mt-3 space-y-3">
+              <div className="mt-3.5 space-y-3">
                 {savedOutfits.map((outfit) => {
                   const isPublic = outfit.visibility === "circle_public";
                   return (
                     <div
                       key={outfit.id}
-                      className="rounded-2xl border border-dusty-lilac/40 bg-chalk p-3.5 shadow-xs transition hover:border-dusty-lilac"
+                      className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card transition hover:border-hairline-strong"
                     >
-                      {/* Top Status Row + Compact Delete Action */}
+                      {/* Top Status Row + Delete Action */}
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           {outfit.outfitType === "trip" ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-french-navy px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-white shadow-xs">
-                              <Luggage className="h-2.5 w-2.5 shrink-0" />
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1 font-mono text-[9px] font-bold uppercase text-white shadow-2xs">
+                              <Luggage className="h-3 w-3 shrink-0" />
                               <span>Trip Packing List</span>
                             </span>
                           ) : (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[9px] font-bold uppercase",
+                                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-[9px] font-bold uppercase",
                                 isPublic
-                                  ? "bg-dusty-lilac text-white"
-                                  : "bg-french-navy/10 text-french-navy"
+                                  ? "bg-accent text-white shadow-2xs"
+                                  : "border border-hairline bg-surface-subtle text-ink-secondary"
                               )}
                             >
                               {isPublic ? (
                                 <>
-                                  <Globe className="h-2.5 w-2.5 shrink-0" />
+                                  <Globe className="h-3 w-3 shrink-0" />
                                   <span className="truncate">
                                     {outfit.circleName
                                       ? `Shared in ${outfit.circleName}`
@@ -827,7 +841,7 @@ export default function OutfitBuilderClient({
                                 </>
                               ) : (
                                 <>
-                                  <Lock className="h-2.5 w-2.5 shrink-0" />
+                                  <Lock className="h-3 w-3 shrink-0 text-ink-muted" />
                                   <span>Private Look</span>
                                 </>
                               )}
@@ -835,12 +849,12 @@ export default function OutfitBuilderClient({
                           )}
 
                           {isPublic && outfit.outfitType !== "trip" && (
-                            <span className="inline-flex items-center gap-2 rounded-md bg-buttercream px-2 py-0.5 font-mono text-[10px] font-bold text-midnight-slate">
-                              <span className="inline-flex items-center gap-0.5 text-emerald-700">
+                            <span className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface-subtle px-2 py-1 font-mono text-[10px] font-bold text-ink">
+                              <span className="inline-flex items-center gap-1 text-sage">
                                 <ThumbsUp className="h-2.5 w-2.5" />{" "}
                                 {outfit.yayCount}
                               </span>
-                              <span className="inline-flex items-center gap-0.5 text-rose-700">
+                              <span className="inline-flex items-center gap-1 text-coral">
                                 <ThumbsDown className="h-2.5 w-2.5" />{" "}
                                 {outfit.nayCount}
                               </span>
@@ -854,24 +868,24 @@ export default function OutfitBuilderClient({
                           onClick={() =>
                             handleDeleteOutfit(outfit.id, outfit.title)
                           }
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border-neutral bg-buttercream text-muted transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink-muted transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95 disabled:opacity-50"
                           title="Delete lookbook"
                           aria-label={`Delete ${outfit.title}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
 
                       {/* Clickable Title & Garment Collage Strip */}
                       <Link
                         href={`/outfits/${outfit.id}?from=/outfits/builder`}
-                        className="mt-2 block group"
+                        className="group mt-2.5 block"
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="truncate text-sm font-extrabold text-midnight-slate group-hover:text-french-navy">
+                          <h3 className="truncate font-display text-base font-bold text-ink transition group-hover:text-accent">
                             {outfit.title}
                           </h3>
-                          <span className="shrink-0 font-mono text-[10px] text-muted">
+                          <span className="shrink-0 font-mono text-[10px] font-medium text-ink-muted">
                             {outfit.items.length}{" "}
                             {outfit.items.length === 1 ? "piece" : "pieces"}
                           </span>
@@ -881,7 +895,7 @@ export default function OutfitBuilderClient({
                           {outfit.items.map((piece) => (
                             <div
                               key={piece.id}
-                              className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border-neutral bg-buttercream transition group-hover:border-french-navy/40"
+                              className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle transition group-hover:border-hairline-strong"
                             >
                               <Image
                                 src={piece.image_url}
@@ -896,20 +910,20 @@ export default function OutfitBuilderClient({
                       </Link>
 
                       {/* Side-by-Side Equal-Height Action Toolbar with Share via */}
-                      <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-border-neutral/70 pt-2.5">
+                      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
                         <Link
                           href={`/outfits/${outfit.id}?from=/outfits/builder`}
-                          className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl bg-french-navy px-2 text-[10px] font-bold whitespace-nowrap text-white shadow-2xs transition hover:bg-french-navy-hover active:scale-95"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl bg-ink px-2 text-[11px] font-bold whitespace-nowrap text-white shadow-card transition hover:bg-ink-hover active:scale-95"
                         >
-                          <Eye className="h-3 w-3 text-dusty-lilac shrink-0" />
+                          <Eye className="h-3.5 w-3.5 shrink-0 text-accent" />
                           <span className="truncate">
                             {outfit.outfitType === "trip" ? "Open Trip" : "Open Fit"}
                           </span>
                         </Link>
 
                         {outfit.outfitType === "trip" ? (
-                          <div className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-border-neutral bg-chalk/60 px-2 text-[10px] font-bold text-muted">
-                            <Lock className="h-3 w-3 text-muted shrink-0" />
+                          <div className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-subtle px-2 text-[11px] font-bold text-ink-muted">
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                             <span className="truncate">Private</span>
                           </div>
                         ) : (
@@ -917,17 +931,17 @@ export default function OutfitBuilderClient({
                             type="button"
                             disabled={isPending}
                             onClick={() => handleToggleSavedVisibility(outfit)}
-                            className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-border-strong bg-buttercream px-2 text-[10px] font-bold whitespace-nowrap text-midnight-slate transition hover:border-dusty-lilac hover:bg-dusty-lilac/10 active:scale-95 disabled:opacity-50"
+                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-subtle px-2 text-[11px] font-bold whitespace-nowrap text-ink transition hover:border-accent/50 hover:bg-accent-soft/50 active:scale-95 disabled:opacity-50"
                             title="Toggle Private / Circle Public"
                           >
                             {isPublic ? (
                               <>
-                                <Lock className="h-3 w-3 text-french-navy shrink-0" />
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-ink" />
                                 <span className="truncate">Private</span>
                               </>
                             ) : (
                               <>
-                                <Globe className="h-3 w-3 text-dusty-lilac shrink-0" />
+                                <Globe className="h-3.5 w-3.5 shrink-0 text-accent" />
                                 <span className="truncate">Share Poll</span>
                               </>
                             )}
@@ -951,10 +965,10 @@ export default function OutfitBuilderClient({
                             });
                             setTimeout(() => setFeedback(null), 3500);
                           }}
-                          className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl border border-border-strong bg-chalk px-2 text-[10px] font-bold whitespace-nowrap text-midnight-slate transition hover:border-french-navy hover:bg-buttercream active:scale-95"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface px-2 text-[11px] font-bold whitespace-nowrap text-ink transition hover:border-hairline-strong hover:bg-surface-subtle active:scale-95"
                           title="Share via..."
                         >
-                          <Share2 className="h-3 w-3 text-french-navy shrink-0" />
+                          <Share2 className="h-3.5 w-3.5 shrink-0 text-ink" />
                           <span className="truncate">Share via...</span>
                         </button>
                       </div>
@@ -974,12 +988,15 @@ export default function OutfitBuilderClient({
             role="dialog"
             aria-modal="true"
             aria-labelledby="save-outfit-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-midnight-slate/60 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           >
-            <div className="w-full max-w-sm rounded-3xl border border-border-neutral bg-buttercream p-5 shadow-2xl">
+            <div className="w-full max-w-md rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-5 shadow-editorial sm:max-w-sm sm:rounded-[30px] sm:p-6 pb-safe">
+              {/* Mobile Drag Handle */}
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-hairline-strong sm:hidden" />
+
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-dusty-lilac">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-accent">
                     {outfitType === "trip" ? (
                       <>
                         <Luggage className="h-3 w-3" />
@@ -994,7 +1011,7 @@ export default function OutfitBuilderClient({
                   </span>
                   <h2
                     id="save-outfit-modal-title"
-                    className="mt-1 text-lg font-extrabold text-midnight-slate"
+                    className="mt-1.5 font-display text-xl font-bold text-ink"
                   >
                     {outfitType === "trip"
                       ? "Pack Your Trip Wardrobe"
@@ -1004,7 +1021,8 @@ export default function OutfitBuilderClient({
                 <button
                   type="button"
                   onClick={() => setIsSaveModalOpen(false)}
-                  className="rounded-xl border border-border-neutral bg-chalk p-1.5 text-muted hover:text-midnight-slate"
+                  aria-label="Close save modal"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1014,7 +1032,7 @@ export default function OutfitBuilderClient({
                 <div>
                   <label
                     htmlFor="outfit-title-input"
-                    className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted"
+                    className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted"
                   >
                     {outfitType === "trip"
                       ? "Trip Packing List Title"
@@ -1032,25 +1050,25 @@ export default function OutfitBuilderClient({
                         ? "e.g., Amalfi Coast Summer '26 🧳"
                         : "e.g., Soho Gallery Night Out ✨"
                     }
-                    className="mt-1.5 w-full rounded-xl border border-border-strong bg-chalk px-3.5 py-2.5 text-xs font-semibold text-midnight-slate placeholder:text-muted focus:border-french-navy focus:outline-hidden"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink placeholder:text-ink-muted focus:border-ink focus:outline-hidden"
                   />
                 </div>
 
                 {/* Visibility Toggle or Trip Lock */}
                 {outfitType === "trip" ? (
                   <div>
-                    <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                       Visibility
                     </span>
-                    <div className="mt-1.5 flex items-center gap-2.5 rounded-xl border-2 border-french-navy bg-french-navy/5 p-3">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-french-navy text-white shrink-0">
+                    <div className="mt-1.5 flex items-center gap-3 rounded-2xl border-2 border-ink bg-surface p-3.5 shadow-card">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-white">
                         <Lock className="h-4 w-4" />
                       </span>
                       <div>
-                        <p className="text-xs font-bold text-midnight-slate">
+                        <p className="text-xs font-bold text-ink">
                           Personal Trip Packing List (Private 🔒)
                         </p>
-                        <p className="text-[10px] text-muted">
+                        <p className="mt-0.5 text-[10px] leading-relaxed text-ink-muted">
                           Trips remain strictly private so you can plan up to{" "}
                           {MAX_TRIP_ITEMS} pieces just for yourself.
                         </p>
@@ -1059,35 +1077,35 @@ export default function OutfitBuilderClient({
                   </div>
                 ) : (
                   <div>
-                    <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                      Visibility & Circle Poll
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                      Visibility &amp; Circle Poll
                     </span>
                     <div className="mt-1.5 grid grid-cols-1 gap-2">
                       <button
                         type="button"
                         onClick={() => setVisibilityMode("private")}
                         className={cn(
-                          "flex items-center justify-between rounded-xl border p-3 text-left transition",
+                          "flex min-h-[56px] items-center justify-between rounded-2xl border p-3 text-left transition",
                           visibilityMode === "private"
-                            ? "border-2 border-french-navy bg-french-navy/5"
-                            : "border-border-neutral bg-chalk hover:border-french-navy/40"
+                            ? "border-2 border-ink bg-surface shadow-card"
+                            : "border-hairline bg-surface-subtle hover:border-hairline-strong"
                         )}
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-french-navy text-white">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-white">
                             <Lock className="h-4 w-4" />
                           </span>
                           <div>
-                            <p className="text-xs font-bold text-midnight-slate">
+                            <p className="text-xs font-bold text-ink">
                               Keep Private
                             </p>
-                            <p className="text-[10px] text-muted">
+                            <p className="text-[10px] text-ink-muted">
                               Only visible in your personal Lookbook Studio
                             </p>
                           </div>
                         </div>
                         {visibilityMode === "private" && (
-                          <Check className="h-4 w-4 text-french-navy" />
+                          <Check className="h-4 w-4 shrink-0 text-ink" />
                         )}
                       </button>
 
@@ -1095,27 +1113,27 @@ export default function OutfitBuilderClient({
                         type="button"
                         onClick={() => setVisibilityMode("circle_public")}
                         className={cn(
-                          "flex items-center justify-between rounded-xl border p-3 text-left transition",
+                          "flex min-h-[56px] items-center justify-between rounded-2xl border p-3 text-left transition",
                           visibilityMode === "circle_public"
-                            ? "border-2 border-dusty-lilac bg-dusty-lilac/15"
-                            : "border-border-neutral bg-chalk hover:border-dusty-lilac/60"
+                            ? "border-2 border-accent bg-accent-soft/50 shadow-card"
+                            : "border-hairline bg-surface-subtle hover:border-accent/50"
                         )}
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dusty-lilac text-white">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white">
                             <Globe className="h-4 w-4" />
                           </span>
                           <div>
-                            <p className="text-xs font-bold text-midnight-slate">
+                            <p className="text-xs font-bold text-ink">
                               Share to Circle for Yay/Nay
                             </p>
-                            <p className="text-[10px] text-muted">
-                              Drops a Dusty Lilac Lookbook Card for 👍/👎 votes!
+                            <p className="text-[10px] text-ink-muted">
+                              Drops a Lookbook Card in your circle feed for 👍/👎 votes!
                             </p>
                           </div>
                         </div>
                         {visibilityMode === "circle_public" && (
-                          <Check className="h-4 w-4 text-dusty-lilac" />
+                          <Check className="h-4 w-4 shrink-0 text-accent" />
                         )}
                       </button>
                     </div>
@@ -1127,12 +1145,12 @@ export default function OutfitBuilderClient({
                   <div>
                     <label
                       htmlFor="target-circle-select"
-                      className="block font-mono text-[10px] font-bold uppercase tracking-wider text-muted"
+                      className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted"
                     >
                       Select Circle for Poll
                     </label>
                     {circles.length === 0 ? (
-                      <p className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-medium text-amber-900">
+                      <p className="mt-1.5 rounded-2xl border border-coral/30 bg-coral-soft p-3 text-[11px] font-medium text-coral">
                         You aren&apos;t in any circles yet! Save as Private or
                         create a circle in ShareDrobe first.
                       </p>
@@ -1141,7 +1159,7 @@ export default function OutfitBuilderClient({
                         id="target-circle-select"
                         value={targetCircleId}
                         onChange={(e) => setTargetCircleId(e.target.value)}
-                        className="mt-1.5 w-full rounded-xl border border-border-strong bg-chalk px-3 py-2.5 text-xs font-bold text-midnight-slate focus:border-dusty-lilac focus:outline-hidden"
+                        className="mt-1.5 min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface px-3.5 py-2.5 text-xs font-bold text-ink focus:border-accent focus:outline-hidden"
                       >
                         {circles.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -1154,7 +1172,7 @@ export default function OutfitBuilderClient({
                 )}
 
                 {modalError && (
-                  <p className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800">
+                  <p className="rounded-2xl border border-coral/30 bg-coral-soft p-3 text-xs font-semibold text-coral">
                     {modalError}
                   </p>
                 )}
@@ -1163,7 +1181,7 @@ export default function OutfitBuilderClient({
                   <button
                     type="button"
                     onClick={() => setIsSaveModalOpen(false)}
-                    className="rounded-xl border border-border-neutral bg-chalk px-4 py-2.5 text-xs font-bold text-graphite hover:text-midnight-slate"
+                    className="min-h-[44px] rounded-2xl border border-hairline bg-surface px-4 py-2.5 text-xs font-bold text-ink-secondary transition hover:text-ink"
                   >
                     Cancel
                   </button>
@@ -1175,20 +1193,22 @@ export default function OutfitBuilderClient({
                         visibilityMode === "circle_public" &&
                         circles.length === 0)
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-french-navy px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
                   >
                     {outfitType === "trip" ? (
-                      <Luggage className="h-3.5 w-3.5 text-dusty-lilac" />
+                      <Luggage className="h-3.5 w-3.5 text-accent" />
                     ) : (
-                      <Sparkles className="h-3.5 w-3.5 text-dusty-lilac" />
+                      <Sparkles className="h-3.5 w-3.5 text-accent" />
                     )}
-                    {isPending
-                      ? "Saving..."
-                      : outfitType === "trip"
-                      ? "Save Trip Packing List 🧳"
-                      : visibilityMode === "circle_public"
-                      ? "Drop Lookbook in Circle ✨"
-                      : "Save Private Look 🔒"}
+                    <span>
+                      {isPending
+                        ? "Saving..."
+                        : outfitType === "trip"
+                        ? "Save Trip Packing List 🧳"
+                        : visibilityMode === "circle_public"
+                        ? "Drop Lookbook in Circle ✨"
+                        : "Save Private Look 🔒"}
+                    </span>
                   </button>
                 </div>
               </form>

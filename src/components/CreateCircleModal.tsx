@@ -115,37 +115,47 @@ export default function CreateCircleModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-midnight-slate/40 backdrop-blur-xs"
+      aria-label="Create a new circle"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-150"
     >
-      <div className="relative flex w-full max-w-[420px] max-h-[90vh] flex-col overflow-hidden rounded-[28px] border border-border-neutral bg-buttercream p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        {/* Header */}
-        <ScreenHeader
-          meta="Shared Circles"
-          title="New Circle"
-          action={
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isPending}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-muted hover:text-french-navy transition"
-              title="Close modal"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          }
+      <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)] animate-in fade-in zoom-in-95 duration-200">
+        {/* Mobile drag handle pill */}
+        <div
+          className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
+          aria-hidden="true"
         />
 
+        {/* Header */}
+        <div className="px-5 pt-3 sm:pt-5">
+          <ScreenHeader
+            meta="Shared Circles"
+            title="New Circle"
+            action={
+              <button
+                type="button"
+                onClick={handleClose}
+                disabled={isPending}
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted shadow-card transition hover:border-hairline-strong hover:text-ink active:scale-95 disabled:opacity-50"
+                aria-label="Close modal"
+                title="Close modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            }
+          />
+        </div>
+
         {error && (
-          <div className="mt-3">
+          <div className="px-5 pt-3">
             <FormMessage tone="error">{error}</FormMessage>
           </div>
         )}
 
         <form
           onSubmit={handleSubmit}
-          className="mt-3 flex flex-1 flex-col overflow-hidden"
+          className="flex flex-1 flex-col overflow-hidden"
         >
-          <div className="flex-1 overflow-y-auto space-y-3.5 pr-0.5">
+          <div className="flex-1 overflow-y-auto px-5 pt-3.5 pb-4 space-y-3.5 custom-scroll">
             <FieldCard
               label="Circle Name"
               htmlFor="circle-name"
@@ -178,7 +188,7 @@ export default function CreateCircleModal({
                 maxLength={250}
                 rows={2}
                 disabled={isPending}
-                className="w-full resize-none rounded-xl border border-border-neutral bg-chalk p-3 text-xs text-midnight-slate placeholder:text-muted focus:border-dusty-lilac focus:outline-hidden"
+                className="w-full resize-none rounded-xl border border-hairline-strong bg-surface-subtle p-3 text-sm font-medium text-ink placeholder:text-ink-muted/70 focus:border-ink focus:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:opacity-60"
               />
             </FieldCard>
 
@@ -191,16 +201,19 @@ export default function CreateCircleModal({
                   ? `${selectedFriendIds.length} selected`
                   : "Optional"
               }
+              metaClassName={
+                selectedFriendIds.length > 0 ? "text-accent font-bold" : undefined
+              }
               helper="Add friends from your network to join this circle immediately."
             >
               {availableFriends.length > 0 ? (
-                <div className="space-y-2 pt-1">
+                <div className="space-y-2.5 pt-0.5">
                   {/* Search Bar + Select All Header */}
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <Search
-                        size={13}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                        size={14}
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
                       />
                       <input
                         id="circle-friends-search"
@@ -209,15 +222,16 @@ export default function CreateCircleModal({
                         onChange={(e) => setFriendSearchQuery(e.target.value)}
                         placeholder="Search friends..."
                         disabled={isPending}
-                        className="w-full rounded-xl border border-border-neutral bg-chalk py-1.5 pl-8 pr-7 text-xs text-midnight-slate placeholder:text-muted focus:border-dusty-lilac focus:outline-hidden"
+                        className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle py-2 pl-9 pr-8 text-xs font-semibold text-ink placeholder:font-medium placeholder:text-ink-muted/70 focus:border-ink focus:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
                       />
                       {friendSearchQuery && (
                         <button
                           type="button"
                           onClick={() => setFriendSearchQuery("")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-midnight-slate"
+                          aria-label="Clear friend search"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-muted hover:text-ink"
                         >
-                          <X size={12} />
+                          <X size={13} />
                         </button>
                       )}
                     </div>
@@ -226,7 +240,7 @@ export default function CreateCircleModal({
                         type="button"
                         onClick={handleSelectAllToggle}
                         disabled={isPending}
-                        className="shrink-0 rounded-lg border border-border-neutral bg-chalk px-2.5 py-1.5 text-[10px] font-bold text-french-navy hover:border-dusty-lilac hover:bg-white transition"
+                        className="min-h-[44px] shrink-0 rounded-xl border border-hairline bg-surface-subtle px-3 text-[11px] font-bold text-ink transition hover:border-accent/50 hover:bg-accent-soft hover:text-accent active:scale-95"
                       >
                         {allFilteredSelected ? "Clear" : "Select All"}
                       </button>
@@ -234,43 +248,41 @@ export default function CreateCircleModal({
                   </div>
 
                   {/* Friend Checklist Rows */}
-                  <div className="max-h-36 overflow-y-auto space-y-1.5 pr-0.5">
+                  <div className="max-h-40 overflow-y-auto space-y-2 pr-0.5 custom-scroll">
                     {filteredFriends.length === 0 ? (
-                      <div className="rounded-xl border border-border-neutral bg-chalk p-3 text-center text-xs text-muted">
+                      <div className="rounded-xl border border-hairline bg-surface-subtle p-3.5 text-center text-xs font-medium text-ink-muted">
                         No friends match &ldquo;{friendSearchQuery}&rdquo;
                       </div>
                     ) : (
                       filteredFriends.map((friend) => {
                         const isSelected = selectedFriendIds.includes(friend.id);
                         return (
-                          <div
+                          <button
                             key={friend.id}
-                            onClick={() =>
-                              !isPending && toggleSelectFriend(friend.id)
-                            }
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => toggleSelectFriend(friend.id)}
                             className={cn(
-                              "flex items-center justify-between rounded-xl border p-2 text-left select-none cursor-pointer transition",
+                              "flex min-h-[48px] w-full items-center justify-between rounded-2xl border p-2.5 text-left transition active:scale-[0.99]",
                               isSelected
-                                ? "border-french-navy bg-white shadow-xs ring-1 ring-french-navy"
-                                : "border-border-neutral bg-chalk hover:border-dusty-lilac hover:bg-white"
+                                ? "border-ink bg-accent-soft/60 shadow-card ring-1 ring-ink"
+                                : "border-hairline bg-surface-subtle hover:border-accent/50 hover:bg-surface"
                             )}
                           >
                             <div className="flex items-center gap-2.5 min-w-0 pr-2">
                               <div
                                 className={cn(
-                                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold text-white uppercase transition",
-                                  isSelected
-                                    ? "bg-french-navy"
-                                    : "bg-dusty-lilac"
+                                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold text-white uppercase transition",
+                                  isSelected ? "bg-ink" : "bg-accent"
                                 )}
                               >
                                 {friend.fullName.slice(0, 2) || "FR"}
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-bold text-midnight-slate">
+                                <p className="truncate text-xs font-bold text-ink">
                                   {friend.fullName}
                                 </p>
-                                <p className="truncate text-[10px] text-muted">
+                                <p className="truncate text-[10px] text-ink-muted">
                                   {friend.email}
                                 </p>
                               </div>
@@ -280,26 +292,24 @@ export default function CreateCircleModal({
                               className={cn(
                                 "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition",
                                 isSelected
-                                  ? "border-french-navy bg-french-navy text-white"
-                                  : "border-border-strong bg-white"
+                                  ? "border-ink bg-ink text-white"
+                                  : "border-hairline-strong bg-surface"
                               )}
                             >
-                              {isSelected && (
-                                <Check size={12} strokeWidth={3} />
-                              )}
+                              {isSelected && <Check size={12} strokeWidth={3} />}
                             </div>
-                          </div>
+                          </button>
                         );
                       })
                     )}
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-border-neutral bg-chalk p-3.5 text-center">
-                  <p className="text-xs font-semibold text-midnight-slate">
+                <div className="rounded-2xl border border-dashed border-hairline-strong bg-surface-subtle p-4 text-center">
+                  <p className="text-xs font-bold text-ink">
                     No connected friends yet
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted">
+                  <p className="mt-1 text-[11px] text-ink-muted">
                     You can create this circle now and invite friends anytime later.
                   </p>
                 </div>
@@ -308,31 +318,33 @@ export default function CreateCircleModal({
           </div>
 
           {/* Action Buttons */}
-          <div className="pt-3 border-t border-border-neutral mt-3 flex items-center gap-2">
+          <div className="flex items-center gap-2.5 border-t border-hairline bg-canvas px-5 pt-3 pb-safe">
             <button
               type="button"
               onClick={handleClose}
               disabled={isPending}
-              className="flex-1 rounded-xl border border-border-neutral bg-chalk py-2.5 text-xs font-bold text-muted hover:text-midnight-slate transition"
+              className="min-h-[44px] flex-1 rounded-2xl border border-hairline bg-surface py-2.5 text-xs font-bold text-ink-secondary shadow-card transition hover:border-hairline-strong hover:text-ink active:scale-[0.985] disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-french-navy py-2.5 text-xs font-bold text-white shadow-sm hover:bg-french-navy-hover transition disabled:opacity-70"
+              className="min-h-[44px] flex-[1.5] flex items-center justify-center gap-1.5 rounded-2xl bg-ink py-2.5 px-4 text-xs font-bold text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-70"
             >
               {isPending ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Creating...
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Creating...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {selectedFriendIds.length > 0
-                    ? `Create & Invite (${selectedFriendIds.length})`
-                    : "Create Circle"}
+                  <Sparkles className="h-4 w-4 text-accent-soft" />
+                  <span>
+                    {selectedFriendIds.length > 0
+                      ? `Create & Invite (${selectedFriendIds.length})`
+                      : "Create Circle"}
+                  </span>
                 </>
               )}
             </button>

@@ -1,39 +1,57 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap");
 @import "tailwindcss";
 
 /*
- * Share Drobe design tokens — "Parisian Navy & Dusty Lilac" palette.
- * Source of truth: stitch-brief.md + stitch-reference/(mockup)/code.html.
+ * ShareDrobe — Neon Design System ("Atelier Editorial")
+ * Bold, tactile consumer fashion tokens with full legacy token bridge.
  */
 @theme {
-  /* Canvas & surfaces */
-  --color-buttercream: #FCFBF7; /* Primary canvas & screen background, input fill */
-  --color-chalk: #F0EFE9; /* Card surfaces, folder rows, field cards */
-  --color-linen: #F4F2EB; /* Outer page backdrop behind the app shell */
+  /* Primary Canvas & Surface Hierarchy */
+  --color-canvas: #FAF7F2; /* Warm Silk Ivory — primary canvas & screen backdrop */
+  --color-surface: #FFFFFF; /* Pure Gallery Card — elevated surfaces & cards */
+  --color-surface-subtle: #F2EDE5; /* Soft Oatmeal Stone — recessed tracks, inputs, chips */
+  --color-backdrop: #EAE3D8; /* Warm Sand — outer desktop shell backdrop */
 
-  /* Brand */
-  --color-french-navy: #1D2A44; /* Primary buttons, bottom navigation, headings */
-  --color-french-navy-hover: #28395B; /* Hover state for French Navy surfaces */
-  --color-dusty-lilac: #9683B8; /* Secondary accent, active highlights, badges */
+  /* Brand & Expressive Accents */
+  --color-ink: #17141A; /* Obsidian Plum-Black — primary CTAs, nav bar, headings */
+  --color-ink-hover: #2C2633; /* Hover state for Obsidian surfaces */
+  --color-accent: #7C5CFA; /* Atelier Violet — active accents, lookbooks, highlights */
+  --color-accent-soft: #EFEAFE; /* Soft Atelier Violet wash */
+  --color-coral: #E65540; /* Persimmon Coral — wishlists, SOS urgency, alerts */
+  --color-coral-soft: #FDECE9; /* Soft Persimmon Coral wash */
+  --color-sage: #1B8A63; /* Atelier Sage — verified handoffs, available, installed */
+  --color-sage-soft: #E6F6EF; /* Soft Atelier Sage wash */
 
-  /* Typography */
-  --color-midnight-slate: #121926; /* Primary high-contrast text */
-  --color-graphite: #475467; /* Long-form secondary copy */
-  --color-muted: #64748B; /* Secondary labels, metadata, monospaced counters */
+  /* Ink & Borders */
+  --color-ink-primary: #17141A;
+  --color-ink-secondary: #4A4453;
+  --color-ink-muted: #766F80;
+  --color-hairline: #E6DFD5;
+  --color-hairline-strong: #D3C9BC;
 
-  /* Borders */
-  --color-border-neutral: #E5E2D6; /* Dividers, card borders, form outlines */
-  --color-border-strong: #D9D6CC; /* Input outlines, icon tiles, scrollbar thumb */
+  /* Legacy Token Bridge (maps existing utility classes to Neon Atelier palette) */
+  --color-buttercream: #FAF7F2;
+  --color-chalk: #F2EDE5;
+  --color-linen: #EAE3D8;
+  --color-french-navy: #17141A;
+  --color-french-navy-hover: #2C2633;
+  --color-dusty-lilac: #7C5CFA;
+  --color-midnight-slate: #17141A;
+  --color-graphite: #4A4453;
+  --color-muted: #766F80;
+  --color-border-neutral: #E6DFD5;
+  --color-border-strong: #D3C9BC;
 }
 
 @theme inline {
+  --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
-  --background: var(--color-buttercream);
-  --foreground: var(--color-midnight-slate);
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink-primary);
 }
 
 body {
@@ -42,6 +60,7 @@ body {
   margin: 0;
   padding: 0;
   overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
   @apply select-none touch-manipulation;
 }
 
@@ -50,6 +69,24 @@ textarea,
 select,
 [contenteditable="true"] {
   @apply select-auto;
+}
+
+/* Native iOS / Android safe-area inset helpers */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Tactile editorial elevation utilities */
+.shadow-editorial {
+  box-shadow: 0 10px 30px -12px rgba(23, 20, 26, 0.12);
+}
+
+.shadow-card {
+  box-shadow: 0 2px 12px -4px rgba(23, 20, 26, 0.07);
 }
 
 /* Hide scrollbars for clean mobile horizontal scrolling (category pills, member drawers) */
@@ -63,12 +100,12 @@ select,
   display: none;
 }
 
-/* Slim scrollbar used for vertical lists (matches Stitch `.custom-scroll`) */
+/* Slim scrollbar used for vertical lists */
 .custom-scroll::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-border-strong);
+  background: var(--color-hairline-strong);
   border-radius: 4px;
 }

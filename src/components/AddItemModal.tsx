@@ -472,24 +472,28 @@ export default function AddItemModal({
   const isSubmitting = uploadStep !== "idle";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-midnight-slate/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-3xl border border-border-neutral bg-buttercream p-6 shadow-2xl sm:rounded-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6 sm:zoom-in-95">
+        {/* Mobile Drag Handle Pill */}
+        <div className="mx-auto mb-2.5 h-1.5 w-12 shrink-0 rounded-full bg-hairline-strong sm:hidden" />
+
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border-neutral pb-4">
+        <div className="flex items-center justify-between border-b border-hairline pb-4">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+            <span className="text-[11px] font-extrabold uppercase tracking-widest text-accent">
               Add to Wardrobe
             </span>
-            <h2 className="text-xl font-bold tracking-tight text-midnight-slate">
+            <h2 className="mt-0.5 font-display text-xl font-bold tracking-tight text-ink-primary">
               {drafts.length > 1
                 ? `Add ${drafts.length} Garments`
                 : "Add to Closet"}
             </h2>
           </div>
           <button
+            type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="rounded-full p-2 text-muted transition-colors hover:bg-chalk hover:text-midnight-slate active:scale-95 disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink-primary active:scale-95 disabled:opacity-50"
             aria-label="Close modal"
           >
             <X size={18} />
@@ -498,8 +502,8 @@ export default function AddItemModal({
 
         {/* Error Boundary Notification */}
         {formError && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs text-rose-900 shadow-2xs">
-            <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-600" />
+          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-coral/35 bg-coral-soft p-3.5 text-xs text-coral shadow-2xs">
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-coral" />
             <div className="flex-1">
               <p className="font-semibold">{formError.message}</p>
             </div>
@@ -519,34 +523,34 @@ export default function AddItemModal({
 
         {/* STATE 1: Empty Drafts (Initial File Picker) */}
         {drafts.length === 0 ? (
-          <div className="py-6 flex flex-col items-center justify-center gap-4 text-center">
+          <div className="flex flex-col items-center justify-center gap-4 py-6 text-center">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isCompressing}
-              className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border-strong bg-chalk/50 p-8 text-center transition-colors hover:border-dusty-lilac hover:bg-chalk active:scale-98"
+              className="flex w-full flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card transition-colors hover:border-accent hover:bg-accent-soft/20 active:scale-98"
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-dusty-lilac/15 text-dusty-lilac shadow-xs">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-2xs">
                 {isCompressing ? (
                   <Loader2 size={24} className="animate-spin" />
                 ) : (
                   <Camera size={26} />
                 )}
               </div>
-              <p className="mt-4 text-sm font-bold text-french-navy">
+              <p className="mt-4 font-display text-base font-bold text-ink-primary">
                 {isCompressing
                   ? "Optimizing photos..."
                   : "Tap to select photos"}
               </p>
-              <p className="mt-1 text-xs text-muted max-w-xs">
+              <p className="mt-1 max-w-xs text-xs text-ink-muted">
                 Select one or multiple photos from your camera roll. Everything
                 stays safely in memory until you hit submit.
               </p>
             </button>
 
             {defaultTags.length > 0 && (
-              <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                <Sparkles size={12} className="text-dusty-lilac" />
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <Sparkles size={12} className="text-accent" />
                 <span>Sticky defaults active ({defaultCategory})</span>
               </div>
             )}
@@ -555,12 +559,12 @@ export default function AddItemModal({
           /* STATE 2: Swipeable Multi-Item Editor */
           <div className="flex flex-col gap-4 py-4">
             {/* Top Navigation & Thumbnail Strip */}
-            <div className="flex items-center justify-between border-b border-border-neutral/60 pb-3">
+            <div className="flex items-center justify-between border-b border-hairline pb-3">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-bold text-french-navy">
+                <span className="font-mono text-xs font-bold text-ink-primary">
                   Item {activeIndex + 1} of {drafts.length}
                 </span>
-                <span className="rounded-md bg-dusty-lilac/15 px-2 py-0.5 font-mono text-[10px] font-bold text-dusty-lilac">
+                <span className="rounded-lg bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
                   {currentDraft?.category}
                 </span>
               </div>
@@ -569,7 +573,7 @@ export default function AddItemModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-1 rounded-xl border border-border-neutral bg-chalk px-2.5 py-1 text-xs font-bold text-french-navy hover:bg-border-neutral active:scale-95 transition"
+                  className="flex min-h-[36px] items-center gap-1 rounded-xl border border-hairline bg-surface px-3 py-1.5 text-xs font-bold text-ink-primary shadow-2xs transition hover:border-hairline-strong hover:bg-surface-subtle active:scale-95"
                 >
                   <Plus size={12} />
                   <span>Add More</span>
@@ -577,26 +581,27 @@ export default function AddItemModal({
                 <button
                   type="button"
                   onClick={() => handleRemoveDraft(activeIndex)}
-                  className="rounded-xl border border-rose-200 bg-rose-50/70 p-1.5 text-rose-600 hover:bg-rose-100 transition active:scale-95"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-coral/30 bg-coral-soft text-coral transition hover:bg-coral/15 active:scale-95"
                   title="Remove this draft"
+                  aria-label="Remove this draft"
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={14} />
                 </button>
               </div>
             </div>
 
             {/* Thumbnail Pills Carousel Strip */}
             {drafts.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
+              <div className="hide-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
                 {drafts.map((d, idx) => (
                   <button
                     key={d.id}
                     type="button"
                     onClick={() => setActiveIndex(idx)}
-                    className={`relative shrink-0 h-11 w-11 rounded-xl overflow-hidden border-2 transition ${
+                    className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                       idx === activeIndex
-                        ? "border-dusty-lilac shadow-xs scale-105"
-                        : "border-border-neutral opacity-60 hover:opacity-100"
+                        ? "scale-105 border-accent shadow-card"
+                        : "border-hairline opacity-65 hover:opacity-100"
                     }`}
                   >
                     <Image
@@ -615,7 +620,7 @@ export default function AddItemModal({
             <div
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative flex flex-col gap-4 rounded-2xl border border-border-neutral bg-chalk/30 p-4"
+              className="relative flex flex-col gap-4 rounded-[22px] border border-hairline bg-surface p-4 shadow-card"
             >
               {/* Desktop / Prev / Next Chevrons */}
               {drafts.length > 1 && (
@@ -624,7 +629,7 @@ export default function AddItemModal({
                     type="button"
                     disabled={activeIndex === 0}
                     onClick={() => setActiveIndex(activeIndex - 1)}
-                    className="absolute left-2 top-28 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-midnight-slate/70 text-white shadow-md backdrop-blur-xs transition hover:bg-midnight-slate disabled:opacity-0 pointer-events-auto"
+                    className="pointer-events-auto absolute top-28 left-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/80 text-white shadow-editorial backdrop-blur-xs transition hover:bg-ink disabled:opacity-0"
                     aria-label="Previous garment"
                   >
                     <ChevronLeft size={16} />
@@ -633,7 +638,7 @@ export default function AddItemModal({
                     type="button"
                     disabled={activeIndex === drafts.length - 1}
                     onClick={() => setActiveIndex(activeIndex + 1)}
-                    className="absolute right-2 top-28 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-midnight-slate/70 text-white shadow-md backdrop-blur-xs transition hover:bg-midnight-slate disabled:opacity-0 pointer-events-auto"
+                    className="pointer-events-auto absolute top-28 right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/80 text-white shadow-editorial backdrop-blur-xs transition hover:bg-ink disabled:opacity-0"
                     aria-label="Next garment"
                   >
                     <ChevronRight size={16} />
@@ -642,7 +647,7 @@ export default function AddItemModal({
               )}
 
               {/* Image Preview Container */}
-              <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl border border-border-neutral bg-chalk">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-hairline bg-surface-subtle">
                 {currentDraft?.previewUrl && (
                   <Image
                     src={currentDraft.previewUrl}
@@ -653,16 +658,16 @@ export default function AddItemModal({
                   />
                 )}
                 {currentDraft?.existingImageUrl && (
-                  <span className="absolute bottom-2 left-2 rounded-lg bg-midnight-slate/80 px-2 py-1 font-mono text-[9px] font-bold text-buttercream backdrop-blur-xs">
+                  <span className="absolute bottom-2 left-2 rounded-lg bg-ink/85 px-2.5 py-1 font-mono text-[9px] font-bold text-white backdrop-blur-xs">
                     Existing Photo
                   </span>
                 )}
               </div>
 
               {/* Garment Title Input */}
-              <div className="space-y-1">
-                <label className="font-mono text-xs font-semibold uppercase text-muted">
-                  Item Title <span className="text-rose-500">*</span>
+              <div className="space-y-1.5">
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  Item Title <span className="text-coral">*</span>
                 </label>
                 <input
                   type="text"
@@ -671,15 +676,15 @@ export default function AddItemModal({
                     updateCurrentDraft({ title: e.target.value })
                   }
                   placeholder="e.g., Oversized Linen Blazer"
-                  className="w-full rounded-xl border border-border-strong bg-buttercream px-3.5 py-2.5 text-xs font-semibold text-french-navy placeholder:text-muted/60 focus:border-dusty-lilac focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
               </div>
 
               {/* Category Selector */}
-              <div className="space-y-1">
-                <label className="font-mono text-xs font-semibold uppercase text-muted">
-                  Category <span className="text-rose-500">*</span>
+              <div className="space-y-1.5">
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  Category <span className="text-coral">*</span>
                 </label>
                 <select
                   value={currentDraft?.category || defaultCategory}
@@ -688,7 +693,7 @@ export default function AddItemModal({
                       category: e.target.value as ValidEnumCategory,
                     })
                   }
-                  className="w-full rounded-xl border border-border-strong bg-buttercream px-3.5 py-2.5 text-xs font-semibold text-french-navy focus:border-dusty-lilac focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary focus:border-ink focus:bg-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 >
                   {CATEGORY_OPTIONS.map((opt) => (
@@ -700,12 +705,14 @@ export default function AddItemModal({
               </div>
 
               {/* Garment Size Input (Optional) */}
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="font-mono text-xs font-semibold uppercase text-muted">
+                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                     Size
                   </label>
-                  <span className="text-[10px] text-muted">Optional</span>
+                  <span className="text-[10px] font-medium text-ink-muted">
+                    Optional
+                  </span>
                 </div>
                 <input
                   type="text"
@@ -714,14 +721,14 @@ export default function AddItemModal({
                     updateCurrentDraft({ size: e.target.value })
                   }
                   placeholder="e.g., S, M, L, 28, US 8"
-                  className="w-full rounded-xl border border-border-strong bg-buttercream px-3.5 py-2.5 text-xs font-semibold text-french-navy placeholder:text-muted/60 focus:border-dusty-lilac focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
               </div>
 
               {/* Tags Input */}
-              <div className="space-y-1">
-                <label className="font-mono text-xs font-semibold uppercase text-muted">
+              <div className="space-y-1.5">
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                   Tags (Press Enter or comma)
                 </label>
                 <input
@@ -730,7 +737,7 @@ export default function AddItemModal({
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleKeyDownTag}
                   placeholder="e.g., vintage, casual, silk"
-                  className="w-full rounded-xl border border-border-strong bg-buttercream px-3.5 py-2 text-xs font-semibold text-french-navy placeholder:text-muted/60 focus:border-dusty-lilac focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
                 {currentDraft?.tags && currentDraft.tags.length > 0 && (
@@ -738,15 +745,16 @@ export default function AddItemModal({
                     {currentDraft.tags.map((t) => (
                       <span
                         key={t}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border-neutral bg-buttercream px-2 py-0.5 text-[11px] font-bold text-french-navy"
+                        className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface-subtle px-2.5 py-1 text-[11px] font-bold text-ink-primary"
                       >
                         #{t}
                         <button
                           type="button"
                           onClick={() => removeTagFromCurrentDraft(t)}
-                          className="hover:text-rose-600"
+                          className="text-ink-muted transition hover:text-coral"
+                          aria-label={`Remove tag ${t}`}
                         >
-                          <X size={10} />
+                          <X size={11} />
                         </button>
                       </span>
                     ))}
@@ -755,20 +763,20 @@ export default function AddItemModal({
 
                 {/* Auto-extracted Color Swatch */}
                 {currentDraft?.detectedColor && (
-                  <div className="mt-2 flex items-center justify-between rounded-xl border border-dusty-lilac/30 bg-dusty-lilac/10 px-3 py-1.5 shadow-2xs">
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 shadow-2xs">
                     <div className="flex items-center gap-2">
                       <span
-                        className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-xs"
+                        className="h-4 w-4 rounded-full border border-ink/20 shadow-xs"
                         style={{ backgroundColor: currentDraft.detectedColor }}
                       />
-                      <span className="text-[11px] font-bold text-french-navy">
+                      <span className="text-[11px] font-bold text-ink-primary">
                         Color Auto-Detected:{" "}
-                        <span className="capitalize text-dusty-lilac font-extrabold">
+                        <span className="font-extrabold capitalize text-accent">
                           {currentDraft.colorFamily || "Custom"}
                         </span>
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] text-muted">
+                    <span className="font-mono text-[10px] font-medium text-ink-muted">
                       {currentDraft.detectedColor}
                     </span>
                   </div>
@@ -776,12 +784,12 @@ export default function AddItemModal({
               </div>
 
               {/* Shareable in Circles Toggle */}
-              <label className="flex items-center justify-between rounded-xl border border-border-neutral bg-buttercream p-3 cursor-pointer">
+              <label className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface-subtle p-3.5">
                 <div>
-                  <p className="text-xs font-bold text-french-navy">
+                  <p className="text-xs font-bold text-ink-primary">
                     Shareable in Circles
                   </p>
-                  <p className="text-[10px] text-muted">
+                  <p className="text-[11px] text-ink-muted">
                     Allow circle besties to discover and borrow this piece
                   </p>
                 </div>
@@ -791,7 +799,7 @@ export default function AddItemModal({
                   onChange={(e) =>
                     updateCurrentDraft({ isSharable: e.target.checked })
                   }
-                  className="h-4 w-4 accent-dusty-lilac rounded"
+                  className="h-4 w-4 rounded accent-accent"
                   disabled={isSubmitting}
                 />
               </label>
@@ -803,7 +811,7 @@ export default function AddItemModal({
                 type="button"
                 onClick={handleUploadAll}
                 disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-french-navy py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-ink py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <>

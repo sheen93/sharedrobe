@@ -8,6 +8,7 @@ import { Plus, Shirt, Tag, Sparkles, Share2, Check, RotateCcw, Search, Heart, Ch
 import BottomNav from "@/components/BottomNav";
 import AddItemModal from "@/components/AddItemModal";
 import ShareItemModal from "@/components/ShareItemModal";
+import InstallPwaPrompt from "@/components/InstallPwaPrompt";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import IconInput from "@/components/ui/IconInput";
 import FeedControls, {
@@ -361,10 +362,10 @@ export default function MyDrobeClient({
   });
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-linen sm:py-6">
+    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
       {/* Responsive App Shell: Full-width on mobile devices, centered card on desktops */}
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-buttercream sm:rounded-[32px] sm:border sm:border-border-neutral sm:shadow-2xl">
-        <div className="flex-1 p-4 sm:p-5 pb-8 sm:pb-8">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+        <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Screen Header */}
           <ScreenHeader
             meta="Personal Closet"
@@ -374,33 +375,37 @@ export default function MyDrobeClient({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(true)}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-french-navy text-white shadow-md transition active:scale-95 hover:bg-french-navy-hover"
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
                   title="Add clothing to wardrobe"
+                  aria-label="Add clothing to wardrobe"
                 >
                   <Plus className="h-5 w-5 stroke-[2.5]" />
                 </button>
               ) : (
                 <Link
                   href="/sharedrobe"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-dusty-lilac text-white shadow-md transition active:scale-95 hover:bg-dusty-lilac/90"
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-white shadow-editorial transition hover:brightness-95 active:scale-95"
                   title="Explore Circles"
+                  aria-label="Explore Circles"
                 >
                   <Sparkles className="h-5 w-5 stroke-[2.5]" />
                 </Link>
               )
             }
           />
+          {/* Smart PWA Install Banner */}
+          <InstallPwaPrompt variant="banner" />
 
           {/* Proactive Sticky Nudge Banner for Overdue Lent Items */}
           {overdueItems.length > 0 && (
-            <div className="sticky top-2 z-30 mt-3 space-y-2">
+            <div className="sticky top-2 z-30 mt-3.5 space-y-2">
               {overdueItems.map((overdue) => (
                 <div
                   key={overdue.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border-2 border-dusty-lilac bg-buttercream/95 p-3.5 shadow-md backdrop-blur-md animate-in slide-in-from-top-2 duration-200"
+                  className="flex flex-col justify-between gap-2.5 rounded-[20px] border border-accent/45 bg-surface/95 p-3.5 shadow-editorial backdrop-blur-md animate-in slide-in-from-top-2 duration-200 sm:flex-row sm:items-center"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-dusty-lilac/40 bg-chalk shadow-2xs">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle shadow-2xs">
                       <Image
                         src={overdue.imageUrl}
                         alt={overdue.title}
@@ -411,18 +416,18 @@ export default function MyDrobeClient({
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-dusty-lilac/15 px-1.5 py-0.2 font-mono text-[9px] font-extrabold text-dusty-lilac uppercase">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-accent">
                           <Clock className="h-2.5 w-2.5" />
                           Lent {overdue.daysLent}d ago
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs font-extrabold text-midnight-slate truncate">
+                      <p className="mt-0.5 truncate text-xs font-bold text-ink-primary">
                         Did{" "}
-                        <span className="text-french-navy font-black">
+                        <span className="font-extrabold text-ink">
                           {overdue.borrowerName}
                         </span>{" "}
                         return your{" "}
-                        <span className="text-dusty-lilac font-black">
+                        <span className="font-extrabold text-accent">
                           {overdue.title}
                         </span>{" "}
                         yet?
@@ -430,12 +435,12 @@ export default function MyDrobeClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
                     <button
                       type="button"
                       disabled={activeNudgeActionId === `resolve-${overdue.id}`}
                       onClick={() => handleResolveOverdue(overdue)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-french-navy px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
                     >
                       <Check className="h-3.5 w-3.5 text-emerald-400" />
                       <span>Resolve</span>
@@ -445,9 +450,9 @@ export default function MyDrobeClient({
                       type="button"
                       disabled={activeNudgeActionId === `nudge-${overdue.id}`}
                       onClick={() => handleNudgeOverdue(overdue)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-dusty-lilac bg-chalk px-3 py-1.5 text-xs font-bold text-dusty-lilac shadow-xs transition hover:bg-dusty-lilac/10 active:scale-95 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent shadow-2xs transition hover:bg-accent/15 active:scale-95 disabled:opacity-50"
                     >
-                      <Send className="h-3 w-3 text-dusty-lilac" />
+                      <Send className="h-3 w-3 text-accent" />
                       <span>Nudge</span>
                     </button>
                   </div>
@@ -457,15 +462,15 @@ export default function MyDrobeClient({
           )}
 
           {/* Segmented Control: My Closet vs. Private Wishlist */}
-          <div className="mt-3 grid grid-cols-2 rounded-2xl border border-border-neutral bg-chalk p-1 text-xs font-bold shadow-2xs">
+          <div className="mt-3.5 grid grid-cols-2 rounded-2xl border border-hairline bg-surface-subtle p-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab("closet")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-xl py-2 transition active:scale-[0.98]",
+                "flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 transition active:scale-[0.98]",
                 activeTab === "closet"
-                  ? "bg-french-navy text-white shadow-xs"
-                  : "text-muted hover:text-midnight-slate"
+                  ? "bg-ink text-white shadow-card"
+                  : "text-ink-muted hover:text-ink-primary"
               )}
             >
               <Shirt className="h-3.5 w-3.5" />
@@ -475,13 +480,13 @@ export default function MyDrobeClient({
               type="button"
               onClick={() => setActiveTab("wishlist")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-xl py-2 transition active:scale-[0.98]",
+                "flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 transition active:scale-[0.98]",
                 activeTab === "wishlist"
-                  ? "bg-french-navy text-white shadow-xs"
-                  : "text-muted hover:text-midnight-slate"
+                  ? "bg-ink text-white shadow-card"
+                  : "text-ink-muted hover:text-ink-primary"
               )}
             >
-              <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+              <Heart className="h-3.5 w-3.5 fill-coral text-coral" />
               <span>Wishlist ({wishlistItems.length}) ✨</span>
             </button>
           </div>
@@ -490,22 +495,22 @@ export default function MyDrobeClient({
           {activeTab === "closet" && (
             <Link
               href="/outfits/builder?from=/"
-              className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-dusty-lilac/50 bg-gradient-to-r from-dusty-lilac/20 via-chalk to-buttercream px-3.5 py-3 shadow-xs transition hover:border-dusty-lilac hover:shadow-sm active:scale-[0.99]"
+              className="mt-3.5 flex items-center justify-between gap-3 rounded-[22px] border border-accent/30 bg-gradient-to-r from-accent-soft via-surface to-surface-subtle px-3.5 py-3 shadow-card transition hover:border-accent/60 hover:shadow-editorial active:scale-[0.99]"
             >
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-dusty-lilac text-white shadow-xs">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-2xs">
                   <Sparkles className="h-4 w-4" />
                 </span>
-                <div>
-                  <p className="text-xs font-extrabold text-midnight-slate">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[13px] font-bold text-ink-primary">
                     Lookbook Studio • Favorite Outfits ✨
                   </p>
-                  <p className="text-[11px] text-muted">
-                    Style looks from your closet & friends&apos; circle racks
+                  <p className="truncate text-[11px] font-medium text-ink-muted">
+                    Style looks from your closet &amp; friends&apos; circle racks
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-xl bg-french-navy px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-xs">
+              <span className="shrink-0 rounded-xl bg-ink px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
                 Build Look →
               </span>
             </Link>
@@ -513,8 +518,8 @@ export default function MyDrobeClient({
 
           {/* Success toast / feedback banner */}
           {shareFeedback && (
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-900 animate-in fade-in duration-200">
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+            <div className="mt-3 flex items-center gap-2 rounded-2xl border border-sage/30 bg-sage-soft p-3 text-xs font-semibold text-sage animate-in fade-in duration-200">
+              <Check className="h-4 w-4 shrink-0 text-sage" />
               <span>{shareFeedback}</span>
             </div>
           )}
@@ -534,11 +539,12 @@ export default function MyDrobeClient({
                         cat === "All" ? "all" : (cat as CategoryFilterOption),
                     }))
                   }
-                  className={`shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold tracking-tight transition ${
+                  className={cn(
+                    "min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold tracking-tight transition active:scale-95",
                     isActive
-                      ? "bg-french-navy text-white shadow-sm"
-                      : "border border-border-neutral bg-chalk text-muted hover:text-midnight-slate"
-                  }`}
+                      ? "bg-ink text-white shadow-card"
+                      : "border border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                  )}
                 >
                   {cat}
                 </button>
@@ -547,7 +553,7 @@ export default function MyDrobeClient({
           </div>
 
           {/* Fuzzy Search Bar (Filters title and tags) */}
-          <div className="mt-3.5 mb-2.5">
+          <div className="mt-3 mb-2.5">
             <IconInput
               icon={Search}
               type="search"
@@ -587,7 +593,7 @@ export default function MyDrobeClient({
 
           {/* Bulk Laundry Mode Toolbar (Closet tab) */}
           {activeTab === "closet" && items.length > 0 && (
-            <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-border-neutral bg-chalk/80 px-3 py-2">
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface-subtle/85 px-3 py-2">
               <button
                 type="button"
                 onClick={() => {
@@ -595,15 +601,15 @@ export default function MyDrobeClient({
                   setSelectedItemIds([]);
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition shadow-2xs active:scale-95",
+                  "flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-2xs transition active:scale-95",
                   isSelectMode
-                    ? "border border-rose-200 bg-rose-50 text-rose-700"
-                    : "border border-border-neutral bg-white text-french-navy hover:bg-buttercream"
+                    ? "border border-coral/35 bg-coral-soft text-coral"
+                    : "border border-hairline bg-surface text-ink-primary hover:border-hairline-strong"
                 )}
               >
                 <CheckSquare
                   size={13}
-                  className={isSelectMode ? "text-rose-600" : "text-dusty-lilac"}
+                  className={isSelectMode ? "text-coral" : "text-accent"}
                 />
                 <span>{isSelectMode ? "Exit Select Mode" : "Select Mode"}</span>
               </button>
@@ -613,19 +619,19 @@ export default function MyDrobeClient({
                   <button
                     type="button"
                     onClick={handleSelectAllToggle}
-                    className="rounded-lg border border-border-neutral bg-white px-2 py-1 text-[11px] font-bold text-french-navy transition hover:bg-buttercream"
+                    className="min-h-[34px] rounded-xl border border-hairline bg-surface px-2.5 py-1 text-[11px] font-bold text-ink-primary transition hover:border-hairline-strong"
                   >
                     {selectedItemIds.length === filteredItems.length &&
                     filteredItems.length > 0
                       ? "Deselect All"
                       : "Select All"}
                   </button>
-                  <span className="font-mono text-xs font-extrabold text-dusty-lilac">
+                  <span className="font-mono text-xs font-extrabold text-accent">
                     {selectedItemIds.length} selected
                   </span>
                 </div>
               ) : (
-                <span className="text-[11px] font-medium text-muted">
+                <span className="text-[11px] font-medium text-ink-muted">
                   Tap to batch mark laundry
                 </span>
               )}
@@ -634,296 +640,315 @@ export default function MyDrobeClient({
 
           {/* Bulk feedback notification banner */}
           {bulkFeedback && (
-            <div className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-900 animate-in fade-in duration-200">
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+            <div className="mb-3 flex items-center gap-2 rounded-2xl border border-sage/30 bg-sage-soft p-3 text-xs font-semibold text-sage animate-in fade-in duration-200">
+              <Check className="h-4 w-4 shrink-0 text-sage" />
               <span>{bulkFeedback}</span>
             </div>
           )}
 
-        {/* Wardrobe Items Display */}
-        <div className="flex-1">
-          {activeTab === "closet" ? (
-            filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk py-6 px-4 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-sm">
-                <Shirt className="h-6 w-6 stroke-[2]" />
-              </div>
-              <h3 className="mt-3 text-sm font-bold text-midnight-slate">
-                {items.length === 0
-                  ? "Your closet database is empty"
-                  : searchQuery.trim()
-                  ? `No items match "${searchQuery.trim()}"`
-                  : filters.mySizeOnly
-                  ? "No pieces match your sizes"
-                  : `No matching items found`}
-              </h3>
-              <p className="mt-1 text-xs text-muted">
-                {items.length === 0
-                  ? "Tap the + button above to upload garments to your personal wardrobe."
-                  : searchQuery.trim()
-                  ? "Try searching a different item title or aesthetic #tag."
-                  : filters.mySizeOnly
-                  ? "Try toggling 'My Size Only' off or updating your standard sizes in Profile."
-                  : "Try switching categories or resetting your filters to see more pieces."}
-              </p>
-              {searchQuery.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover"
-                >
-                  <RotateCcw size={13} />
-                  <span>Clear Search</span>
-                </button>
-              ) : filters.mySizeOnly ? (
-                <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilters((prev) => ({ ...prev, mySizeOnly: false }));
-                      try {
-                        localStorage.setItem("sharedrobe_grid_mydrobe_my_size", "false");
-                      } catch {}
-                    }}
-                    className="flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover active:scale-95"
-                  >
-                    <RotateCcw size={13} />
-                    <span>Turn Off &apos;My Size Only&apos;</span>
-                  </button>
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-1 rounded-xl border border-border-neutral bg-white px-3.5 py-2 text-xs font-bold text-french-navy shadow-2xs transition hover:bg-buttercream active:scale-95"
-                  >
-                    <User size={13} className="text-dusty-lilac" />
-                    <span>Update Sizes in Profile →</span>
-                  </Link>
+          {/* Wardrobe Items Display */}
+          <div className="flex-1">
+            {activeTab === "closet" ? (
+              filteredItems.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-hairline-strong bg-surface px-4 py-8 text-center shadow-card">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-2xs">
+                    <Shirt className="h-6 w-6 stroke-[2]" />
+                  </div>
+                  <h3 className="mt-3 font-display text-base font-bold text-ink-primary">
+                    {items.length === 0
+                      ? "Your closet database is empty"
+                      : searchQuery.trim()
+                      ? `No items match "${searchQuery.trim()}"`
+                      : filters.mySizeOnly
+                      ? "No pieces match your sizes"
+                      : `No matching items found`}
+                  </h3>
+                  <p className="mt-1 max-w-xs text-xs text-ink-muted">
+                    {items.length === 0
+                      ? "Tap the + button above to upload garments to your personal wardrobe."
+                      : searchQuery.trim()
+                      ? "Try searching a different item title or aesthetic #tag."
+                      : filters.mySizeOnly
+                      ? "Try toggling 'My Size Only' off or updating your standard sizes in Profile."
+                      : "Try switching categories or resetting your filters to see more pieces."}
+                  </p>
+                  {searchQuery.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                    >
+                      <RotateCcw size={13} />
+                      <span>Clear Search</span>
+                    </button>
+                  ) : filters.mySizeOnly ? (
+                    <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilters((prev) => ({ ...prev, mySizeOnly: false }));
+                          try {
+                            localStorage.setItem(
+                              "sharedrobe_grid_mydrobe_my_size",
+                              "false"
+                            );
+                          } catch {}
+                        }}
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                      >
+                        <RotateCcw size={13} />
+                        <span>Turn Off &apos;My Size Only&apos;</span>
+                      </button>
+                      <Link
+                        href="/profile"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-hairline bg-surface-subtle px-3.5 py-2 text-xs font-bold text-ink-primary shadow-2xs transition hover:border-hairline-strong active:scale-95"
+                      >
+                        <User size={13} className="text-accent" />
+                        <span>Update Sizes in Profile →</span>
+                      </Link>
+                    </div>
+                  ) : items.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilters(DEFAULT_GARMENT_FILTERS);
+                        setSearchQuery("");
+                      }}
+                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                    >
+                      <RotateCcw size={13} />
+                      <span>Reset All Filters</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(true)}
+                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
+                    >
+                      <Plus size={14} /> Add Item
+                    </button>
+                  )}
                 </div>
-              ) : items.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilters(DEFAULT_GARMENT_FILTERS);
-                    setSearchQuery("");
-                  }}
-                  className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover"
-                >
-                  <RotateCcw size={13} />
-                  <span>Reset All Filters</span>
-                </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(true)}
-                  className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-french-navy-hover"
-                >
-                  <Plus size={14} /> Add Item
-                </button>
-              )}
-            </div>
-          ) : (
-            <div
-              className={cn(
-                "grid",
-                gridCols === 3 ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3"
-              )}
-            >
-              {filteredItems.map((item) => {
-                const isSelected = selectedItemIds.includes(item.id);
-                return (
                 <div
-                  key={item.id}
-                  onClick={() => {
-                    if (isSelectMode) {
-                      toggleSelectItem(item.id);
-                    }
-                  }}
                   className={cn(
-                    "group relative flex flex-col overflow-hidden rounded-2xl border bg-chalk shadow-xs transition hover:shadow-md",
-                    isSelectMode ? "cursor-pointer" : "",
-                    isSelected
-                      ? "border-french-navy ring-2 ring-french-navy/40 bg-buttercream/50"
-                      : "border-border-neutral hover:border-french-navy/40"
+                    "grid",
+                    gridCols === 3 ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3"
                   )}
                 >
-                  {/* Select Mode Checkbox Overlay */}
-                  {isSelectMode && (
-                    <div className="absolute top-2 left-2 z-20">
+                  {filteredItems.map((item) => {
+                    const isSelected = selectedItemIds.includes(item.id);
+                    return (
                       <div
+                        key={item.id}
+                        onClick={() => {
+                          if (isSelectMode) {
+                            toggleSelectItem(item.id);
+                          }
+                        }}
                         className={cn(
-                          "flex h-5 w-5 items-center justify-center rounded-md border shadow-xs transition",
+                          "group relative flex flex-col overflow-hidden rounded-[20px] border bg-surface shadow-card transition hover:shadow-editorial",
+                          isSelectMode ? "cursor-pointer" : "",
                           isSelected
-                            ? "border-french-navy bg-french-navy text-white"
-                            : "border-border-strong bg-white/90 text-transparent"
+                            ? "border-ink bg-accent-soft/20 ring-2 ring-accent/35"
+                            : "border-hairline hover:border-hairline-strong"
                         )}
                       >
-                        <Check size={12} strokeWidth={3} />
-                      </div>
-                    </div>
-                  )}
+                        {/* Select Mode Checkbox Overlay */}
+                        {isSelectMode && (
+                          <div className="absolute top-2 left-2 z-20">
+                            <div
+                              className={cn(
+                                "flex h-5 w-5 items-center justify-center rounded-md border shadow-xs transition",
+                                isSelected
+                                  ? "border-ink bg-ink text-white"
+                                  : "border-hairline-strong bg-surface/95 text-transparent"
+                              )}
+                            >
+                              <Check size={12} strokeWidth={3} />
+                            </div>
+                          </div>
+                        )}
 
-                  <Link
-                    href={isSelectMode ? "#" : `/items/${item.id}`}
-                    onClick={(e) => {
-                      if (isSelectMode) {
-                        e.preventDefault();
-                        toggleSelectItem(item.id);
-                      }
-                    }}
-                    className="flex flex-1 flex-col focus:outline-hidden"
-                  >
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-buttercream">
-                      <Image
-                        src={item.image_url}
-                        alt={item.title}
-                        fill
-                        unoptimized
-                        className="object-cover transition duration-300 group-hover:scale-105"
-                      />
+                        <Link
+                          href={isSelectMode ? "#" : `/items/${item.id}`}
+                          onClick={(e) => {
+                            if (isSelectMode) {
+                              e.preventDefault();
+                              toggleSelectItem(item.id);
+                            }
+                          }}
+                          className="flex flex-1 flex-col focus:outline-hidden"
+                        >
+                          <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-subtle">
+                            <Image
+                              src={item.image_url}
+                              alt={item.title}
+                              fill
+                              unoptimized
+                              className="object-cover transition duration-300 group-hover:scale-105"
+                            />
 
-                      {/* Visual Status Badges if not Available */}
-                      {item.status && item.status !== "Available" && (
-                        <div className="absolute top-1.5 left-1.5 z-10">
-                          <span
+                            {/* Visual Status Badges if not Available */}
+                            {item.status && item.status !== "Available" && (
+                              <div className="absolute top-1.5 left-1.5 z-10">
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-0.5 rounded-md font-mono font-bold shadow-xs backdrop-blur-xs",
+                                    gridCols === 3
+                                      ? "px-1 py-0.5 text-[8px]"
+                                      : "px-1.5 py-0.5 text-[9px]",
+                                    item.status === "Lent Out"
+                                      ? "border border-accent bg-accent/95 text-white"
+                                      : "border border-amber-400 bg-amber-500/95 text-white"
+                                  )}
+                                >
+                                  {item.status === "Lent Out"
+                                    ? gridCols === 3
+                                      ? "Lent Out"
+                                      : item.borrowerName
+                                      ? `Lent to ${item.borrowerName.split(" ")[0]}`
+                                      : "Lent Out"
+                                    : gridCols === 3
+                                    ? "Laundry"
+                                    : "In Laundry"}
+                                </span>
+                              </div>
+                            )}
+
+                            <div
+                              className={cn(
+                                "absolute top-1.5 right-1.5 rounded-lg border border-hairline bg-surface/92 font-mono font-bold text-ink-primary shadow-2xs backdrop-blur-xs",
+                                gridCols === 3
+                                  ? "px-1 py-0.5 text-[8px]"
+                                  : "px-1.5 py-0.5 text-[10px]"
+                              )}
+                            >
+                              {item.category}
+                            </div>
+                          </div>
+
+                          <div
                             className={cn(
-                              "inline-flex items-center gap-0.5 rounded-md font-mono font-bold shadow-xs backdrop-blur-xs",
-                              gridCols === 3
-                                ? "px-1 py-0.2 text-[8px]"
-                                : "px-1.5 py-0.5 text-[9px]",
-                              item.status === "Lent Out"
-                                ? "border border-dusty-lilac bg-dusty-lilac/95 text-white"
-                                : "border border-amber-400 bg-amber-500/95 text-white"
+                              gridCols === 3 ? "p-2 pb-1" : "p-3 pb-1.5"
                             )}
                           >
-                            {item.status === "Lent Out"
-                              ? gridCols === 3
-                                ? "Lent Out"
-                                : item.borrowerName
-                                ? `Lent to ${item.borrowerName.split(" ")[0]}`
-                                : "Lent Out"
-                              : gridCols === 3
-                              ? "Laundry"
-                              : "In Laundry"}
-                          </span>
-                        </div>
-                      )}
-
-                      <div
-                        className={cn(
-                          "absolute top-1.5 right-1.5 rounded-md border border-border-neutral bg-buttercream/90 font-mono font-bold text-french-navy backdrop-blur-xs",
-                          gridCols === 3
-                            ? "px-1 py-0.2 text-[8px]"
-                            : "px-1.5 py-0.5 text-[10px]"
-                        )}
-                      >
-                        {item.category}
-                      </div>
-                    </div>
-
-                    <div className={cn(gridCols === 3 ? "p-2 pb-0.5" : "p-3 pb-1")}>
-                      <div className="flex items-center justify-between gap-1">
-                        <h3
-                          className={cn(
-                            "truncate font-bold text-midnight-slate group-hover:text-french-navy transition-colors",
-                            gridCols === 3 ? "text-[11px]" : "text-xs"
-                          )}
-                        >
-                          {item.title}
-                        </h3>
-                        {item.size && (
-                          <span className="shrink-0 rounded-md bg-chalk px-1 py-0.2 font-mono text-[8px] font-bold text-french-navy border border-border-neutral">
-                            {item.size}
-                          </span>
-                        )}
-                      </div>
-                      {item.tags && item.tags.length > 0 && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {item.tags
-                            .slice(0, gridCols === 3 ? 1 : 2)
-                            .map((tag) => (
-                              <span
-                                key={tag}
-                                className="inline-flex items-center gap-0.5 rounded-md border border-border-neutral bg-buttercream px-1 py-0.2 font-mono text-[8px] text-muted"
+                            <div className="flex items-center justify-between gap-1">
+                              <h3
+                                className={cn(
+                                  "truncate font-bold text-ink-primary transition-colors group-hover:text-accent",
+                                  gridCols === 3 ? "text-[11px]" : "text-xs"
+                                )}
                               >
-                                <Tag size={7} /> #{tag}
-                              </span>
-                            ))}
+                                {item.title}
+                              </h3>
+                              {item.size && (
+                                <span className="shrink-0 rounded-md border border-hairline bg-surface-subtle px-1 py-0.5 font-mono text-[8px] font-bold text-ink-primary">
+                                  {item.size}
+                                </span>
+                              )}
+                            </div>
+                            {item.tags && item.tags.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {item.tags
+                                  .slice(0, gridCols === 3 ? 1 : 2)
+                                  .map((tag) => (
+                                    <span
+                                      key={tag}
+                                      className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
+                                    >
+                                      <Tag size={7} /> #{tag}
+                                    </span>
+                                  ))}
+                              </div>
+                            )}
+                          </div>
+                        </Link>
+
+                        {/* Share to Circle Trigger, Native Share via..., & Status */}
+                        <div
+                          className={cn(
+                            gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0"
+                          )}
+                        >
+                          <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-hairline pt-1.5">
+                            <span className="max-w-[54px] truncate font-mono text-[9px] text-ink-muted">
+                              {item.sharedCirclesCount &&
+                              item.sharedCirclesCount > 0
+                                ? gridCols === 3
+                                  ? `${item.sharedCirclesCount} cir.`
+                                  : `In ${item.sharedCirclesCount} ${
+                                      item.sharedCirclesCount === 1
+                                        ? "Circle"
+                                        : "Circles"
+                                    }`
+                                : "Private"}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  const res = await shareViaNativeApi({
+                                    title: item.title,
+                                    text: `Check out "${item.title}" on ShareDrobe!`,
+                                    url: `/items/${item.id}`,
+                                  });
+                                  setShareFeedback(res.message);
+                                  setTimeout(() => setShareFeedback(null), 3500);
+                                }}
+                                className={cn(
+                                  "flex items-center justify-center rounded-lg border border-hairline bg-surface-subtle font-bold text-ink-primary shadow-2xs transition hover:border-ink hover:bg-surface active:scale-95",
+                                  gridCols === 3
+                                    ? "h-6 w-6 p-0 text-[9px]"
+                                    : "px-2 py-1 text-[10px] gap-1"
+                                )}
+                                title={`Share "${item.title}" via...`}
+                              >
+                                <Share2
+                                  size={gridCols === 3 ? 11 : 10}
+                                  strokeWidth={2.5}
+                                />
+                                {gridCols !== 3 && <span>Share via...</span>}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  handleOpenShare(item);
+                                }}
+                                className={cn(
+                                  "flex items-center justify-center rounded-lg border border-hairline bg-surface font-bold text-ink-primary shadow-2xs transition hover:border-ink hover:bg-ink hover:text-white active:scale-95",
+                                  gridCols === 3
+                                    ? "h-6 w-6 p-0 text-[9px]"
+                                    : "px-2 py-1 text-[10px] gap-1"
+                                )}
+                                title={`Share "${item.title}" to circles`}
+                              >
+                                <Sparkles
+                                  size={gridCols === 3 ? 11 : 10}
+                                  strokeWidth={2.5}
+                                />
+                                {gridCols !== 3 && <span>Circles</span>}
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </Link>
-
-                  {/* Share to Circle Trigger, Native Share via..., & Status */}
-                  <div className={cn(gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0")}>
-                    <div className="mt-1.5 flex items-center justify-between border-t border-border-neutral/60 pt-1.5 gap-1">
-                      <span className="font-mono text-[9px] text-muted truncate max-w-[50px]">
-                        {item.sharedCirclesCount && item.sharedCirclesCount > 0
-                          ? gridCols === 3
-                            ? `${item.sharedCirclesCount} cir.`
-                            : `In ${item.sharedCirclesCount} ${
-                                item.sharedCirclesCount === 1 ? "Circle" : "Circles"
-                              }`
-                          : "Private"}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={async (e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const res = await shareViaNativeApi({
-                              title: item.title,
-                              text: `Check out "${item.title}" on ShareDrobe!`,
-                              url: `/items/${item.id}`,
-                            });
-                            setShareFeedback(res.message);
-                            setTimeout(() => setShareFeedback(null), 3500);
-                          }}
-                          className={cn(
-                            "flex items-center justify-center rounded-lg border border-border-neutral bg-chalk font-bold text-french-navy transition hover:border-french-navy hover:bg-buttercream shadow-2xs active:scale-95",
-                            gridCols === 3
-                              ? "h-6 w-6 p-0 text-[9px]"
-                              : "px-2 py-1 text-[10px] gap-1"
-                          )}
-                          title={`Share "${item.title}" via...`}
-                        >
-                          <Share2 size={gridCols === 3 ? 11 : 10} strokeWidth={2.5} />
-                          {gridCols !== 3 && <span>Share via...</span>}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleOpenShare(item);
-                          }}
-                          className={cn(
-                            "flex items-center justify-center rounded-lg border border-border-neutral bg-buttercream font-bold text-french-navy transition hover:border-french-navy hover:bg-french-navy hover:text-white shadow-2xs active:scale-95",
-                            gridCols === 3
-                              ? "h-6 w-6 p-0 text-[9px]"
-                              : "px-2 py-1 text-[10px] gap-1"
-                          )}
-                          title={`Share "${item.title}" to circles`}
-                        >
-                          <Sparkles size={gridCols === 3 ? 11 : 10} strokeWidth={2.5} />
-                          {gridCols !== 3 && <span>Circles</span>}
-                        </button>
                       </div>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-            </div>
-          )
-        ) : (
-            /* WISHLIST TAB VIEW */
+              )
+            ) : /* WISHLIST TAB VIEW */
             filteredWishlistItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-500 shadow-xs">
-                  <Heart className="h-6 w-6 fill-rose-500/20 stroke-[2]" />
+              <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-coral-soft text-coral shadow-2xs">
+                  <Heart className="h-6 w-6 fill-coral/25 stroke-[2]" />
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-midnight-slate">
+                <h3 className="mt-3 font-display text-base font-bold text-ink-primary">
                   {wishlistItems.length === 0
                     ? "Your wishlist is empty"
                     : searchQuery.trim()
@@ -932,7 +957,7 @@ export default function MyDrobeClient({
                     ? "No wishlisted pieces match your sizes"
                     : "No matching wishlist items"}
                 </h3>
-                <p className="mt-1 text-xs text-muted max-w-xs">
+                <p className="mt-1 max-w-xs text-xs text-ink-muted">
                   {wishlistItems.length === 0
                     ? "Explore garments shared across your circles and tap the heart icon to save your private bookmarks."
                     : searchQuery.trim()
@@ -944,7 +969,7 @@ export default function MyDrobeClient({
                 {wishlistItems.length === 0 ? (
                   <Link
                     href="/sharedrobe"
-                    className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-french-navy-hover active:scale-95"
+                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
                   >
                     <Sparkles size={13} />
                     <span>Explore Circles →</span>
@@ -956,7 +981,7 @@ export default function MyDrobeClient({
                       setFilters(DEFAULT_GARMENT_FILTERS);
                       setSearchQuery("");
                     }}
-                    className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-french-navy-hover active:scale-95"
+                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
                   >
                     <RotateCcw size={13} />
                     <span>Reset All Filters</span>
@@ -973,13 +998,13 @@ export default function MyDrobeClient({
                 {filteredWishlistItems.map((w) => (
                   <div
                     key={w.wishlistId}
-                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-border-neutral bg-chalk shadow-xs transition hover:shadow-md hover:border-french-navy/40"
+                    className="group relative flex flex-col overflow-hidden rounded-[20px] border border-hairline bg-surface shadow-card transition hover:border-hairline-strong hover:shadow-editorial"
                   >
                     <Link
                       href={`/items/${w.item.id}?from=/`}
                       className="flex flex-1 flex-col focus:outline-hidden"
                     >
-                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-buttercream">
+                      <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-subtle">
                         <Image
                           src={w.item.image_url}
                           alt={w.item.title}
@@ -999,15 +1024,15 @@ export default function MyDrobeClient({
                           aria-label={`Remove ${w.item.title} from wishlist`}
                           title="Remove from wishlist"
                           className={cn(
-                            "absolute z-10 flex items-center justify-center rounded-full bg-buttercream/95 text-rose-500 shadow-xs transition hover:bg-rose-50 active:scale-90 backdrop-blur-xs",
+                            "absolute z-10 flex items-center justify-center rounded-full bg-surface/95 text-coral shadow-card backdrop-blur-xs transition hover:bg-coral-soft active:scale-90",
                             gridCols === 3
                               ? "top-1.5 right-1.5 h-6 w-6"
-                              : "top-2 right-2 h-7 w-7"
+                              : "top-2 right-2 h-8 w-8"
                           )}
                         >
                           <Heart
                             className={cn(
-                              "fill-rose-500 text-rose-500",
+                              "fill-coral text-coral",
                               gridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5"
                             )}
                           />
@@ -1016,9 +1041,9 @@ export default function MyDrobeClient({
                         {/* Category Pill Top-Left */}
                         <div
                           className={cn(
-                            "absolute top-1.5 left-1.5 rounded-md border border-border-neutral bg-buttercream/90 font-mono font-bold text-french-navy backdrop-blur-xs",
+                            "absolute top-1.5 left-1.5 rounded-lg border border-hairline bg-surface/92 font-mono font-bold text-ink-primary shadow-2xs backdrop-blur-xs",
                             gridCols === 3
-                              ? "px-1 py-0.2 text-[8px]"
+                              ? "px-1 py-0.5 text-[8px]"
                               : "px-1.5 py-0.5 text-[10px]"
                           )}
                         >
@@ -1026,29 +1051,34 @@ export default function MyDrobeClient({
                         </div>
                       </div>
 
-                      <div className={cn(gridCols === 3 ? "p-2 pb-0.5" : "p-3 pb-1")}>
+                      <div
+                        className={cn(
+                          gridCols === 3 ? "p-2 pb-1" : "p-3 pb-1.5"
+                        )}
+                      >
                         <div className="flex items-center justify-between gap-1">
                           <h3
                             className={cn(
-                              "truncate font-bold text-midnight-slate group-hover:text-french-navy transition-colors",
+                              "truncate font-bold text-ink-primary transition-colors group-hover:text-accent",
                               gridCols === 3 ? "text-[11px]" : "text-xs"
                             )}
                           >
                             {w.item.title}
                           </h3>
                           {w.item.size && (
-                            <span className="shrink-0 rounded-md bg-chalk px-1 py-0.2 font-mono text-[8px] font-bold text-french-navy border border-border-neutral">
+                            <span className="shrink-0 rounded-md border border-hairline bg-surface-subtle px-1 py-0.5 font-mono text-[8px] font-bold text-ink-primary">
                               {w.item.size}
                             </span>
                           )}
                         </div>
                         <p
                           className={cn(
-                            "mt-0.5 truncate text-muted font-medium",
+                            "mt-0.5 truncate font-medium text-ink-muted",
                             gridCols === 3 ? "text-[9px]" : "text-[10px]"
                           )}
                         >
-                          {(w.ownerName || "Circle Member").split(" ")[0]}&apos;s Closet
+                          {(w.ownerName || "Circle Member").split(" ")[0]}
+                          &apos;s Closet
                         </p>
                         {w.item.tags && w.item.tags.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
@@ -1057,7 +1087,7 @@ export default function MyDrobeClient({
                               .map((tag) => (
                                 <span
                                   key={tag}
-                                  className="inline-flex items-center gap-0.5 rounded-md border border-border-neutral bg-buttercream px-1 py-0.2 font-mono text-[8px] text-muted"
+                                  className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
                                 >
                                   <Tag size={7} /> #{tag}
                                 </span>
@@ -1068,14 +1098,16 @@ export default function MyDrobeClient({
                     </Link>
 
                     {/* Card Action: View Garment */}
-                    <div className={cn(gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0")}>
-                      <div className="mt-1.5 flex items-center justify-between border-t border-border-neutral/60 pt-1.5">
+                    <div
+                      className={cn(gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0")}
+                    >
+                      <div className="mt-1.5 flex items-center justify-between border-t border-hairline pt-1.5">
                         <span
                           className={cn(
                             "rounded-md font-mono font-bold",
                             gridCols === 3 ? "text-[8px]" : "text-[9px]",
                             w.item.status === "Available"
-                              ? "text-emerald-700"
+                              ? "text-sage"
                               : "text-amber-600"
                           )}
                         >
@@ -1097,7 +1129,7 @@ export default function MyDrobeClient({
                               setShareFeedback(res.message);
                               setTimeout(() => setShareFeedback(null), 3500);
                             }}
-                            className="flex h-6 w-6 items-center justify-center rounded-lg border border-border-neutral bg-chalk text-french-navy hover:bg-buttercream transition shadow-2xs active:scale-95"
+                            className="flex h-6 w-6 items-center justify-center rounded-lg border border-hairline bg-surface-subtle text-ink-primary shadow-2xs transition hover:bg-surface active:scale-95"
                             title="Share via..."
                           >
                             <Share2 size={10} strokeWidth={2.5} />
@@ -1105,10 +1137,10 @@ export default function MyDrobeClient({
                           <Link
                             href={`/items/${w.item.id}?from=/`}
                             className={cn(
-                              "flex items-center justify-center rounded-lg bg-french-navy font-bold text-white transition hover:bg-french-navy-hover active:scale-95 shadow-2xs",
+                              "flex items-center justify-center rounded-lg bg-ink font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95",
                               gridCols === 3
                                 ? "h-6 px-1.5 text-[8px]"
-                                : "px-2 py-1 text-[9px] gap-1"
+                                : "gap-1 px-2 py-1 text-[9px]"
                             )}
                           >
                             <span>View Piece →</span>
@@ -1119,54 +1151,54 @@ export default function MyDrobeClient({
                   </div>
                 ))}
               </div>
-            )
-          )}
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Bulk Laundry Floating Action Bar (Docked above bottom nav) */}
-      {isSelectMode && (
-        <div className="fixed bottom-18 left-0 right-0 z-40 px-4">
-          <div className="mx-auto max-w-lg rounded-2xl border border-french-navy/20 bg-white/95 p-3.5 shadow-xl backdrop-blur-md animate-in slide-in-from-bottom duration-200">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className="font-mono text-xs font-extrabold text-french-navy">
-                  {selectedItemIds.length} item{selectedItemIds.length === 1 ? "" : "s"} selected
-                </span>
-                <p className="text-[10px] text-muted truncate">
-                  Bulk wardrobe status update
-                </p>
-              </div>
+        {/* Bulk Laundry Floating Action Bar (Docked above bottom nav) */}
+        {isSelectMode && (
+          <div className="fixed right-0 bottom-20 left-0 z-40 px-4 pb-safe">
+            <div className="mx-auto max-w-md rounded-[22px] border border-hairline-strong bg-surface/95 p-3.5 shadow-editorial backdrop-blur-md animate-in slide-in-from-bottom duration-200">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-mono text-xs font-extrabold text-ink-primary">
+                    {selectedItemIds.length} item
+                    {selectedItemIds.length === 1 ? "" : "s"} selected
+                  </span>
+                  <p className="truncate text-[10px] text-ink-muted">
+                    Bulk wardrobe status update
+                  </p>
+                </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={selectedItemIds.length === 0 || isBulkPending}
-                  onClick={() => handleBulkLaundry(true)}
-                  className="flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-500 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 active:scale-95 disabled:opacity-50"
-                >
-                  <Shirt size={13} />
-                  <span>Mark as Laundry</span>
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={selectedItemIds.length === 0 || isBulkPending}
+                    onClick={() => handleBulkLaundry(true)}
+                    className="flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-500 px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600 active:scale-95 disabled:opacity-50"
+                  >
+                    <Shirt size={13} />
+                    <span>Mark as Laundry</span>
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={selectedItemIds.length === 0 || isBulkPending}
-                  onClick={() => handleBulkLaundry(false)}
-                  className="flex items-center gap-1 rounded-xl bg-french-navy px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
-                >
-                  <Check size={13} strokeWidth={2.5} />
-                  <span>Mark Available</span>
-                </button>
+                  <button
+                    type="button"
+                    disabled={selectedItemIds.length === 0 || isBulkPending}
+                    onClick={() => handleBulkLaundry(false)}
+                    className="flex min-h-[40px] items-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                  >
+                    <Check size={13} strokeWidth={2.5} />
+                    <span>Mark Available</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Persistent Bottom Nav Docked as Part of the Screen */}
-      <BottomNav />
-    </main>
+        {/* Persistent Bottom Nav Docked as Part of the Screen */}
+        <BottomNav />
+      </main>
 
       {/* Add Item Modal */}
       <AddItemModal

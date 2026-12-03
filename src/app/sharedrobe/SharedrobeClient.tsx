@@ -119,13 +119,18 @@ export default function SharedrobeClient({
   initialIncomingCircleRequests,
 }: SharedrobeClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"circles" | "friends" | "search">("circles");
+  const [activeTab, setActiveTab] = useState<"circles" | "friends" | "search">(
+    "circles"
+  );
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [addFriendsModalCircle, setAddFriendsModalCircle] = useState<UserCircleData | null>(null);
+  const [addFriendsModalCircle, setAddFriendsModalCircle] =
+    useState<UserCircleData | null>(null);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchFilter, setSearchFilter] = useState<"all" | "people" | "circles">("all");
+  const [searchFilter, setSearchFilter] = useState<"all" | "people" | "circles">(
+    "all"
+  );
   const [searchResults, setSearchResults] = useState<SocialSearchResult>({
     profiles: [],
     circles: [],
@@ -139,7 +144,7 @@ export default function SharedrobeClient({
     text: string;
   } | null>(null);
 
-  // Expanded circle items view state
+  // Expanded circle member management view state
   const [expandedCircleId, setExpandedCircleId] = useState<string | null>(null);
 
   // Pending action transitions
@@ -327,823 +332,956 @@ export default function SharedrobeClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-linen sm:py-6">
+    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
       {/* Responsive App Shell: Full-width on mobile devices, centered card on desktops */}
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-buttercream sm:rounded-[32px] sm:border sm:border-border-neutral sm:shadow-2xl">
-        <div className="flex-1 p-4 sm:p-5 pb-8 sm:pb-8">
-          {/* Screen Header matching Stitch Screen 2 */}
-        <ScreenHeader
-          meta="Shared Circles"
-          title="ShareDrobe"
-          action={
-            <button
-              type="button"
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-french-navy text-white shadow-md transition active:scale-95 hover:bg-french-navy-hover"
-              title="Create new circle"
-            >
-              <Plus className="h-5 w-5 stroke-[2.5]" />
-            </button>
-          }
-        />
-
-        {/* Inline Feedback Banner */}
-        {actionFeedback && (
-          <div
-            className={cn(
-              "mt-3 flex items-center gap-2 rounded-xl border p-3 text-xs font-medium animate-in fade-in duration-200",
-              actionFeedback.tone === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : "border-rose-200 bg-rose-50 text-rose-900"
-            )}
-          >
-            {actionFeedback.tone === "success" ? (
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-            )}
-            <span>{actionFeedback.text}</span>
-          </div>
-        )}
-
-        {/* PROMINENT PENDING REQUESTS SECTION (Always visible when there are pending actions) */}
-        {totalPendingRequests > 0 && (
-          <section
-            aria-label="Pending Requests"
-            className="mt-3.5 rounded-2xl border border-dusty-lilac/30 bg-dusty-lilac/10 p-3.5 text-midnight-slate"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-french-navy text-white text-[10px] font-bold">
-                  {totalPendingRequests}
-                </span>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-french-navy">
-                  Pending Action Requests
-                </h3>
-              </div>
-              <span className="font-mono text-[10px] text-dusty-lilac font-bold">
-                Requires Response
-              </span>
-            </div>
-
-            <div className="mt-3 space-y-2.5">
-              {/* Incoming Friend Requests */}
-              {initialIncomingFriendRequests.map((req) => (
-                <div
-                  key={req.friendshipId}
-                  className="flex items-center justify-between rounded-xl border border-border-neutral bg-chalk p-2.5 shadow-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-french-navy text-[11px] font-bold text-white uppercase">
-                      {req.fullName.slice(0, 2) || "FR"}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-midnight-slate">
-                        {req.fullName}
-                      </p>
-                      <p className="truncate text-[10px] text-muted">
-                        Friend Request • {req.email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                    <button
-                      type="button"
-                      disabled={isPending && activeActionId === req.friendshipId}
-                      onClick={() => handleRespondFriend(req.friendshipId, "accept")}
-                      className="flex h-7 items-center gap-1 rounded-lg bg-french-navy px-2 text-[10px] font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
-                      title="Accept friend request"
-                    >
-                      {isPending && activeActionId === req.friendshipId ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      )}
-                      <span>Accept</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPending && activeActionId === req.friendshipId}
-                      onClick={() => handleRespondFriend(req.friendshipId, "decline")}
-                      className="flex h-7 items-center justify-center rounded-lg border border-border-neutral bg-white px-2 text-[10px] font-bold text-muted transition hover:text-midnight-slate active:scale-95 disabled:opacity-50"
-                      title="Decline friend request"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {/* Incoming Circle Member Requests (Admin approval) */}
-              {initialIncomingCircleRequests.map((req) => (
-                <div
-                  key={req.membershipId}
-                  className="flex items-center justify-between rounded-xl border border-border-neutral bg-chalk p-2.5 shadow-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-dusty-lilac text-[11px] font-bold text-white uppercase">
-                      {req.fullName.slice(0, 2) || "CM"}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-midnight-slate">
-                        {req.fullName}
-                      </p>
-                      <p className="truncate text-[10px] text-muted">
-                        Wants to join <strong>{req.circleName}</strong>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                    <button
-                      type="button"
-                      disabled={isPending && activeActionId === req.membershipId}
-                      onClick={() =>
-                        handleRespondCircleMember(req.membershipId, "approve")
-                      }
-                      className="flex h-7 items-center gap-1 rounded-lg bg-french-navy px-2 text-[10px] font-bold text-white shadow-xs transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-50"
-                      title="Approve member to circle"
-                    >
-                      {isPending && activeActionId === req.membershipId ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      )}
-                      <span>Approve</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPending && activeActionId === req.membershipId}
-                      onClick={() =>
-                        handleRespondCircleMember(req.membershipId, "reject")
-                      }
-                      className="flex h-7 items-center justify-center rounded-lg border border-border-neutral bg-white px-2 text-[10px] font-bold text-muted transition hover:text-midnight-slate active:scale-95 disabled:opacity-50"
-                      title="Decline member request"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Tabbed Segmented Switcher: 'My Circles' | 'My Friends' | 'Search' */}
-        <div className="mt-3.5 flex rounded-xl border border-border-neutral bg-chalk p-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("circles")}
-            className={cn(
-              "flex-1 rounded-lg py-2 text-xs font-bold tracking-tight transition flex items-center justify-center gap-1.5",
-              activeTab === "circles"
-                ? "bg-french-navy text-white shadow-sm"
-                : "text-muted hover:text-french-navy"
-            )}
-          >
-            <FolderArchive className="h-3.5 w-3.5" />
-            <span>My Circles</span>
-            {approvedCircles.length > 0 && (
-              <span
-                className={cn(
-                  "rounded px-1.5 py-0.2 font-mono text-[9px]",
-                  activeTab === "circles"
-                    ? "bg-white/20 text-white"
-                    : "bg-buttercream text-french-navy"
-                )}
-              >
-                {approvedCircles.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("friends")}
-            className={cn(
-              "flex-1 rounded-lg py-2 text-xs font-bold tracking-tight transition flex items-center justify-center gap-1.5",
-              activeTab === "friends"
-                ? "bg-french-navy text-white shadow-sm"
-                : "text-muted hover:text-french-navy"
-            )}
-          >
-            <Users className="h-3.5 w-3.5" />
-            <span>My Friends</span>
-            {initialFriends.length > 0 && (
-              <span
-                className={cn(
-                  "rounded px-1.5 py-0.2 font-mono text-[9px]",
-                  activeTab === "friends"
-                    ? "bg-white/20 text-white"
-                    : "bg-buttercream text-french-navy"
-                )}
-              >
-                {initialFriends.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("search")}
-            className={cn(
-              "flex-1 rounded-lg py-2 text-xs font-bold tracking-tight transition flex items-center justify-center gap-1.5",
-              activeTab === "search"
-                ? "bg-french-navy text-white shadow-sm"
-                : "text-muted hover:text-french-navy"
-            )}
-          >
-            <Search className="h-3.5 w-3.5" />
-            <span>Search</span>
-          </button>
-        </div>
-
-        {/* TAB 1: MY CIRCLES */}
-        {activeTab === "circles" && (
-          <div className="mt-4 flex-1 space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                ACTIVE CIRCLES ({approvedCircles.length})
-              </span>
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+        <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
+          {/* Editorial Screen Header */}
+          <ScreenHeader
+            meta="Shared Circles"
+            title="ShareDrobe"
+            action={
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-1 font-mono text-[10px] font-bold text-french-navy hover:text-dusty-lilac transition"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                title="Create new circle"
+                aria-label="Create new circle"
               >
-                <Plus size={11} strokeWidth={2.5} /> New Circle
+                <Plus className="h-5 w-5 stroke-[2.5]" />
               </button>
-            </div>
+            }
+          />
 
-            {/* Approved circles list */}
-            {approvedCircles.length === 0 && pendingCircles.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-sm">
-                  <FolderArchive className="h-6 w-6" />
+          {/* Inline Feedback Banner */}
+          {actionFeedback && (
+            <div
+              role={actionFeedback.tone === "error" ? "alert" : "status"}
+              className={cn(
+                "mt-3.5 flex items-center gap-2.5 rounded-2xl border p-3.5 text-xs font-semibold shadow-card animate-in fade-in duration-200",
+                actionFeedback.tone === "success"
+                  ? "border-sage/30 bg-sage-soft text-ink"
+                  : "border-coral/30 bg-coral-soft text-coral"
+              )}
+            >
+              {actionFeedback.tone === "success" ? (
+                <Check className="h-4 w-4 shrink-0 text-sage" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0 text-coral" />
+              )}
+              <span>{actionFeedback.text}</span>
+            </div>
+          )}
+
+          {/* PROMINENT PENDING REQUESTS SECTION */}
+          {totalPendingRequests > 0 && (
+            <section
+              aria-label="Pending Requests"
+              className="mt-4 rounded-[24px] border border-accent/25 bg-accent-soft/75 p-4 text-ink shadow-card"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 min-w-[24px] items-center justify-center rounded-lg bg-ink px-1.5 font-mono text-[10px] font-bold text-white">
+                    {totalPendingRequests}
+                  </span>
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                    Pending Action Requests
+                  </h3>
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-midnight-slate">
-                  No sharing circles yet
-                </h3>
-                <p className="mt-1 text-xs text-muted max-w-xs">
-                  Create a circle for roommates, clubs, or friends to share and lend wardrobes together.
-                </p>
+                <span className="font-mono text-[10px] font-bold text-accent">
+                  Requires Response
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2.5">
+                {/* Incoming Friend Requests */}
+                {initialIncomingFriendRequests.map((req) => (
+                  <div
+                    key={req.friendshipId}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface p-3 shadow-card"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-[11px] font-bold text-white uppercase">
+                        {req.fullName.slice(0, 2) || "FR"}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-ink">
+                          {req.fullName}
+                        </p>
+                        <p className="truncate text-[10px] text-ink-muted">
+                          Friend Request • {req.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={
+                          isPending && activeActionId === req.friendshipId
+                        }
+                        onClick={() =>
+                          handleRespondFriend(req.friendshipId, "accept")
+                        }
+                        className="flex min-h-[44px] items-center gap-1 rounded-xl bg-ink px-3 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                        title="Accept friend request"
+                      >
+                        {isPending && activeActionId === req.friendshipId ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        )}
+                        <span>Accept</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          isPending && activeActionId === req.friendshipId
+                        }
+                        onClick={() =>
+                          handleRespondFriend(req.friendshipId, "decline")
+                        }
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink-muted transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95 disabled:opacity-50"
+                        title="Decline friend request"
+                        aria-label={`Decline friend request from ${req.fullName}`}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Incoming Circle Member Requests (Admin approval) */}
+                {initialIncomingCircleRequests.map((req) => (
+                  <div
+                    key={req.membershipId}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface p-3 shadow-card"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-[11px] font-bold text-white uppercase">
+                        {req.fullName.slice(0, 2) || "CM"}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-ink">
+                          {req.fullName}
+                        </p>
+                        <p className="truncate text-[10px] text-ink-muted">
+                          Wants to join{" "}
+                          <strong className="text-ink">{req.circleName}</strong>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={
+                          isPending && activeActionId === req.membershipId
+                        }
+                        onClick={() =>
+                          handleRespondCircleMember(req.membershipId, "approve")
+                        }
+                        className="flex min-h-[44px] items-center gap-1 rounded-xl bg-ink px-3 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                        title="Approve member to circle"
+                      >
+                        {isPending && activeActionId === req.membershipId ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        )}
+                        <span>Approve</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          isPending && activeActionId === req.membershipId
+                        }
+                        onClick={() =>
+                          handleRespondCircleMember(req.membershipId, "reject")
+                        }
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink-muted transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95 disabled:opacity-50"
+                        title="Decline member request"
+                        aria-label={`Decline join request from ${req.fullName}`}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Tabbed Segmented Switcher: 'My Circles' | 'My Friends' | 'Search' */}
+          <div className="mt-4 flex rounded-2xl border border-hairline bg-surface-subtle p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("circles")}
+              className={cn(
+                "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold tracking-tight transition",
+                activeTab === "circles"
+                  ? "bg-ink text-white shadow-card"
+                  : "text-ink-muted hover:text-ink"
+              )}
+            >
+              <FolderArchive className="h-3.5 w-3.5 shrink-0" />
+              <span>My Circles</span>
+              {approvedCircles.length > 0 && (
+                <span
+                  className={cn(
+                    "rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold",
+                    activeTab === "circles"
+                      ? "bg-white/20 text-white"
+                      : "bg-surface text-ink"
+                  )}
+                >
+                  {approvedCircles.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("friends")}
+              className={cn(
+                "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold tracking-tight transition",
+                activeTab === "friends"
+                  ? "bg-ink text-white shadow-card"
+                  : "text-ink-muted hover:text-ink"
+              )}
+            >
+              <Users className="h-3.5 w-3.5 shrink-0" />
+              <span>My Friends</span>
+              {initialFriends.length > 0 && (
+                <span
+                  className={cn(
+                    "rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold",
+                    activeTab === "friends"
+                      ? "bg-white/20 text-white"
+                      : "bg-surface text-ink"
+                  )}
+                >
+                  {initialFriends.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("search")}
+              className={cn(
+                "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold tracking-tight transition",
+                activeTab === "search"
+                  ? "bg-ink text-white shadow-card"
+                  : "text-ink-muted hover:text-ink"
+              )}
+            >
+              <Search className="h-3.5 w-3.5 shrink-0" />
+              <span>Search</span>
+            </button>
+          </div>
+
+          {/* TAB 1: MY CIRCLES */}
+          {activeTab === "circles" && (
+            <div className="mt-4 flex-1 space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  ACTIVE CIRCLES ({approvedCircles.length})
+                </span>
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(true)}
-                  className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm hover:bg-french-navy-hover transition"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-accent-soft hover:text-accent"
                 >
-                  <Plus size={14} /> Create a Circle
+                  <Plus size={12} strokeWidth={2.5} /> New Circle
                 </button>
               </div>
-            ) : (
-              <div className="space-y-2.5">
-                {approvedCircles.map((circle) => {
-                  const isExpanded = expandedCircleId === circle.id;
-                  const circleMembers = circle.members || [];
-                  const isCircleAdmin = circle.role === "admin";
 
-                  return (
-                    <div
-                      key={circle.id}
-                      className="group overflow-hidden rounded-2xl border border-border-neutral bg-chalk transition hover:border-dusty-lilac/70 shadow-xs"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedCircleId(isExpanded ? null : circle.id)
-                        }
-                        className="w-full flex items-center justify-between p-3.5 text-left"
+              {/* Approved circles list */}
+              {approvedCircles.length === 0 && pendingCircles.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-card">
+                    <FolderArchive className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-3 font-display text-base font-bold text-ink">
+                    No sharing circles yet
+                  </h3>
+                  <p className="mt-1 text-xs text-ink-muted max-w-xs">
+                    Create a circle for roommates, clubs, or friends to share
+                    and lend wardrobes together.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
+                  >
+                    <Plus size={14} /> Create a Circle
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {approvedCircles.map((circle) => {
+                    const isExpanded = expandedCircleId === circle.id;
+                    const circleMembers = circle.members || [];
+                    const circleItems = circle.items || [];
+                    const isCircleAdmin = circle.role === "admin";
+                    const visibleMembers = circleMembers.slice(0, 4);
+                    const overflowMembers = Math.max(
+                      0,
+                      (circleMembers.length || circle.memberCount) -
+                        visibleMembers.length
+                    );
+                    const previewItems = circleItems.slice(0, 3);
+                    const overflowItems = Math.max(
+                      0,
+                      circleItems.length - previewItems.length
+                    );
+
+                    return (
+                      <div
+                        key={circle.id}
+                        className="group overflow-hidden rounded-[24px] border border-hairline bg-surface shadow-card transition hover:border-accent/50 hover:shadow-editorial"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-buttercream text-french-navy transition group-hover:bg-french-navy group-hover:text-white">
-                            <FolderArchive className="h-5 w-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-sm font-bold text-midnight-slate truncate">
-                                {circle.name}
-                              </h4>
-                              {isCircleAdmin && (
-                                <span className="inline-flex items-center gap-0.5 rounded border border-french-navy/20 bg-french-navy/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-french-navy">
-                                  <Shield size={9} /> ADMIN
-                                </span>
-                              )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedCircleId(isExpanded ? null : circle.id)
+                          }
+                          aria-expanded={isExpanded}
+                          className="w-full flex items-center justify-between p-4 text-left"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface-subtle text-ink transition group-hover:bg-ink group-hover:text-white">
+                              <FolderArchive className="h-5 w-5" />
                             </div>
-                            <p className="text-[11px] text-muted truncate">
-                              {circle.description ||
-                                `${circle.sharedItemCount} shared ${
-                                  circle.sharedItemCount === 1 ? "look" : "looks"
-                                } • ${circle.memberCount} ${
-                                  circle.memberCount === 1 ? "member" : "members"
-                                }`}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <h4 className="font-display text-base font-bold text-ink truncate">
+                                  {circle.name}
+                                </h4>
+                                {isCircleAdmin && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-md border border-accent/25 bg-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-bold text-accent">
+                                    <Shield size={9} /> ADMIN
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-ink-muted truncate">
+                                {circle.description ||
+                                  `${circle.sharedItemCount} shared ${
+                                    circle.sharedItemCount === 1
+                                      ? "look"
+                                      : "looks"
+                                  } • ${circle.memberCount} ${
+                                    circle.memberCount === 1
+                                      ? "member"
+                                      : "members"
+                                  }`}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                            <ChevronRight
+                              className={cn(
+                                "h-4 w-4 text-ink-muted transition duration-200",
+                                isExpanded && "rotate-90 text-ink"
+                              )}
+                            />
+                          </div>
+                        </button>
+
+                        {/* Compact Member Avatar Bar + Circle Item Preview Strip */}
+                        <div className="flex items-center justify-between gap-2 border-t border-hairline/70 bg-surface-subtle/35 px-4 py-2.5">
+                          {/* Compact Member Avatar Bar */}
+                          <div className="flex items-center min-w-0">
+                            {visibleMembers.length > 0 ? (
+                              <div className="flex items-center -space-x-1.5">
+                                {visibleMembers.map((m) => (
+                                  <span
+                                    key={m.membershipId}
+                                    title={m.fullName}
+                                    className={cn(
+                                      "inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface text-[9px] font-extrabold uppercase",
+                                      m.isCurrentUser
+                                        ? "bg-ink text-white"
+                                        : "bg-accent-soft text-ink"
+                                    )}
+                                  >
+                                    {(
+                                      m.fullName.trim()[0] ||
+                                      m.email.trim()[0] ||
+                                      "M"
+                                    ).toUpperCase()}
+                                  </span>
+                                ))}
+                                {overflowMembers > 0 && (
+                                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface bg-surface-subtle font-mono text-[9px] font-bold text-ink-secondary">
+                                    +{overflowMembers}
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="font-mono text-[10px] font-semibold text-ink-muted">
+                                {circle.memberCount}{" "}
+                                {circle.memberCount === 1 ? "member" : "members"}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Circle Item Preview Strip + Direct Closet Link */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {previewItems.length > 0 && (
+                              <div
+                                className="flex items-center gap-1"
+                                aria-label="Circle item previews"
+                              >
+                                {previewItems.map((preview) => (
+                                  <div
+                                    key={preview.id}
+                                    className="h-8 w-8 overflow-hidden rounded-lg border border-hairline bg-surface-subtle"
+                                    title={preview.title}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={preview.image_url}
+                                      alt={preview.title}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  </div>
+                                ))}
+                                {overflowItems > 0 && (
+                                  <span className="inline-flex h-8 items-center justify-center rounded-lg border border-hairline bg-surface px-1.5 font-mono text-[9px] font-bold text-ink-muted">
+                                    +{overflowItems}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            <Link
+                              href={`/sharedrobe/${circle.id}`}
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                            >
+                              <span>Open →</span>
+                            </Link>
+                          </div>
+                        </div>
+
+                        {/* Expandable Circle Member Avatars & Role Controls */}
+                        {isExpanded && (
+                          <div className="border-t border-hairline bg-surface-subtle/60 p-4 animate-in fade-in duration-150">
+                            {/* Circle Member Management Bar */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-3 border-b border-hairline">
+                              <div className="flex items-center gap-1.5">
+                                <Users size={13} className="text-accent" />
+                                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                                  CIRCLE MEMBERS (
+                                  {circleMembers.length || circle.memberCount})
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                {isCircleAdmin ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAddFriendsModalCircle(circle)
+                                    }
+                                    className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-hairline bg-surface px-3 text-[11px] font-bold text-ink shadow-card transition hover:border-ink active:scale-95"
+                                  >
+                                    <UserPlus size={12} strokeWidth={2.5} />
+                                    <span>+ Add Friends</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      isPending &&
+                                      activeActionId === `leave-${circle.id}`
+                                    }
+                                    onClick={() =>
+                                      handleLeaveCircle(circle.id, circle.name)
+                                    }
+                                    className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-coral/30 bg-coral-soft px-3 text-[11px] font-bold text-coral shadow-card transition hover:bg-coral/15 active:scale-95 disabled:opacity-50"
+                                  >
+                                    {isPending &&
+                                    activeActionId === `leave-${circle.id}` ? (
+                                      <Loader2
+                                        size={12}
+                                        className="animate-spin"
+                                      />
+                                    ) : (
+                                      <LogOut size={12} strokeWidth={2.5} />
+                                    )}
+                                    <span>Leave Circle</span>
+                                  </button>
+                                )}
+
+                                <Link
+                                  href={`/sharedrobe/${circle.id}`}
+                                  className="flex min-h-[44px] items-center gap-1 rounded-xl bg-ink px-3.5 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                                >
+                                  <span>Enter Circle Closet →</span>
+                                </Link>
+                              </div>
+                            </div>
+
+                            {/* Member Profiles / Avatars */}
+                            <div className="flex flex-wrap items-start gap-3 py-1">
+                              {circleMembers.map((member) => {
+                                const initial = (
+                                  member.fullName.trim()[0] ||
+                                  member.email.trim()[0] ||
+                                  "M"
+                                ).toUpperCase();
+                                const firstName = member.isCurrentUser
+                                  ? "You"
+                                  : member.fullName.split(" ")[0] || "Member";
+                                const canRemoveMember =
+                                  isCircleAdmin && !member.isCurrentUser;
+
+                                return (
+                                  <div
+                                    key={member.membershipId}
+                                    className="flex flex-col items-center text-center min-w-[60px]"
+                                  >
+                                    <div className="relative">
+                                      <div
+                                        className={cn(
+                                          "flex h-11 w-11 items-center justify-center rounded-full border text-xs font-extrabold uppercase shadow-card",
+                                          member.isCurrentUser
+                                            ? "border-ink bg-ink text-white"
+                                            : "border-hairline-strong bg-surface text-ink"
+                                        )}
+                                        title={`${member.fullName} (${member.email})`}
+                                      >
+                                        {initial}
+                                      </div>
+
+                                      {member.role === "admin" && (
+                                        <span
+                                          className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-surface bg-accent text-white shadow-card"
+                                          title="Circle Admin"
+                                        >
+                                          <Shield size={8} />
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <span className="mt-1.5 max-w-[72px] truncate text-[11px] font-bold text-ink">
+                                      {firstName}
+                                    </span>
+
+                                    {canRemoveMember && (
+                                      <button
+                                        type="button"
+                                        disabled={
+                                          isPending &&
+                                          activeActionId === member.membershipId
+                                        }
+                                        onClick={() =>
+                                          handleRemoveCircleMember(
+                                            circle.id,
+                                            member.membershipId,
+                                            member.fullName
+                                          )
+                                        }
+                                        className="mt-1 inline-flex min-h-[28px] items-center gap-1 rounded-full border border-coral/30 bg-coral-soft px-2 py-0.5 font-mono text-[9px] font-bold text-coral transition hover:bg-coral/15 active:scale-95 disabled:opacity-50"
+                                        title={`Remove ${member.fullName} from circle`}
+                                      >
+                                        {isPending &&
+                                        activeActionId ===
+                                          member.membershipId ? (
+                                          <Loader2
+                                            size={9}
+                                            className="animate-spin"
+                                          />
+                                        ) : (
+                                          <UserMinus size={9} />
+                                        )}
+                                        <span>Remove</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* Pending Circles Requested By User */}
+                  {pendingCircles.length > 0 && (
+                    <div className="pt-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted px-1">
+                        PENDING CIRCLE REQUESTS ({pendingCircles.length})
+                      </span>
+                      <div className="mt-2 space-y-2">
+                        {pendingCircles.map((circle) => (
+                          <div
+                            key={circle.id}
+                            className="flex items-center justify-between rounded-2xl border border-dashed border-hairline-strong bg-surface/80 p-3.5"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Clock className="h-4 w-4 shrink-0 text-ink-muted" />
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-bold text-ink">
+                                  {circle.name}
+                                </p>
+                                <p className="truncate text-[10px] text-ink-muted">
+                                  Request sent • Awaiting Admin approval
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-mono text-[10px] rounded-lg bg-surface-subtle px-2.5 py-1 font-semibold text-ink-muted">
+                              Pending
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: MY FRIENDS */}
+          {activeTab === "friends" && (
+            <div className="mt-4 flex-1 space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  CONNECTED FRIENDS ({initialFriends.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("search")}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-accent-soft hover:text-accent"
+                >
+                  <UserPlus size={12} strokeWidth={2.5} /> Add Friends
+                </button>
+              </div>
+
+              {initialFriends.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-card">
+                    <Users className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-3 font-display text-base font-bold text-ink">
+                    No friends connected yet
+                  </h3>
+                  <p className="mt-1 text-xs text-ink-muted max-w-xs">
+                    Connect with friends to share closet collections and invite
+                    each other to circles.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("search")}
+                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
+                  >
+                    <Search size={14} /> Find & Add Friends
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {initialFriends.map((friend) => (
+                    <div
+                      key={friend.friendshipId}
+                      className="flex items-center justify-between rounded-[22px] border border-hairline bg-surface p-3.5 shadow-card"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white font-bold text-xs uppercase shadow-card">
+                          {friend.fullName.slice(0, 2) || "FR"}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-ink truncate">
+                            {friend.fullName}
+                          </h4>
+                          <p className="text-[11px] text-ink-muted truncate">
+                            {friend.email}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-sage/30 bg-sage-soft px-2.5 py-1 text-[10px] font-bold text-sage shrink-0">
+                        <UserCheck size={11} /> Connected
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Outgoing pending friend requests */}
+              {initialOutgoingFriendRequests.length > 0 && (
+                <div className="pt-3">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted px-1">
+                    SENT FRIEND REQUESTS ({initialOutgoingFriendRequests.length})
+                  </span>
+                  <div className="mt-2 space-y-2">
+                    {initialOutgoingFriendRequests.map((out) => (
+                      <div
+                        key={out.friendshipId}
+                        className="flex items-center justify-between rounded-2xl border border-dashed border-hairline-strong bg-surface/80 p-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Clock className="h-4 w-4 text-ink-muted shrink-0" />
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-ink">
+                              {out.fullName}
+                            </p>
+                            <p className="truncate text-[10px] text-ink-muted">
+                              Request sent to {out.email}
                             </p>
                           </div>
                         </div>
+                        <span className="font-mono text-[10px] font-semibold text-ink-muted shrink-0">
+                          Pending
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                          <ChevronRight
-                            className={cn(
-                              "h-4 w-4 text-muted transition duration-200",
-                              isExpanded && "rotate-90 text-french-navy"
-                            )}
-                          />
-                        </div>
-                      </button>
+          {/* TAB 3: REAL-TIME FUZZY SEARCH */}
+          {activeTab === "search" && (
+            <div className="mt-4 flex-1 space-y-3.5">
+              {/* Search Input Bar */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search people by name/email or circles..."
+                  aria-label="Search people or circles"
+                  className="min-h-[44px] w-full rounded-2xl border border-hairline-strong bg-surface py-2.5 pl-10 pr-10 text-sm font-medium text-ink shadow-card placeholder:text-ink-muted/70 focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-muted hover:text-ink"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : isSearching ? (
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
+                    <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                  </div>
+                ) : null}
+              </div>
 
-                      {/* Expandable Circle Member Avatars & Role Controls (Garments only shown inside the Circle Closet) */}
-                      {isExpanded && (
-                        <div className="border-t border-border-neutral/60 bg-buttercream/50 p-3.5 animate-in fade-in duration-150">
-                          {/* Circle Member Management Bar */}
-                          <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-border-neutral/60">
-                            <div className="flex items-center gap-1.5">
-                              <Users size={12} className="text-dusty-lilac" />
-                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                                CIRCLE MEMBERS ({circleMembers.length || circle.memberCount})
-                              </span>
+              {/* Filter Pills */}
+              <div className="flex items-center gap-2">
+                {(["all", "people", "circles"] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    onClick={() => setSearchFilter(filter)}
+                    className={cn(
+                      "min-h-[44px] rounded-xl px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition",
+                      searchFilter === filter
+                        ? "bg-ink text-white shadow-card"
+                        : "border border-hairline bg-surface text-ink-muted hover:text-ink"
+                    )}
+                  >
+                    {filter}
+                  </button>
+                ))}
+              </div>
+
+              {/* Loading state indicator */}
+              {isSearching && (
+                <div className="flex items-center justify-center py-8 text-ink-muted">
+                  <Loader2 className="h-5 w-5 animate-spin text-accent mr-2" />
+                  <span className="text-xs font-medium">
+                    Searching ShareDrobe...
+                  </span>
+                </div>
+              )}
+
+              {/* Initial empty state (before typing) */}
+              {!searchQuery.trim() && !isSearching && (
+                <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-card">
+                    <Search className="h-5 w-5" />
+                  </div>
+                  <h4 className="mt-3 font-display text-sm font-bold text-ink">
+                    Find Friends & Circles
+                  </h4>
+                  <p className="mt-1 text-xs text-ink-muted max-w-xs">
+                    Type at least 2 characters to search for fellow fashion
+                    lovers or public community sharing groups.
+                  </p>
+                </div>
+              )}
+
+              {/* No users / circles found empty state */}
+              {hasSearched &&
+                !isSearching &&
+                displayedProfiles.length === 0 &&
+                displayedCircles.length === 0 && (
+                  <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle text-ink-muted shadow-card">
+                      <AlertCircle className="h-5 w-5" />
+                    </div>
+                    <h4 className="mt-3 font-display text-sm font-bold text-ink">
+                      No results found
+                    </h4>
+                    <p className="mt-1 text-xs text-ink-muted max-w-xs">
+                      No members or circles matched &ldquo;{searchQuery}&rdquo;.
+                      Check spelling or create your own circle above.
+                    </p>
+                  </div>
+                )}
+
+              {/* SEARCH RESULTS */}
+              {!isSearching && (
+                <div className="space-y-4">
+                  {/* Profiles Results */}
+                  {(searchFilter === "all" || searchFilter === "people") &&
+                    displayedProfiles.length > 0 && (
+                      <div className="space-y-2.5">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted px-1">
+                          PEOPLE ({displayedProfiles.length})
+                        </span>
+                        {displayedProfiles.map((profile) => (
+                          <div
+                            key={profile.id}
+                            className="flex items-center justify-between gap-2 rounded-[22px] border border-hairline bg-surface p-3.5 shadow-card"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-white text-xs font-bold uppercase">
+                                {profile.fullName.slice(0, 2) || "MB"}
+                              </div>
+                              <div className="min-w-0">
+                                <h5 className="text-xs font-bold text-ink truncate">
+                                  {profile.fullName}
+                                </h5>
+                                <p className="text-[11px] text-ink-muted truncate">
+                                  {profile.email}
+                                </p>
+                              </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5">
-                              {isCircleAdmin ? (
+                            <div className="shrink-0 ml-2">
+                              {profile.friendshipStatus === "accepted" ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-sage/30 bg-sage-soft px-2.5 py-1.5 text-[10px] font-bold text-sage">
+                                  <UserCheck size={12} /> Friends
+                                </span>
+                              ) : profile.friendshipStatus === "pending_sent" ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface-subtle px-2.5 py-1.5 font-mono text-[10px] font-semibold text-ink-muted">
+                                  <Clock size={12} /> Requested
+                                </span>
+                              ) : profile.friendshipStatus ===
+                                "pending_received" ? (
                                 <button
                                   type="button"
-                                  onClick={() => setAddFriendsModalCircle(circle)}
-                                  className="flex items-center gap-1 rounded-lg border border-border-neutral bg-chalk px-2.5 py-1 text-[10px] font-bold text-french-navy transition hover:bg-french-navy hover:text-white active:scale-95 shadow-2xs"
+                                  disabled={isPending}
+                                  onClick={() =>
+                                    profile.friendshipId &&
+                                    handleRespondFriend(
+                                      profile.friendshipId,
+                                      "accept"
+                                    )
+                                  }
+                                  className="flex min-h-[44px] items-center gap-1 rounded-xl bg-ink px-3.5 text-[11px] font-bold text-white shadow-card hover:bg-ink-hover active:scale-95 transition"
                                 >
-                                  <UserPlus size={11} strokeWidth={2.5} />
-                                  <span>+ Add Friends</span>
+                                  <Check size={12} /> Accept Request
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   disabled={
-                                    isPending &&
-                                    activeActionId === `leave-${circle.id}`
+                                    isPending && activeActionId === profile.id
                                   }
                                   onClick={() =>
-                                    handleLeaveCircle(circle.id, circle.name)
+                                    handleSendFriendRequest(profile.id)
                                   }
-                                  className="flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 shadow-2xs disabled:opacity-50"
+                                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[11px] font-bold text-white shadow-card hover:bg-ink-hover active:scale-95 transition disabled:opacity-50"
                                 >
-                                  {isPending &&
-                                  activeActionId === `leave-${circle.id}` ? (
-                                    <Loader2
-                                      size={11}
-                                      className="animate-spin"
-                                    />
+                                  {isPending && activeActionId === profile.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                   ) : (
-                                    <LogOut size={11} strokeWidth={2.5} />
+                                    <UserPlus size={12} />
                                   )}
-                                  <span>Leave Circle</span>
+                                  <span>Add Friend</span>
                                 </button>
                               )}
-
-                              <Link
-                                href={`/sharedrobe/${circle.id}`}
-                                className="flex items-center gap-1 rounded-lg bg-french-navy px-2.5 py-1 text-[10px] font-bold text-white transition hover:bg-french-navy-hover active:scale-95 shadow-xs"
-                              >
-                                <span>Enter Circle Closet →</span>
-                              </Link>
                             </div>
                           </div>
+                        ))}
+                      </div>
+                    )}
 
-                          {/* Small Round Member Profiles / Avatars */}
-                          <div className="flex flex-wrap items-start gap-3 py-1">
-                            {circleMembers.map((member) => {
-                              const initial = (
-                                member.fullName.trim()[0] ||
-                                member.email.trim()[0] ||
-                                "M"
-                              ).toUpperCase();
-                              const firstName = member.isCurrentUser
-                                ? "You"
-                                : member.fullName.split(" ")[0] || "Member";
-                              const canRemoveMember =
-                                isCircleAdmin && !member.isCurrentUser;
+                  {/* Circles Results */}
+                  {(searchFilter === "all" || searchFilter === "circles") &&
+                    displayedCircles.length > 0 && (
+                      <div className="space-y-2.5">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted px-1">
+                          CIRCLES ({displayedCircles.length})
+                        </span>
+                        {displayedCircles.map((circle) => (
+                          <div
+                            key={circle.id}
+                            className="flex items-center justify-between gap-2 rounded-[22px] border border-hairline bg-surface p-3.5 shadow-card"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink">
+                                <FolderArchive className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <h5 className="text-xs font-bold text-ink truncate">
+                                  {circle.name}
+                                </h5>
+                                <p className="text-[11px] text-ink-muted truncate">
+                                  {circle.description ||
+                                    `${circle.memberCount} members`}
+                                </p>
+                              </div>
+                            </div>
 
-                              return (
-                                <div
-                                  key={member.membershipId}
-                                  className="flex flex-col items-center text-center min-w-[56px]"
+                            <div className="shrink-0 ml-2">
+                              {circle.membershipStatus === "approved" ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-sage/30 bg-sage-soft px-2.5 py-1.5 text-[10px] font-bold text-sage">
+                                  <Check size={12} /> Member
+                                </span>
+                              ) : circle.membershipStatus === "pending" ? (
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface-subtle px-2.5 py-1.5 font-mono text-[10px] font-semibold text-ink-muted">
+                                  <Clock size={12} /> Pending
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    isPending && activeActionId === circle.id
+                                  }
+                                  onClick={() =>
+                                    handleRequestJoinCircle(circle.id)
+                                  }
+                                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[11px] font-bold text-white shadow-card hover:bg-ink-hover active:scale-95 transition disabled:opacity-50"
                                 >
-                                  <div className="relative">
-                                    <div
-                                      className={cn(
-                                        "flex h-10 w-10 items-center justify-center rounded-full border text-xs font-extrabold uppercase shadow-2xs",
-                                        member.isCurrentUser
-                                          ? "border-french-navy bg-french-navy text-white"
-                                          : "border-border-strong bg-chalk text-french-navy"
-                                      )}
-                                      title={`${member.fullName} (${member.email})`}
-                                    >
-                                      {initial}
-                                    </div>
-
-                                    {member.role === "admin" && (
-                                      <span
-                                        className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-dusty-lilac text-white shadow-2xs"
-                                        title="Circle Admin"
-                                      >
-                                        <Shield size={8} />
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <span className="mt-1 max-w-[68px] truncate text-[10px] font-bold text-midnight-slate">
-                                    {firstName}
-                                  </span>
-
-                                  {canRemoveMember && (
-                                    <button
-                                      type="button"
-                                      disabled={
-                                        isPending &&
-                                        activeActionId === member.membershipId
-                                      }
-                                      onClick={() =>
-                                        handleRemoveCircleMember(
-                                          circle.id,
-                                          member.membershipId,
-                                          member.fullName
-                                        )
-                                      }
-                                      className="mt-0.5 inline-flex items-center gap-0.5 rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-mono text-[8px] font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 disabled:opacity-50"
-                                      title={`Remove ${member.fullName} from circle`}
-                                    >
-                                      {isPending &&
-                                      activeActionId === member.membershipId ? (
-                                        <Loader2
-                                          size={8}
-                                          className="animate-spin"
-                                        />
-                                      ) : (
-                                        <UserMinus size={8} />
-                                      )}
-                                      <span>Remove</span>
-                                    </button>
+                                  {isPending && activeActionId === circle.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Plus size={12} strokeWidth={2.5} />
                                   )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {/* Pending Circles Requested By User */}
-                {pendingCircles.length > 0 && (
-                  <div className="pt-2">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted px-1">
-                      PENDING CIRCLE REQUESTS ({pendingCircles.length})
-                    </span>
-                    <div className="mt-2 space-y-2">
-                      {pendingCircles.map((circle) => (
-                        <div
-                          key={circle.id}
-                          className="flex items-center justify-between rounded-xl border border-dashed border-border-strong bg-chalk/60 p-3"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Clock className="h-4 w-4 text-muted" />
-                            <div>
-                              <p className="text-xs font-bold text-midnight-slate">
-                                {circle.name}
-                              </p>
-                              <p className="text-[10px] text-muted">
-                                Request sent • Awaiting Admin approval
-                              </p>
+                                  <span>Join Circle</span>
+                                </button>
+                              )}
                             </div>
                           </div>
-                          <span className="font-mono text-[10px] rounded bg-border-neutral/50 px-2 py-0.5 text-muted">
-                            Pending
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 2: MY FRIENDS */}
-        {activeTab === "friends" && (
-          <div className="mt-4 flex-1 space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
-                CONNECTED FRIENDS ({initialFriends.length})
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveTab("search")}
-                className="flex items-center gap-1 font-mono text-[10px] font-bold text-french-navy hover:text-dusty-lilac transition"
-              >
-                <UserPlus size={11} strokeWidth={2.5} /> Add Friends
-              </button>
-            </div>
-
-            {initialFriends.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-sm">
-                  <Users className="h-6 w-6" />
-                </div>
-                <h3 className="mt-3 text-sm font-bold text-midnight-slate">
-                  No friends connected yet
-                </h3>
-                <p className="mt-1 text-xs text-muted max-w-xs">
-                  Connect with friends to share closet collections and invite each other to circles.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("search")}
-                  className="mt-4 flex items-center gap-1.5 rounded-xl bg-french-navy px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm hover:bg-french-navy-hover transition"
-                >
-                  <Search size={14} /> Find & Add Friends
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {initialFriends.map((friend) => (
-                  <div
-                    key={friend.friendshipId}
-                    className="flex items-center justify-between rounded-2xl border border-border-neutral bg-chalk p-3 shadow-xs"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-dusty-lilac text-white font-bold text-xs uppercase shadow-xs">
-                        {friend.fullName.slice(0, 2) || "FR"}
+                        ))}
                       </div>
-                      <div className="min-w-0">
-                        <h4 className="text-sm font-bold text-midnight-slate truncate">
-                          {friend.fullName}
-                        </h4>
-                        <p className="text-[11px] text-muted truncate">
-                          {friend.email}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 shrink-0">
-                      <UserCheck size={11} /> Connected
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Outgoing pending friend requests */}
-            {initialOutgoingFriendRequests.length > 0 && (
-              <div className="pt-3">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted px-1">
-                  SENT FRIEND REQUESTS ({initialOutgoingFriendRequests.length})
-                </span>
-                <div className="mt-2 space-y-2">
-                  {initialOutgoingFriendRequests.map((out) => (
-                    <div
-                      key={out.friendshipId}
-                      className="flex items-center justify-between rounded-xl border border-dashed border-border-strong bg-chalk/60 p-2.5"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Clock className="h-4 w-4 text-muted shrink-0" />
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-midnight-slate">
-                            {out.fullName}
-                          </p>
-                          <p className="truncate text-[10px] text-muted">
-                            Request sent to {out.email}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="font-mono text-[10px] text-muted shrink-0">
-                        Pending
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 3: REAL-TIME FUZZY SEARCH */}
-        {activeTab === "search" && (
-          <div className="mt-4 flex-1 space-y-3">
-            {/* Search Input Bar */}
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search people by name/email or circles..."
-                className="w-full rounded-xl border border-border-neutral bg-chalk py-2.5 pl-10 pr-9 text-xs text-midnight-slate placeholder:text-muted focus:border-dusty-lilac focus:outline-hidden"
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-midnight-slate"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              ) : isSearching ? (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-dusty-lilac" />
-                </div>
-              ) : null}
-            </div>
-
-            {/* Filter Pills */}
-            <div className="flex items-center gap-1.5">
-              {(["all", "people", "circles"] as const).map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => setSearchFilter(filter)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition",
-                    searchFilter === filter
-                      ? "bg-french-navy text-white shadow-xs"
-                      : "bg-chalk text-muted hover:text-midnight-slate"
-                  )}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
-
-            {/* Loading state indicator */}
-            {isSearching && (
-              <div className="flex items-center justify-center py-8 text-muted">
-                <Loader2 className="h-5 w-5 animate-spin text-dusty-lilac mr-2" />
-                <span className="text-xs font-medium">Searching Share Drobe...</span>
-              </div>
-            )}
-
-            {/* Initial empty state (before typing) */}
-            {!searchQuery.trim() && !isSearching && (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-neutral bg-chalk/60 p-8 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-sm">
-                  <Search className="h-5 w-5" />
-                </div>
-                <h4 className="mt-2.5 text-xs font-bold text-midnight-slate">
-                  Find Friends & Circles
-                </h4>
-                <p className="mt-1 text-[11px] text-muted max-w-xs">
-                  Type at least 2 characters to search for fellow fashion lovers or public community sharing groups.
-                </p>
-              </div>
-            )}
-
-            {/* No users / circles found empty state */}
-            {hasSearched &&
-              !isSearching &&
-              displayedProfiles.length === 0 &&
-              displayedCircles.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-8 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-buttercream text-muted shadow-sm">
-                    <AlertCircle className="h-5 w-5" />
-                  </div>
-                  <h4 className="mt-2.5 text-xs font-bold text-midnight-slate">
-                    No results found
-                  </h4>
-                  <p className="mt-1 text-[11px] text-muted max-w-xs">
-                    No members or circles matched &ldquo;{searchQuery}&rdquo;. Check spelling or create your own circle above.
-                  </p>
+                    )}
                 </div>
               )}
-
-            {/* SEARCH RESULTS */}
-            {!isSearching && (
-              <div className="space-y-4">
-                {/* Profiles Results */}
-                {(searchFilter === "all" || searchFilter === "people") &&
-                  displayedProfiles.length > 0 && (
-                    <div className="space-y-2">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted px-1">
-                        PEOPLE ({displayedProfiles.length})
-                      </span>
-                      {displayedProfiles.map((profile) => (
-                        <div
-                          key={profile.id}
-                          className="flex items-center justify-between rounded-2xl border border-border-neutral bg-chalk p-3 shadow-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-french-navy text-white text-xs font-bold uppercase">
-                              {profile.fullName.slice(0, 2) || "MB"}
-                            </div>
-                            <div className="min-w-0">
-                              <h5 className="text-xs font-bold text-midnight-slate truncate">
-                                {profile.fullName}
-                              </h5>
-                              <p className="text-[10px] text-muted truncate">
-                                {profile.email}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="shrink-0 ml-2">
-                            {profile.friendshipStatus === "accepted" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
-                                <UserCheck size={11} /> Friends
-                              </span>
-                            ) : profile.friendshipStatus === "pending_sent" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-border-neutral bg-buttercream px-2 py-1 font-mono text-[10px] text-muted">
-                                <Clock size={11} /> Requested
-                              </span>
-                            ) : profile.friendshipStatus === "pending_received" ? (
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() =>
-                                  profile.friendshipId &&
-                                  handleRespondFriend(profile.friendshipId, "accept")
-                                }
-                                className="flex items-center gap-1 rounded-lg bg-french-navy px-2.5 py-1 text-[10px] font-bold text-white shadow-xs hover:bg-french-navy-hover transition"
-                              >
-                                <Check size={11} /> Accept Request
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={
-                                  isPending && activeActionId === profile.id
-                                }
-                                onClick={() => handleSendFriendRequest(profile.id)}
-                                className="flex items-center gap-1 rounded-lg bg-french-navy px-2.5 py-1 text-[10px] font-bold text-white shadow-xs hover:bg-french-navy-hover active:scale-95 transition disabled:opacity-50"
-                              >
-                                {isPending && activeActionId === profile.id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <UserPlus size={11} />
-                                )}
-                                <span>Add Friend</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                {/* Circles Results */}
-                {(searchFilter === "all" || searchFilter === "circles") &&
-                  displayedCircles.length > 0 && (
-                    <div className="space-y-2">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted px-1">
-                        CIRCLES ({displayedCircles.length})
-                      </span>
-                      {displayedCircles.map((circle) => (
-                        <div
-                          key={circle.id}
-                          className="flex items-center justify-between rounded-2xl border border-border-neutral bg-chalk p-3 shadow-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-buttercream text-french-navy">
-                              <FolderArchive className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <h5 className="text-xs font-bold text-midnight-slate truncate">
-                                {circle.name}
-                              </h5>
-                              <p className="text-[10px] text-muted truncate">
-                                {circle.description || `${circle.memberCount} members`}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="shrink-0 ml-2">
-                            {circle.membershipStatus === "approved" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800">
-                                <Check size={11} /> Member
-                              </span>
-                            ) : circle.membershipStatus === "pending" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-border-neutral bg-buttercream px-2 py-1 font-mono text-[10px] text-muted">
-                                <Clock size={11} /> Pending
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={isPending && activeActionId === circle.id}
-                                onClick={() => handleRequestJoinCircle(circle.id)}
-                                className="flex items-center gap-1 rounded-lg bg-french-navy px-2.5 py-1 text-[10px] font-bold text-white shadow-xs hover:bg-french-navy-hover active:scale-95 transition disabled:opacity-50"
-                              >
-                                {isPending && activeActionId === circle.id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Plus size={11} strokeWidth={2.5} />
-                                )}
-                                <span>Join Circle</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
-            )}
-          </div>
-        )}
+            </div>
+          )}
         </div>
 
         {/* Persistent Bottom Nav Docked as Part of the Screen */}

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthErrorMessage, logAuthError } from "@/utils/auth/errors";
 import type { FormState } from "@/utils/auth/form-state";
+import { sanitizeInternalRedirectPath } from "@/utils/auth/redirect";
 import {
   readFormValues,
   validateSignIn,
@@ -35,6 +36,12 @@ export async function signIn(
     return { status: "error", message: null, fieldErrors: result.errors, values };
   }
 
+  const rawNext = formData.get("next");
+  const nextPath = sanitizeInternalRedirectPath(
+    typeof rawNext === "string" ? rawNext : null,
+    "/"
+  );
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(result.data);
 
@@ -44,7 +51,7 @@ export async function signIn(
   }
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect(nextPath);
 }
 
 export async function signUp(
@@ -57,9 +64,21 @@ export async function signUp(
     return { status: "error", message: null, fieldErrors: result.errors, values };
   }
 
+  const rawNext = formData.get("next");
+  const nextPath = sanitizeInternalRedirectPath(
+    typeof rawNext === "string" ? rawNext : null,
+    "/"
+  );
+
   const { fullName, email, password } = result.data;
   const origin = await getRequestOrigin();
   const supabase = await createClient();
+
+  const emailConfirmUrl = origin
+    ? nextPath !== "/"
+      ? `${origin}/auth/confirm?next=${encodeURIComponent(nextPath)}`
+      : `${origin}/auth/confirm`
+    : undefined;
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -68,7 +87,7 @@ export async function signUp(
       data: { full_name: fullName },
       // Handles the default (PKCE `?code=`) email template; the recommended
       // custom template links to /auth/confirm with a token_hash instead.
-      ...(origin ? { emailRedirectTo: `${origin}/auth/confirm` } : {}),
+      ...(emailConfirmUrl ? { emailRedirectTo: emailConfirmUrl } : {}),
     },
   });
 
@@ -80,7 +99,7 @@ export async function signUp(
   // Email confirmation disabled in Supabase → a session is returned immediately.
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect("/");
+    redirect(nextPath);
   }
 
   return {

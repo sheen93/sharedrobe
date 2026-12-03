@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
+import { getSupabaseEnv } from "@/utils/supabase/env";
 import {
   sendFriendRequestEmail,
   sendCircleJoinRequestEmail,
@@ -21,6 +23,7 @@ import {
   formatSosSuggestionActivityMessage,
   HANDOFF_TOKEN_EXPIRATION_MS,
   formatQrHandoffActivityMessage,
+  extractHandoffToken,
   type NudgeReturnType,
   type ItemHistoryEvent,
   type CircleAnalyticsData,
@@ -3238,9 +3241,10 @@ export async function generateHandoffToken(
 }
 
 /**
- * Verifies an in-person handoff QR token scanned by the borrower.
- * Decrypts the token, enforces the 24-hour expiration limit, transitions item to 'Lent Out',
- * sets borrow request to 'approved', and logs 'qr_handoff_verified' to circle_activity.
+ * Verifies an in-person handoff QR token or deep-link URL scanned by the borrower.
+ * Extracts & decrypts the token, enforces the 24-hour expiration limit, transitions
+ * item to 'Lent Out' (`borrowed_by = requester_id`), sets borrow request to 'approved',
+ * and logs 'qr_handoff_verified' to circle_activity.
  */
 export async function verifyQrHandoff(
   token: string
@@ -3249,8 +3253,9 @@ export async function verifyQrHandoff(
     return { success: false, error: "Please provide a valid QR token." };
   }
 
-  // 1. Decrypt token and verify 24-hour expiration
-  const decryptResult = decryptHandoffToken(token.trim());
+  // 1. Extract token (supports full Vercel /handoff?token=... URLs and raw tokens) & decrypt
+  const rawToken = extractHandoffToken(token) ?? token.trim();
+  const decryptResult = decryptHandoffToken(rawToken);
   if (!decryptResult.valid) {
     return { success: false, error: decryptResult.error };
   }
@@ -3272,7 +3277,7 @@ export async function verifyQrHandoff(
   // 2. Fetch the borrow request and garment
   const { data: borrowReq, error: reqErr } = await supabase
     .from("borrow_requests")
-    .select("id, item_id, circle_id, requester_id, status, items(id, title, owner_id, status)")
+    .select("id, item_id, circle_id, requester_id, status, items(id, title, owner_id, status, borrowed_by)")
     .eq("id", payload.requestId)
     .maybeSingle();
 
@@ -3301,7 +3306,7 @@ export async function verifyQrHandoff(
     };
   }
 
-  // 3. User check: Only the borrower can scan the lender's QR code
+  // 3. Strict identity check: Only the borrower can verify handoff
   if (borrowReq.requester_id !== user.id) {
     if (garment.owner_id === user.id) {
       return {
@@ -3309,6 +3314,10 @@ export async function verifyQrHandoff(
         error: "This QR code is for your friend (the borrower) to scan from their phone!",
       };
     }
+    return {
+      success: false,
+      error: "Unauthorized: Only the requesting borrower on this loan can verify handoff.",
+    };
   }
 
   if (borrowReq.status === "returned") {
@@ -3318,13 +3327,48 @@ export async function verifyQrHandoff(
     };
   }
 
+  if (borrowReq.status === "rejected") {
+    return {
+      success: false,
+      error: "This borrow request was declined and cannot be verified.",
+    };
+  }
+
+  // Idempotent return if this handoff was already verified & garment is Lent Out to this borrower
+  if (
+    borrowReq.status === "approved" &&
+    garment.status === "Lent Out" &&
+    garment.borrowed_by === borrowReq.requester_id
+  ) {
+    return {
+      success: true,
+      message: `In-person handoff verified! "${garment.title}" is already stamped to your loan.`,
+      data: {
+        requestId: borrowReq.id,
+        itemId: borrowReq.item_id,
+        circleId: borrowReq.circle_id,
+      },
+    };
+  }
+
   // 4. Database transitions:
-  // (a) Transition garment to 'Lent Out'
-  const { error: itemUpdateErr } = await supabase
+  // Use service role client on server solely for updating owner-restricted item row
+  // AFTER strict auth + AES-256-GCM + 24h expiry + borrower identity checks above pass.
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { url: supabaseUrl } = getSupabaseEnv();
+  const itemWriteClient = serviceRoleKey
+    ? createServiceClient(supabaseUrl, serviceRoleKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : supabase;
+
+  // (a) Transition garment to 'Lent Out' and set borrowed_by = requester_id
+  const { error: itemUpdateErr } = await itemWriteClient
     .from("items")
     .update({
       status: "Lent Out",
-      current_borrower_id: borrowReq.requester_id,
+      borrowed_by: borrowReq.requester_id,
+      wearing_today_until: null,
     })
     .eq("id", borrowReq.item_id);
 
@@ -3377,8 +3421,8 @@ export async function verifyQrHandoff(
   }
 
   // 5. Revalidate relevant Next.js routes
+  revalidatePath("/");
   revalidatePath("/sharedrobe");
-  revalidatePath("/closet");
   revalidatePath(`/sharedrobe/${borrowReq.circle_id}`);
   revalidatePath(`/items/${borrowReq.item_id}`);
 

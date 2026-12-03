@@ -1,22 +1,26 @@
 import type { ReactNode } from "react";
 
 interface ScreenHeaderProps {
-  /** Uppercase monospaced breadcrumb, e.g. `DIRECTORY // MY_DROBE`. */
+  /** Uppercase label breadcrumb, e.g. `Personal Closet`. */
   meta: string;
   title: string;
   /** Optional right-aligned slot (action button or badge). */
   action?: ReactNode;
 }
 
-/** App screen header matching the Stitch mockup (meta breadcrumb + title). */
+/** Editorial Neon screen header with Fraunces display title and crisp meta eyebrow. */
 export default function ScreenHeader({ meta, title, action }: ScreenHeaderProps) {
   return (
-    <header className="flex items-center justify-between border-b border-border-neutral px-2 pt-2 pb-4">
-      <div>
-        <p className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">{meta}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-french-navy">{title}</h1>
+    <header className="flex items-center justify-between gap-3 border-b border-hairline px-1 pt-1 pb-4">
+      <div className="min-w-0">
+        <p className="text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+          {meta}
+        </p>
+        <h1 className="mt-0.5 truncate font-display text-[26px] font-bold leading-tight tracking-tight text-ink">
+          {title}
+        </h1>
       </div>
-      {action}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </header>
   );
 }

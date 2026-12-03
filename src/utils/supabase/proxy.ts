@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizeInternalRedirectPath } from "@/utils/auth/redirect";
 import { getSupabaseEnv } from "./env";
 
 /** Routes reachable without a session. Everything else requires auth. */
@@ -23,11 +24,22 @@ const CACHE_HEADERS = ["cache-control", "expires", "pragma"] as const;
 function redirectPreservingSession(
   request: NextRequest,
   source: NextResponse,
-  pathname: string
+  targetPathWithQuery: string,
+  queryParams?: Record<string, string>
 ): NextResponse {
   const url = request.nextUrl.clone();
-  url.pathname = pathname;
-  url.search = "";
+
+  if (queryParams) {
+    url.pathname = targetPathWithQuery;
+    url.search = "";
+    Object.entries(queryParams).forEach(([key, value]) => {
+      url.searchParams.set(key, value);
+    });
+  } else {
+    const resolved = new URL(targetPathWithQuery, request.nextUrl.origin);
+    url.pathname = resolved.pathname;
+    url.search = resolved.search;
+  }
 
   const response = NextResponse.redirect(url);
   source.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
@@ -71,14 +83,25 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (!user && !matchesPrefix(pathname, PUBLIC_PATH_PREFIXES)) {
-    return redirectPreservingSession(request, supabaseResponse, "/login");
+    const requestedPath = `${pathname}${search}`;
+    const safeNext = sanitizeInternalRedirectPath(requestedPath, "/");
+    return redirectPreservingSession(
+      request,
+      supabaseResponse,
+      "/login",
+      safeNext !== "/" ? { next: safeNext } : undefined
+    );
   }
 
   if (user && matchesPrefix(pathname, GUEST_ONLY_PATHS)) {
-    return redirectPreservingSession(request, supabaseResponse, "/");
+    const nextParam = sanitizeInternalRedirectPath(
+      request.nextUrl.searchParams.get("next"),
+      "/"
+    );
+    return redirectPreservingSession(request, supabaseResponse, nextParam);
   }
 
   return supabaseResponse;

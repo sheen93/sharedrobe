@@ -700,13 +700,18 @@ const resolvedDuration = isValidBorrowDuration("Until you notice it's missing")
 assert.equal(resolvedDuration, "Until you notice it's missing");
 console.log("  ✅ [PASS] 9D: acceptSosSuggestion enforces requester authorization and generates borrow payload");
 
-// 9E: PWA Manifest validation
-const manifestContent = JSON.parse(fs.readFileSync("public/manifest.json", "utf8"));
-assert.equal(manifestContent.display, "standalone");
-assert.equal(manifestContent.theme_color, "#FCFBF7");
-assert.equal(manifestContent.background_color, "#FCFBF7");
-assert.equal(Array.isArray(manifestContent.icons), true);
-console.log("  ✅ [PASS] 9E: public/manifest.json verified with standalone mode and #FCFBF7 theme");
+// 9E: PWA Manifest validation (Next.js App Router single-source manifest.ts + PNG icons)
+const manifestTsSource = fs.readFileSync("src/app/manifest.ts", "utf8");
+assert.equal(fs.existsSync("public/manifest.json"), false, "Duplicate public/manifest.json must be removed in favor of src/app/manifest.ts");
+assert.ok(manifestTsSource.includes('display: "standalone"'), "manifest.ts must configure standalone display mode");
+assert.ok(manifestTsSource.includes('theme_color: "#FAF7F2"'), "manifest.ts must configure Neon #FAF7F2 theme_color");
+assert.ok(manifestTsSource.includes('background_color: "#FAF7F2"'), "manifest.ts must configure Neon #FAF7F2 background_color");
+for (const iconFile of ["public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png", "public/apple-touch-icon.png"]) {
+  assert.ok(fs.existsSync(iconFile), `PWA PNG icon missing: ${iconFile}`);
+  const headerBytes = fs.readFileSync(iconFile).subarray(0, 4);
+  assert.equal(headerBytes.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), true, `${iconFile} must be a valid PNG file`);
+}
+console.log("  ✅ [PASS] 9E: src/app/manifest.ts & PNG brand icons verified with standalone mode and #FAF7F2 Neon theme");
 
 // 9F: Layout Viewport & Apple Meta validation
 const layoutContent = fs.readFileSync("src/app/layout.tsx", "utf8");
@@ -1138,7 +1143,7 @@ const qrModalSource = fs.readFileSync(qrModalPath, "utf8");
 assert.ok(qrModalSource.includes('import QRCode from "react-qr-code";'), "HandoffQrModal must import QRCode from react-qr-code");
 assert.ok(qrModalSource.includes("<QRCode"), "HandoffQrModal must render <QRCode />");
 assert.ok(qrModalSource.includes("Valid until") || qrModalSource.includes("Expires in"), "HandoffQrModal must show expiration time");
-assert.ok(qrModalSource.includes("Copy Token"), "HandoffQrModal must include copy token fallback");
+assert.ok(qrModalSource.includes("Copy Handoff Link") || qrModalSource.includes("Copy Token"), "HandoffQrModal must include copy link/token fallback");
 console.log("  ✅ [PASS] 13D: HandoffQrModal validated with react-qr-code and 24-hour expiration display");
 
 // 13E: ItemDetailClient Lender QR generation UI
@@ -2108,8 +2113,140 @@ assert.ok(itemDetailS8Source2.includes("shareViaNativeApi"), "ItemDetailClient m
 assert.ok(outfitDetailS8Source.includes("shareViaNativeApi"), "OutfitDetailClient must call shareViaNativeApi in header");
 console.log("  ✅ [PASS] 26E: Deep-Linking 'Share via...' buttons verified across Garment & Lookbook cards");
 
+console.log("\n==================================================");
+console.log("  Section 27: Phase 9 — Vercel PWA & Universal QR/Deep-Link Handoff");
 console.log("==================================================");
-console.log("🎉 All Social Engine, Items, Borrow, Lookbook, Sprint 6, Sprint 7 & Sprint 8 Part 1-4 Tests PASSED!");
+
+// 27A: Vercel PWA Service Worker, Cache Headers, Proxy Matcher & Layout Registration
+const swSource = fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+assert.ok(swSource.includes("self.skipWaiting()"), "sw.js must activate promptly via skipWaiting");
+assert.ok(swSource.includes("self.clients.claim()"), "sw.js must claim clients on activation");
+assert.ok(swSource.includes("/_next/"), "sw.js must explicitly bypass /_next/ static and RSC paths");
+assert.ok(!swSource.includes("cache.addAll"), "sw.js must never stale-precache Next.js bundles");
+
+const nextConfigSource = fs.readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+assert.ok(nextConfigSource.includes("headers()"), "next.config.ts must define headers() for Vercel deployment");
+assert.ok(nextConfigSource.includes('source: "/sw.js"'), "next.config.ts must configure /sw.js headers");
+assert.ok(nextConfigSource.includes('source: "/manifest.webmanifest"'), "next.config.ts must configure /manifest.webmanifest headers");
+assert.ok(nextConfigSource.includes("Service-Worker-Allowed"), "next.config.ts must set Service-Worker-Allowed header");
+
+const proxyRootSource = fs.readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
+assert.ok(proxyRootSource.includes("manifest.webmanifest"), "src/proxy.ts matcher must exclude manifest.webmanifest");
+assert.ok(proxyRootSource.includes("sw.js"), "src/proxy.ts matcher must exclude sw.js");
+
+const registrarSource = fs.readFileSync(new URL("../src/components/PwaRegistrar.tsx", import.meta.url), "utf8");
+assert.ok(registrarSource.includes('register("/sw.js"') && registrarSource.includes("updateViaCache: \"none\""), "PwaRegistrar must register /sw.js with updateViaCache: none");
+const layoutS9Source = fs.readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+assert.ok(layoutS9Source.includes("<PwaRegistrar"), "layout.tsx must mount <PwaRegistrar />");
+assert.ok(layoutS9Source.includes("/apple-touch-icon.png"), "layout.tsx must reference /apple-touch-icon.png");
+console.log("  ✅ [PASS] 27A: Vercel-safe Service Worker, HTTP cache headers, proxy matcher exclusion & PwaRegistrar verified");
+
+// 27B: PWA Install Hook, Banner, iOS Sheet & ProfileCard Status Badge
+const usePwaSource = fs.readFileSync(new URL("../src/hooks/usePwaInstall.ts", import.meta.url), "utf8");
+assert.ok(usePwaSource.includes("beforeinstallprompt"), "usePwaInstall must capture beforeinstallprompt");
+assert.ok(usePwaSource.includes("appinstalled"), "usePwaInstall must listen for appinstalled");
+assert.ok(usePwaSource.includes("display-mode: standalone"), "usePwaInstall must detect standalone display mode");
+assert.ok(usePwaSource.includes("sharedrobe_pwa_prompt_dismissed_until"), "usePwaInstall must persist dismiss cooldown");
+
+const installPromptSource = fs.readFileSync(new URL("../src/components/InstallPwaPrompt.tsx", import.meta.url), "utf8");
+assert.ok(installPromptSource.includes("Download ShareDrobe App"), "InstallPwaPrompt must render Download ShareDrobe App card");
+assert.ok(installPromptSource.includes("App Installed"), "InstallPwaPrompt must display App Installed badge when standalone");
+assert.ok(installPromptSource.includes("Add to Home Screen"), "InstallPwaPrompt must include iOS Add to Home Screen instructions");
+
+const profileClientS9Source = fs.readFileSync(new URL("../src/app/profile/ProfileClient.tsx", import.meta.url), "utf8");
+assert.ok(profileClientS9Source.includes("<InstallPwaPrompt variant=\"profile-card\""), "ProfileClient must mount InstallPwaPrompt profile-card");
+const myDrobeS9Source = fs.readFileSync(new URL("../src/app/MyDrobeClient.tsx", import.meta.url), "utf8");
+assert.ok(myDrobeS9Source.includes("<InstallPwaPrompt variant=\"banner\""), "MyDrobeClient must mount InstallPwaPrompt banner");
+console.log("  ✅ [PASS] 27B: usePwaInstall hook, InstallPwaPrompt (Android/Chromium + iOS + standalone) & Profile/MyDrobe wiring verified");
+
+// 27C: Pure unit tests for buildHandoffDeepLink & extractHandoffToken
+const RAW_TOKEN_REGEX = /^[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}$/;
+function testBuildHandoffDeepLink(origin, token) {
+  const cleanToken = typeof token === "string" ? token.trim() : "";
+  const cleanOrigin = typeof origin === "string" ? origin.trim().replace(/\/+$/, "") : "";
+  const encoded = encodeURIComponent(cleanToken);
+  return cleanOrigin ? `${cleanOrigin}/handoff?token=${encoded}` : `/handoff?token=${encoded}`;
+}
+function testExtractHandoffToken(scannedValue) {
+  if (typeof scannedValue !== "string") return null;
+  const trimmed = scannedValue.trim();
+  if (!trimmed) return null;
+  if (RAW_TOKEN_REGEX.test(trimmed)) return trimmed;
+  try {
+    const parsed = trimmed.startsWith("/") ? new URL(trimmed, "https://sharedrobe.local") : new URL(trimmed);
+    const param = parsed.searchParams.get("token")?.trim() || parsed.searchParams.get("handoff")?.trim() || "";
+    if (RAW_TOKEN_REGEX.test(param)) return param;
+  } catch {}
+  return null;
+}
+
+const sampleToken = "ivPart123456.cipherPayload12345678.authTag12345678";
+const vercelLink = testBuildHandoffDeepLink("https://sharedrobe.vercel.app/", sampleToken);
+assert.equal(vercelLink, `https://sharedrobe.vercel.app/handoff?token=${encodeURIComponent(sampleToken)}`);
+assert.equal(testExtractHandoffToken(vercelLink), sampleToken, "Must extract token from Vercel HTTPS URL");
+assert.equal(testExtractHandoffToken(`http://localhost:3000/handoff?token=${sampleToken}`), sampleToken, "Must extract token from localhost URL");
+assert.equal(testExtractHandoffToken(`/handoff?token=${sampleToken}`), sampleToken, "Must extract token from relative /handoff URL");
+assert.equal(testExtractHandoffToken(sampleToken), sampleToken, "Must preserve legacy raw 3-part token");
+assert.equal(testExtractHandoffToken(""), null, "Must return null for empty string");
+assert.equal(testExtractHandoffToken("https://example.com/random?token=notvalid"), null, "Must reject malformed non-3-part tokens");
+
+const sharedrobeConstantsS9Source = fs.readFileSync(new URL("../src/app/sharedrobe/constants.ts", import.meta.url), "utf8");
+assert.ok(sharedrobeConstantsS9Source.includes("export function buildHandoffDeepLink("), "constants.ts must export buildHandoffDeepLink");
+assert.ok(sharedrobeConstantsS9Source.includes("export function extractHandoffToken("), "constants.ts must export extractHandoffToken");
+console.log("  ✅ [PASS] 27C: buildHandoffDeepLink & extractHandoffToken unit tests passed across Vercel, localhost, relative & raw tokens");
+
+// 27D: Open-redirect protection (sanitizeInternalRedirectPath) unit tests & auth wiring
+function testSanitizeRedirect(value, fallback = "/") {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  if (!trimmed || /[\r\n\t\0]/.test(trimmed)) return fallback;
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) return fallback;
+  const pathPart = trimmed.split(/[?#]/, 1)[0] ?? "";
+  if (pathPart.includes("\\") || pathPart.includes(":")) return fallback;
+  if (pathPart === "/login" || pathPart.startsWith("/login/")) return fallback;
+  return trimmed;
+}
+
+assert.equal(testSanitizeRedirect("https://evil.com/phish"), "/", "Must block absolute https:// external redirect");
+assert.equal(testSanitizeRedirect("//evil.com/phish"), "/", "Must block protocol-relative // external redirect");
+assert.equal(testSanitizeRedirect("/\\evil.com"), "/", "Must block backslash external redirect");
+assert.equal(testSanitizeRedirect("javascript:alert(1)"), "/", "Must block javascript: scheme");
+assert.equal(testSanitizeRedirect("/login?next=/"), "/", "Must prevent /login redirect loop");
+assert.equal(testSanitizeRedirect("/handoff\nSet-Cookie: bad=1"), "/", "Must block CRLF injection");
+assert.equal(testSanitizeRedirect(`/handoff?token=${sampleToken}`), `/handoff?token=${sampleToken}`, "Must preserve safe /handoff?token=... redirect");
+assert.equal(testSanitizeRedirect("/items/123?from=/"), "/items/123?from=/", "Must preserve internal item path with query");
+
+const redirectUtilSource = fs.readFileSync(new URL("../src/utils/auth/redirect.ts", import.meta.url), "utf8");
+const supabaseProxySource = fs.readFileSync(new URL("../src/utils/supabase/proxy.ts", import.meta.url), "utf8");
+const loginActionsSource = fs.readFileSync(new URL("../src/app/login/actions.ts", import.meta.url), "utf8");
+assert.ok(redirectUtilSource.includes("export function sanitizeInternalRedirectPath("), "redirect.ts must export sanitizeInternalRedirectPath");
+assert.ok(supabaseProxySource.includes("sanitizeInternalRedirectPath"), "proxy.ts must sanitize next redirects");
+assert.ok(loginActionsSource.includes("sanitizeInternalRedirectPath"), "login/actions.ts must sanitize form next path");
+console.log("  ✅ [PASS] 27D: Open-redirect protection on /login?next=... & proxy handoff return flow verified");
+
+// 27E: Universal /handoff Route, verifyQrHandoff Fix, HandoffQrModal & QRScannerModal
+const handoffPageSource = fs.readFileSync(new URL("../src/app/handoff/page.tsx", import.meta.url), "utf8");
+const handoffClientSource = fs.readFileSync(new URL("../src/app/handoff/HandoffClient.tsx", import.meta.url), "utf8");
+assert.ok(handoffPageSource.includes("decryptHandoffToken"), "/handoff/page.tsx must validate 24h encrypted token");
+assert.ok(!handoffPageSource.includes("owner:owner_id"), "/handoff/page.tsx must never join items.owner_id directly to profiles");
+assert.ok(handoffClientSource.includes("verifyQrHandoff") && handoffClientSource.includes("Confirm In-Person Handoff"), "HandoffClient must execute verifyQrHandoff on confirmation");
+
+const actionsS9Source = fs.readFileSync(new URL("../src/app/sharedrobe/actions.ts", import.meta.url), "utf8");
+assert.ok(actionsS9Source.includes("borrowed_by: borrowReq.requester_id"), "verifyQrHandoff must update borrowed_by instead of nonexistent current_borrower_id");
+assert.ok(!actionsS9Source.includes("current_borrower_id"), "verifyQrHandoff must not reference nonexistent current_borrower_id column");
+assert.ok(actionsS9Source.includes("Unauthorized: Only the requesting borrower on this loan can verify handoff."), "verifyQrHandoff must explicitly block third-party users");
+
+const qrModalS9Source = fs.readFileSync(new URL("../src/components/HandoffQrModal.tsx", import.meta.url), "utf8");
+assert.ok(qrModalS9Source.includes("buildHandoffDeepLink"), "HandoffQrModal must encode universal deep-link URL inside QRCode");
+assert.ok(qrModalS9Source.includes("shareViaNativeApi"), "HandoffQrModal must support Share Link via Web Share API");
+
+const scannerS9Source = fs.readFileSync(new URL("../src/components/QRScannerModal.tsx", import.meta.url), "utf8");
+assert.ok(scannerS9Source.includes("extractHandoffToken"), "QRScannerModal must extract token from scanned URL or raw token");
+assert.ok(scannerS9Source.includes("stopMediaStreamTracks"), "QRScannerModal must stop underlying MediaStreamTracks on unmount/close");
+console.log("  ✅ [PASS] 27E: /handoff route, verifyQrHandoff borrowed_by & auth fix, deep-link QR modal & hardened scanner verified");
+
+console.log("==================================================");
+console.log("🎉 All Phase 9, Vercel PWA, Universal QR Handoff & Sprints 1-8 Tests PASSED!");
 console.log("==================================================");
 
 

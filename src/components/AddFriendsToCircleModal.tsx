@@ -18,7 +18,10 @@ import {
   getCircleFriendsStatus,
   type CircleFriendCandidate,
 } from "@/app/sharedrobe/actions";
-import type { UserCircleData, UserFriendData } from "@/app/sharedrobe/SharedrobeClient";
+import type {
+  UserCircleData,
+  UserFriendData,
+} from "@/app/sharedrobe/SharedrobeClient";
 
 interface AddFriendsToCircleModalProps {
   circle: UserCircleData | null;
@@ -72,6 +75,7 @@ export default function AddFriendsToCircleModal({
   }, [isOpen, circle, friends]);
 
   const handleClose = () => {
+    if (isPending) return;
     setSelectedFriendIds([]);
     setSearchFilter("");
     setErrorMessage(null);
@@ -97,7 +101,7 @@ export default function AddFriendsToCircleModal({
     availableCandidates.every((c) => selectedFriendIds.includes(c.id));
 
   const toggleSelectFriend = (friendId: string, isAlreadyInCircle: boolean) => {
-    if (isAlreadyInCircle) return;
+    if (isAlreadyInCircle || isPending) return;
     setErrorMessage(null);
     setSelectedFriendIds((prev) =>
       prev.includes(friendId)
@@ -109,7 +113,9 @@ export default function AddFriendsToCircleModal({
   const handleSelectAllToggle = () => {
     if (allAvailableSelected) {
       const availableIdSet = new Set(availableCandidates.map((c) => c.id));
-      setSelectedFriendIds((prev) => prev.filter((id) => !availableIdSet.has(id)));
+      setSelectedFriendIds((prev) =>
+        prev.filter((id) => !availableIdSet.has(id))
+      );
     } else {
       const newIds = new Set([
         ...selectedFriendIds,
@@ -126,39 +132,56 @@ export default function AddFriendsToCircleModal({
     startTransition(async () => {
       const res = await addFriendsToCircle(circle.id, selectedFriendIds);
       if (res.success) {
-        onSuccess(res.data?.addedCount ?? selectedFriendIds.length, circle.name);
+        const addedCount = res.data?.addedCount ?? selectedFriendIds.length;
+        setSelectedFriendIds([]);
+        setSearchFilter("");
+        setErrorMessage(null);
+        onSuccess(addedCount, circle.name);
         onClose();
       } else {
-        setErrorMessage(res.error || "Failed to add selected friends to circle.");
+        setErrorMessage(
+          res.error || "Failed to add selected friends to circle."
+        );
       }
     });
   };
 
   const selectedCount = selectedFriendIds.length;
+  const hasAnyCandidates = friends.length > 0 || candidates.length > 0;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-midnight-slate/40 backdrop-blur-xs"
+      aria-labelledby="add-friends-circle-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-150"
     >
-      <div className="relative flex w-full max-w-[420px] max-h-[90vh] flex-col overflow-hidden rounded-[28px] border border-border-neutral bg-buttercream p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)] animate-in fade-in zoom-in-95 duration-200">
+        {/* Mobile drag handle pill */}
+        <div
+          className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
+          aria-hidden="true"
+        />
+
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-border-neutral pb-3.5">
+        <div className="flex items-start justify-between border-b border-hairline px-5 pt-3.5 pb-4 sm:pt-5">
           <div className="min-w-0 pr-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-accent">
               <Users size={12} className="shrink-0" />
               <span>Circle Members</span>
             </div>
-            <h2 className="mt-1 text-base font-bold text-midnight-slate truncate">
+            <h2
+              id="add-friends-circle-title"
+              className="mt-0.5 truncate font-display text-2xl font-bold leading-tight tracking-tight text-ink"
+            >
               Add Friends to Circle
             </h2>
-            <div className="mt-1 flex items-center gap-1.5">
-              <span className="rounded bg-french-navy/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-french-navy">
+            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+              <span className="rounded-lg bg-surface-subtle border border-hairline px-2 py-0.5 font-mono text-[10px] font-bold text-ink">
                 {circle.name}
               </span>
               {circle.role === "admin" && (
-                <span className="inline-flex items-center gap-0.5 rounded border border-french-navy/20 bg-french-navy/5 px-1 py-0.2 font-mono text-[9px] font-bold text-french-navy">
+                <span className="inline-flex items-center gap-1 rounded-lg border border-accent/25 bg-accent-soft px-2 py-0.5 font-mono text-[9px] font-bold text-accent">
                   <Shield size={9} /> ADMIN
                 </span>
               )}
@@ -167,72 +190,77 @@ export default function AddFriendsToCircleModal({
           <button
             type="button"
             onClick={handleClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border-neutral bg-chalk text-muted transition hover:bg-border-neutral hover:text-midnight-slate active:scale-95"
+            disabled={isPending}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted shadow-card transition hover:border-hairline-strong hover:text-ink active:scale-95 disabled:opacity-50"
             aria-label="Close modal"
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
 
         {/* Error Notification */}
         {errorMessage && (
-          <div className="mt-3">
+          <div className="px-5 pt-3">
             <FormMessage tone="error">{errorMessage}</FormMessage>
           </div>
         )}
 
-        {/* Friends Filter & Quick Select Bar */}
-        {friends.length > 0 && (
-          <div className="mt-3.5 space-y-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted h-3.5 w-3.5" />
-              <input
-                type="text"
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder="Search friends by name or email..."
-                className="w-full rounded-xl border border-border-neutral bg-chalk py-1.5 pl-8 pr-3 text-xs text-midnight-slate placeholder:text-muted focus:border-french-navy focus:bg-white focus:outline-hidden"
-              />
-              {searchFilter && (
-                <button
-                  type="button"
-                  onClick={() => setSearchFilter("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-midnight-slate"
-                >
-                  <X size={12} />
-                </button>
+        {/* Friends Filter & List Card */}
+        <div className="flex-1 overflow-y-auto px-5 pt-4 pb-4 space-y-3 custom-scroll">
+          {hasAnyCandidates && (
+            <div className="rounded-[20px] border border-hairline bg-surface p-3.5 shadow-card space-y-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted h-4 w-4" />
+                <input
+                  type="text"
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  placeholder="Search friends by name or email..."
+                  aria-label="Search friends by name or email"
+                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle py-2 pl-10 pr-9 text-xs font-semibold text-ink placeholder:font-medium placeholder:text-ink-muted/70 focus:border-ink focus:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+                />
+                {searchFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchFilter("")}
+                    aria-label="Clear search filter"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-muted hover:text-ink"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              {availableCandidates.length > 0 && (
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="font-mono text-[10px] font-semibold text-ink-muted">
+                    {selectedCount} selected of {availableCandidates.length}{" "}
+                    eligible
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSelectAllToggle}
+                    className="min-h-[36px] rounded-xl bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold text-accent transition hover:bg-accent hover:text-white active:scale-95"
+                  >
+                    {allAvailableSelected ? "Deselect All" : "Select All"}
+                  </button>
+                </div>
               )}
             </div>
+          )}
 
-            {availableCandidates.length > 0 && (
-              <div className="flex items-center justify-between px-1">
-                <span className="font-mono text-[10px] text-muted">
-                  {selectedCount} selected of {availableCandidates.length} eligible
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSelectAllToggle}
-                  className="font-mono text-[10px] font-bold text-french-navy hover:text-dusty-lilac transition"
-                >
-                  {allAvailableSelected ? "Deselect All" : "Select All"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Friends List Container */}
-        <div className="mt-3 flex-1 overflow-y-auto space-y-2 max-h-[320px] pr-1">
-          {friends.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong bg-chalk p-6 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-buttercream text-dusty-lilac shadow-sm">
+          {/* Friends List Container */}
+          {!hasAnyCandidates ? (
+            <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-hairline-strong bg-surface p-6 text-center shadow-card">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-card">
                 <Users className="h-5 w-5" />
               </div>
-              <h4 className="mt-2.5 text-xs font-bold text-midnight-slate">
+              <h4 className="mt-3 font-display text-base font-bold text-ink">
                 No connected friends yet
               </h4>
-              <p className="mt-1 text-[11px] text-muted max-w-[240px]">
-                Connect with members in your network before inviting them into private circles.
+              <p className="mt-1 text-xs text-ink-muted max-w-[260px]">
+                Connect with members in your network before inviting them into
+                private circles.
               </p>
               {onSwitchToSearch && (
                 <button
@@ -241,98 +269,104 @@ export default function AddFriendsToCircleModal({
                     onClose();
                     onSwitchToSearch();
                   }}
-                  className="mt-3 flex items-center gap-1.5 rounded-xl bg-french-navy px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs hover:bg-french-navy-hover transition"
+                  className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-card transition hover:bg-ink-hover active:scale-95"
                 >
-                  <UserPlus size={12} /> Search Members
+                  <UserPlus size={14} />
+                  <span>Search Members</span>
                 </button>
               )}
             </div>
           ) : filteredCandidates.length === 0 ? (
-            <div className="rounded-xl border border-border-neutral bg-chalk p-4 text-center text-xs text-muted">
+            <div className="rounded-[20px] border border-hairline bg-surface p-5 text-center text-xs font-medium text-ink-muted shadow-card">
               No friends match &ldquo;{searchFilter}&rdquo;
             </div>
           ) : (
-            filteredCandidates.map((friend) => {
-              const isAlreadyInCircle = friend.isAlreadyMember;
-              const isPendingApproval = friend.isPending;
-              const isSelected = selectedFriendIds.includes(friend.id);
+            <div className="space-y-2">
+              {filteredCandidates.map((friend) => {
+                const isAlreadyInCircle = friend.isAlreadyMember;
+                const isPendingApproval = friend.isPending;
+                const isSelected = selectedFriendIds.includes(friend.id);
 
-              return (
-                <div
-                  key={friend.id}
-                  onClick={() =>
-                    toggleSelectFriend(friend.id, isAlreadyInCircle || isPendingApproval)
-                  }
-                  className={cn(
-                    "flex items-center justify-between rounded-xl border p-2.5 transition text-left select-none",
-                    isAlreadyInCircle || isPendingApproval
-                      ? "border-border-neutral/60 bg-chalk/40 opacity-70 cursor-not-allowed"
-                      : isSelected
-                      ? "border-french-navy bg-white shadow-xs cursor-pointer ring-1 ring-french-navy"
-                      : "border-border-neutral bg-chalk hover:border-dusty-lilac hover:bg-white cursor-pointer"
-                  )}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <div
-                      className={cn(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white uppercase transition",
-                        isAlreadyInCircle
-                          ? "bg-muted"
-                          : isSelected
-                          ? "bg-french-navy"
-                          : "bg-dusty-lilac"
-                      )}
-                    >
-                      {friend.fullName.slice(0, 2) || "FR"}
-                    </div>
-
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="truncate text-xs font-bold text-midnight-slate">
-                          {friend.fullName}
-                        </p>
-                      </div>
-                      <p className="truncate text-[10px] text-muted">
-                        {friend.email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 flex items-center">
-                    {isAlreadyInCircle ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-800">
-                        <Check size={10} strokeWidth={3} /> MEMBER
-                      </span>
-                    ) : isPendingApproval ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-border-neutral/60 px-2 py-0.5 font-mono text-[9px] font-medium text-muted">
-                        <Clock size={10} /> PENDING
-                      </span>
-                    ) : (
+                return (
+                  <button
+                    key={friend.id}
+                    type="button"
+                    disabled={isAlreadyInCircle || isPendingApproval || isPending}
+                    onClick={() =>
+                      toggleSelectFriend(
+                        friend.id,
+                        isAlreadyInCircle || isPendingApproval
+                      )
+                    }
+                    className={cn(
+                      "flex min-h-[54px] w-full items-center justify-between rounded-[20px] border p-3 transition text-left select-none",
+                      isAlreadyInCircle || isPendingApproval
+                        ? "border-hairline bg-surface-subtle/60 opacity-75 cursor-not-allowed"
+                        : isSelected
+                        ? "border-ink bg-surface shadow-card ring-1 ring-ink cursor-pointer"
+                        : "border-hairline bg-surface shadow-card hover:border-accent/60 cursor-pointer active:scale-[0.99]"
+                    )}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 pr-2">
                       <div
                         className={cn(
-                          "flex h-5 w-5 items-center justify-center rounded border transition",
-                          isSelected
-                            ? "border-french-navy bg-french-navy text-white"
-                            : "border-border-strong bg-white text-transparent"
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold text-white uppercase transition",
+                          isAlreadyInCircle
+                            ? "bg-ink-muted"
+                            : isSelected
+                            ? "bg-ink"
+                            : "bg-accent"
                         )}
                       >
-                        <Check size={12} strokeWidth={3} />
+                        {friend.fullName.slice(0, 2) || "FR"}
                       </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-ink">
+                          {friend.fullName}
+                        </p>
+                        <p className="truncate text-[11px] text-ink-muted">
+                          {friend.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex items-center">
+                      {isAlreadyInCircle ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-sage-soft border border-sage/30 px-2 py-1 font-mono text-[9px] font-bold text-sage">
+                          <Check size={10} strokeWidth={3} /> MEMBER
+                        </span>
+                      ) : isPendingApproval ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface-subtle px-2 py-1 font-mono text-[9px] font-semibold text-ink-muted">
+                          <Clock size={10} /> PENDING
+                        </span>
+                      ) : (
+                        <div
+                          className={cn(
+                            "flex h-5 w-5 items-center justify-center rounded-md border transition",
+                            isSelected
+                              ? "border-ink bg-ink text-white"
+                              : "border-hairline-strong bg-surface-subtle text-transparent"
+                          )}
+                        >
+                          <Check size={12} strokeWidth={3} />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
 
         {/* Action Controls */}
-        <div className="mt-4 flex items-center gap-2 border-t border-border-neutral pt-3.5">
+        <div className="flex items-center gap-2.5 border-t border-hairline bg-canvas px-5 pt-3 pb-safe">
           <button
             type="button"
             disabled={isPending}
             onClick={handleClose}
-            className="flex-1 rounded-xl border border-border-neutral bg-chalk py-2.5 text-xs font-bold uppercase tracking-wider text-muted transition hover:bg-border-neutral hover:text-midnight-slate active:scale-95 disabled:opacity-50"
+            className="min-h-[44px] flex-1 rounded-2xl border border-hairline bg-surface py-2.5 text-xs font-bold uppercase tracking-wider text-ink-secondary shadow-card transition hover:border-hairline-strong hover:text-ink active:scale-[0.985] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -340,17 +374,19 @@ export default function AddFriendsToCircleModal({
             type="button"
             disabled={isPending || selectedCount === 0}
             onClick={handleSubmit}
-            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-french-navy py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-french-navy-hover active:scale-95 disabled:opacity-40"
+            className="min-h-[44px] flex-[1.5] flex items-center justify-center gap-1.5 rounded-2xl bg-ink py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-40"
           >
             {isPending ? (
               <>
-                <Loader2 size={13} className="animate-spin" />
+                <Loader2 size={14} className="animate-spin" />
                 <span>Adding...</span>
               </>
             ) : (
               <>
-                <UserPlus size={13} />
-                <span>Add {selectedCount > 0 ? `(${selectedCount}) ` : ""}Friends</span>
+                <UserPlus size={14} />
+                <span>
+                  Add {selectedCount > 0 ? `(${selectedCount}) ` : ""}Friends
+                </span>
               </>
             )}
           </button>

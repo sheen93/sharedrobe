@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
+import { sanitizeInternalRedirectPath } from "@/utils/auth/redirect";
 import { createClient } from "@/utils/supabase/server";
 
 const EMAIL_OTP_TYPES: readonly EmailOtpType[] = [
@@ -16,14 +17,6 @@ function isEmailOtpType(value: string | null): value is EmailOtpType {
   return value !== null && (EMAIL_OTP_TYPES as readonly string[]).includes(value);
 }
 
-/** Only allow same-origin relative redirects (prevents open redirects). */
-function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
-    return "/";
-  }
-  return value;
-}
-
 /**
  * Email confirmation endpoint.
  *
@@ -35,7 +28,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
   const code = searchParams.get("code");
-  const next = safeNextPath(searchParams.get("next"));
+  const next = sanitizeInternalRedirectPath(searchParams.get("next"), "/");
 
   const supabase = await createClient();
 
