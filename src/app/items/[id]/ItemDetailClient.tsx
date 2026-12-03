@@ -25,24 +25,11 @@ import {
   ShieldCheck,
   History,
   Share2,
+  Pencil,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import GarmentImage from "@/components/GarmentImage";
 import FormMessage from "@/components/ui/FormMessage";
-
-const BorrowRequestModal = dynamic(
-  () => import("@/components/BorrowRequestModal"),
-  { ssr: false }
-);
-const HandoffQrModal = dynamic(() => import("@/components/HandoffQrModal"), {
-  ssr: false,
-});
-const QRScannerModal = dynamic(() => import("@/components/QRScannerModal"), {
-  ssr: false,
-});
-const ShareItemModal = dynamic(() => import("@/components/ShareItemModal"), {
-  ssr: false,
-});
 import { cn } from "@/utils/cn";
 import { shareViaNativeApi } from "@/utils/share";
 import {
@@ -64,8 +51,31 @@ import {
 } from "@/app/items/constants";
 import type { ItemHistoryEvent } from "@/app/sharedrobe/constants";
 
+const BorrowRequestModal = dynamic(
+  () => import("@/components/BorrowRequestModal"),
+  { ssr: false }
+);
+const HandoffQrModal = dynamic(() => import("@/components/HandoffQrModal"), {
+  ssr: false,
+});
+const QRScannerModal = dynamic(() => import("@/components/QRScannerModal"), {
+  ssr: false,
+});
+const ShareItemModal = dynamic(() => import("@/components/ShareItemModal"), {
+  ssr: false,
+});
+const ItemQuickEditModal = dynamic(
+  () => import("@/components/ItemQuickEditModal"),
+  { ssr: false }
+);
+
 function computeOptimisticWearingUntilIso(): string {
   return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+}
+
+function isFutureTimestamp(iso?: string | null): boolean {
+  if (!iso) return false;
+  return new Date(iso).getTime() > Date.now();
 }
 
 export interface FriendOption {
@@ -90,6 +100,7 @@ export interface ItemDetailData {
   ownerId: string;
   title: string;
   category: string;
+  size?: string | null;
   imageUrl: string;
   tags: string[];
   status: ItemStatus;
@@ -113,6 +124,15 @@ interface ItemDetailClientProps {
   initialTimelineEvents?: ItemHistoryEvent[];
   currentSharedCircles?: { id: string; name: string }[];
   passportSlot?: React.ReactNode;
+}
+
+interface DetailsPatchState {
+  fromTitle: string;
+  fromCategory: string;
+  fromSize: string | null;
+  title: string;
+  category: string;
+  size: string | null;
 }
 
 export function GarmentPassportSection({
@@ -152,9 +172,8 @@ export function GarmentPassportSection({
               Passport Clean ✨
             </p>
             <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-ink-muted">
-              No loans or drama recorded in the last 90 days. Every
-              in-person handoff scanned with QR gets stamped here
-              permanently!
+              No loans or drama recorded in the last 90 days. Every in-person
+              handoff scanned with QR gets stamped here permanently!
             </p>
           </div>
         ) : (
@@ -199,10 +218,7 @@ export function GarmentPassportSection({
                   {/* Distinct Badge for QR-Verified Handoffs */}
                   {event.is_qr_verified && (
                     <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sage/30 bg-sage-soft px-2.5 py-1 text-[10px] font-extrabold text-sage shadow-2xs">
-                      <ShieldCheck
-                        size={12}
-                        className="shrink-0 text-sage"
-                      />
+                      <ShieldCheck size={12} className="shrink-0 text-sage" />
                       <span>🤝 QR-Verified In-Person Handoff</span>
                     </div>
                   )}
@@ -254,8 +270,11 @@ export default function ItemDetailClient({
 }: ItemDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [isTogglingWearing, startToggleWearing] = useTransition();
+
   const [activeAction, setActiveAction] = useState<
     | "status"
+    | "details"
     | "tags"
     | "delete"
     | "nudge_private"
@@ -264,6 +283,12 @@ export default function ItemDetailClient({
     | "cancel_borrow"
     | null
   >(null);
+
+  // Quick-Edit Details state
+  const [detailsPatch, setDetailsPatch] = useState<DetailsPatchState | null>(
+    null
+  );
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
 
   // Contextual QR Scanner for Borrower
   const [isBorrowerScannerOpen, setIsBorrowerScannerOpen] = useState(false);
@@ -308,11 +333,36 @@ export default function ItemDetailClient({
   const [wearingTodayUntil, setWearingTodayUntil] = useState<string | null>(
     item.wearingTodayUntil || null
   );
-  const [isWearingLocked, setIsWearingLocked] = useState<boolean>(() => {
-    if (!item.wearingTodayUntil) return false;
-    return new Date(item.wearingTodayUntil).getTime() > Date.now();
-  });
-  const [isTogglingWearing, startToggleWearing] = useTransition();
+  const [isWearingLocked, setIsWearingLocked] = useState<boolean>(() =>
+    isFutureTimestamp(item.wearingTodayUntil)
+  );
+
+  // Feedback banner state
+  const [feedback, setFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const isDetailsPatchActive =
+    detailsPatch !== null &&
+    item.title === detailsPatch.fromTitle &&
+    item.category === detailsPatch.fromCategory &&
+    (item.size ?? null) === detailsPatch.fromSize;
+
+  const detailTitle = isDetailsPatchActive ? detailsPatch.title : item.title;
+  const detailCategory = isDetailsPatchActive
+    ? detailsPatch.category
+    : item.category;
+  const detailSize = isDetailsPatchActive
+    ? detailsPatch.size
+    : (item.size ?? null);
+
+  const showFeedback = (tone: "success" | "error", text: string) => {
+    setFeedback({ tone, text });
+    setTimeout(() => {
+      setFeedback((prev) => (prev?.text === text ? null : prev));
+    }, 4500);
+  };
 
   const handleToggleWearingToday = () => {
     const prevUntil = wearingTodayUntil;
@@ -378,8 +428,9 @@ export default function ItemDetailClient({
     setIsDuplicateModalOpen(false);
     try {
       const duplicateData = {
-        title: duplicatePhoto ? `${item.title} (Copy)` : item.title,
-        category: item.category,
+        title: duplicatePhoto ? `${detailTitle} (Copy)` : detailTitle,
+        category: detailCategory,
+        size: detailSize || "",
         tags: selectedTags.length > 0 ? selectedTags : item.tags,
         is_sharable: true,
         imageUrl: duplicatePhoto ? item.imageUrl : null,
@@ -394,23 +445,10 @@ export default function ItemDetailClient({
     router.push("/?action=add_item");
   };
 
-  // Feedback banner state
-  const [feedback, setFeedback] = useState<{
-    tone: "success" | "error";
-    text: string;
-  } | null>(null);
-
-  const showFeedback = (tone: "success" | "error", text: string) => {
-    setFeedback({ tone, text });
-    setTimeout(() => {
-      setFeedback((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
-  };
-
-  // Has status changed from committed value?
-  const isStatusChanged =
-    currentStatus !== savedStatus ||
-    (currentStatus === "Lent Out" && selectedBorrowerId !== savedBorrowerId);
+  // Has status changed for Lent Out confirmation?
+  const isLentOutPendingSave =
+    currentStatus === "Lent Out" &&
+    (savedStatus !== "Lent Out" || selectedBorrowerId !== savedBorrowerId);
 
   // Has tags changed from committed value?
   const areTagsChanged =
@@ -425,12 +463,68 @@ export default function ItemDetailClient({
     );
   };
 
-  // Save Status (0ms optimistic update + rollback on failure)
+  // Immediate status toggle for Available / In Laundry, or reveal friend picker for Lent Out
+  const handleQuickStatusSelect = (st: ItemStatus) => {
+    if (!isOwner || isPending) return;
+
+    if (st === "Lent Out") {
+      setCurrentStatus("Lent Out");
+      return;
+    }
+
+    setCurrentStatus(st);
+    setSelectedBorrowerId(null);
+
+    if (savedStatus === st && savedBorrowerId === null) {
+      return;
+    }
+
+    const prevSavedStatus = savedStatus;
+    const prevSavedBorrowerId = savedBorrowerId;
+    const prevSavedBorrowerName = savedBorrowerName;
+
+    setSavedStatus(st);
+    setSavedBorrowerId(null);
+    setSavedBorrowerName(null);
+    showFeedback("success", `Garment status updated to "${st}".`);
+
+    setActiveAction("status");
+    startTransition(async () => {
+      try {
+        const res = await updateItemStatus(item.id, st, null);
+        setActiveAction(null);
+
+        if (res.success) {
+          router.refresh();
+        } else {
+          setSavedStatus(prevSavedStatus);
+          setSavedBorrowerId(prevSavedBorrowerId);
+          setSavedBorrowerName(prevSavedBorrowerName);
+          setCurrentStatus(prevSavedStatus);
+          setSelectedBorrowerId(prevSavedBorrowerId);
+          showFeedback("error", res.error);
+        }
+      } catch {
+        setActiveAction(null);
+        setSavedStatus(prevSavedStatus);
+        setSavedBorrowerId(prevSavedBorrowerId);
+        setSavedBorrowerName(prevSavedBorrowerName);
+        setCurrentStatus(prevSavedStatus);
+        setSelectedBorrowerId(prevSavedBorrowerId);
+        showFeedback("error", "Failed to update garment status.");
+      }
+    });
+  };
+
+  // Save Status for Lent Out loan confirmation (0ms optimistic update + rollback on failure)
   const handleSaveStatus = () => {
     if (!isOwner || isPending) return;
 
     if (currentStatus === "Lent Out" && !selectedBorrowerId) {
-      showFeedback("error", "Please select which friend borrowed this garment.");
+      showFeedback(
+        "error",
+        "Please select which friend borrowed this garment."
+      );
       return;
     }
 
@@ -438,7 +532,8 @@ export default function ItemDetailClient({
     const prevSavedBorrowerId = savedBorrowerId;
     const prevSavedBorrowerName = savedBorrowerName;
     const nextStatus = currentStatus;
-    const nextBorrowerId = nextStatus === "Lent Out" ? selectedBorrowerId : null;
+    const nextBorrowerId =
+      nextStatus === "Lent Out" ? selectedBorrowerId : null;
     const matchedFriend = nextBorrowerId
       ? friends.find((f) => f.id === nextBorrowerId)
       : null;
@@ -632,7 +727,7 @@ export default function ItemDetailClient({
                   Garment Details
                 </p>
                 <h1 className="mt-0.5 truncate font-display text-xl font-bold tracking-tight text-ink-primary">
-                  {item.title}
+                  {detailTitle}
                 </h1>
               </div>
             </div>
@@ -642,8 +737,8 @@ export default function ItemDetailClient({
                 type="button"
                 onClick={async () => {
                   const res = await shareViaNativeApi({
-                    title: item.title,
-                    text: `Check out "${item.title}" on ShareDrobe!`,
+                    title: detailTitle,
+                    text: `Check out "${detailTitle}" on ShareDrobe!`,
                     url: `/items/${item.id}`,
                   });
                   showFeedback("success", res.message);
@@ -654,8 +749,13 @@ export default function ItemDetailClient({
               >
                 <Share2 size={16} />
               </button>
+              {detailSize && (
+                <span className="rounded-xl border border-accent/30 bg-accent-soft px-2 py-1 font-mono text-[11px] font-bold text-accent">
+                  {detailSize}
+                </span>
+              )}
               <span className="rounded-xl border border-hairline bg-surface-subtle px-2.5 py-1 font-mono text-[11px] font-bold text-ink-primary">
-                {item.category}
+                {detailCategory}
               </span>
             </div>
           </header>
@@ -672,15 +772,20 @@ export default function ItemDetailClient({
             <div className="relative aspect-[4/5] w-full bg-surface-subtle">
               <GarmentImage
                 src={item.imageUrl}
-                alt={item.title}
+                alt={detailTitle}
                 variant="hero"
                 priority
               />
 
-              {/* Category & Detected Color badge */}
+              {/* Category, Size & Detected Color badge */}
               <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-xl bg-ink/90 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white shadow-2xs">
                 <Shirt size={11} />
-                <span>{item.category}</span>
+                <span>{detailCategory}</span>
+                {detailSize && (
+                  <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] text-white">
+                    {detailSize}
+                  </span>
+                )}
                 {item.detectedColor && (
                   <span
                     className="ml-0.5 h-2.5 w-2.5 rounded-full border border-white/60"
@@ -720,6 +825,57 @@ export default function ItemDetailClient({
 
           {/* Garment Details & Management */}
           <div className="mt-4 space-y-4">
+            {/* Prominent Style in Lookbook CTA (Owners & Circle Members) */}
+            <Link
+              href={`/outfits/builder?preset=${item.id}&from=/items/${item.id}`}
+              prefetch={true}
+              className="flex min-h-[50px] w-full items-center justify-between gap-3 rounded-[22px] border border-accent/35 bg-gradient-to-r from-accent-soft via-surface to-surface-subtle px-4 py-3 shadow-card transition hover:border-accent hover:shadow-editorial active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-2xs">
+                  <Sparkles size={16} />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold text-ink-primary">
+                    Style in Lookbook ✨
+                  </p>
+                  <p className="truncate text-[10px] font-medium text-ink-muted">
+                    Pair this piece in your Lookbook Studio
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-xl bg-ink px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
+                Open →
+              </span>
+            </Link>
+
+            {/* OWNER INLINE QUICK-EDIT DETAILS TRIGGER */}
+            {isOwner && (
+              <section className="rounded-[22px] border border-hairline bg-surface p-4 shadow-card">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                      Garment Info
+                    </span>
+                    <p className="mt-0.5 truncate text-xs font-bold text-ink-primary">
+                      {detailTitle} •{" "}
+                      <span className="text-accent">{detailCategory}</span>
+                      {detailSize ? ` • Size ${detailSize}` : " • No size"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setIsEditingDetails(true)}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-hairline bg-surface-subtle px-3 py-1.5 text-xs font-bold text-ink-primary shadow-2xs transition hover:border-ink hover:bg-surface active:scale-95 disabled:opacity-50"
+                  >
+                    <Pencil size={12} className="text-accent" />
+                    <span>Edit Details</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
             {/* SECTION 1: STATUS TOGGLE & CONDITIONAL FRIEND SELECTOR */}
             <section className="rounded-[22px] border border-hairline bg-surface p-4 shadow-card">
               <div className="mb-2.5 flex items-center justify-between">
@@ -737,7 +893,7 @@ export default function ItemDetailClient({
 
               {isOwner ? (
                 <div className="space-y-3">
-                  {/* Status Segmented Select / Dropdown */}
+                  {/* Instant 1-tap Status Segmented Control for Available / In Laundry; friend picker for Lent Out */}
                   <div className="grid grid-cols-3 gap-2">
                     {ALLOWED_ITEM_STATUSES.map((st) => {
                       const isSelected = currentStatus === st;
@@ -745,15 +901,18 @@ export default function ItemDetailClient({
                         <button
                           key={st}
                           type="button"
-                          onClick={() => setCurrentStatus(st)}
+                          disabled={isPending && activeAction === "status"}
+                          onClick={() => handleQuickStatusSelect(st)}
                           className={cn(
-                            "flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center transition active:scale-95",
+                            "flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center transition active:scale-95 disabled:opacity-60",
                             isSelected
                               ? "border-ink bg-ink font-bold text-white shadow-card"
                               : "border-hairline bg-surface-subtle text-xs font-semibold text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
                           )}
                         >
-                          <span className="text-[11px] leading-tight">{st}</span>
+                          <span className="text-[11px] leading-tight">
+                            {st}
+                          </span>
                         </button>
                       );
                     })}
@@ -790,7 +949,9 @@ export default function ItemDetailClient({
                           }
                           className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface px-3 py-2 text-xs font-semibold text-ink-primary focus:border-ink focus:outline-hidden"
                         >
-                          <option value="">-- Choose connected friend --</option>
+                          <option value="">
+                            -- Choose connected friend --
+                          </option>
                           {friends.map((f) => (
                             <option key={f.id} value={f.id}>
                               {f.fullName} ({f.email})
@@ -801,8 +962,8 @@ export default function ItemDetailClient({
                     </div>
                   )}
 
-                  {/* Save Status CTA (when status or borrower changed) */}
-                  {isStatusChanged && (
+                  {/* Confirm Loan / Save Status CTA (when Lent Out selected or borrower changed) */}
+                  {isLentOutPendingSave && (
                     <button
                       type="button"
                       disabled={isPending && activeAction === "status"}
@@ -817,7 +978,7 @@ export default function ItemDetailClient({
                       ) : (
                         <>
                           <Check size={13} strokeWidth={2.5} />
-                          <span>Save Status</span>
+                          <span>Confirm Loan</span>
                         </>
                       )}
                     </button>
@@ -1174,25 +1335,30 @@ export default function ItemDetailClient({
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setIsDuplicateModalOpen(true)}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface p-3 text-xs font-bold text-ink-primary shadow-card transition hover:border-accent/50 hover:bg-accent-soft/40 active:scale-95"
-                >
-                  <Copy size={14} className="text-accent" />
-                  <span>Duplicate Item</span>
-                </button>
+                {/* Duplicate & Delete 2-Column Utility Grid */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setIsDuplicateModalOpen(true)}
+                    className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-surface px-2.5 py-3 text-center text-xs font-bold text-ink-primary shadow-card transition hover:border-accent/50 hover:bg-accent-soft/40 active:scale-95"
+                  >
+                    <Copy size={14} className="shrink-0 text-accent" />
+                    <span className="leading-tight">Duplicate Item</span>
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => setIsDeleteModalOpen(true)}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-coral/35 bg-coral-soft p-3 text-xs font-bold text-coral shadow-2xs transition hover:bg-coral/15 active:scale-95"
-                >
-                  <Trash2 size={14} />
-                  <span>Delete Garment from Closet</span>
-                </button>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setIsDeleteModalOpen(true)}
+                    className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-coral/35 bg-coral-soft px-2.5 py-3 text-center text-xs font-bold text-coral shadow-2xs transition hover:bg-coral/15 active:scale-95"
+                  >
+                    <Trash2 size={14} className="shrink-0" />
+                    <span className="leading-tight">
+                      Delete Garment from Closet
+                    </span>
+                  </button>
+                </div>
               </section>
             ) : (
               <section className="pt-1">
@@ -1310,8 +1476,8 @@ export default function ItemDetailClient({
           onClose={() => setIsBorrowModalOpen(false)}
           item={{
             id: item.id,
-            title: item.title,
-            category: item.category,
+            title: detailTitle,
+            category: detailCategory,
             image_url: item.imageUrl,
             owner_id: item.ownerId,
             ownerName: item.ownerName,
@@ -1348,7 +1514,7 @@ export default function ItemDetailClient({
                   id="nudge-modal-title"
                   className="mt-1.5 font-display text-lg font-bold text-ink-primary"
                 >
-                  Want &ldquo;{item.title}&rdquo; back?
+                  Want &ldquo;{detailTitle}&rdquo; back?
                 </h3>
                 <p className="mt-0.5 text-xs text-ink-muted">
                   Choose your vibe for nudging{" "}
@@ -1448,7 +1614,7 @@ export default function ItemDetailClient({
             </div>
 
             <h3 className="mt-3 font-display text-base font-bold text-ink-primary">
-              Delete &ldquo;{item.title}&rdquo;?
+              Delete &ldquo;{detailTitle}&rdquo;?
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
               This action permanently removes this garment from your wardrobe,
@@ -1555,7 +1721,7 @@ export default function ItemDetailClient({
           onClose={() => setIsQrModalOpen(false)}
           token={generatedQrToken}
           expiresAt={qrExpiresAt || ""}
-          itemTitle={item.title}
+          itemTitle={detailTitle}
           itemImageUrl={item.imageUrl}
           borrowerName={selectedBorrowRequestForQr.requesterName}
           circleName={selectedBorrowRequestForQr.circleName}
@@ -1568,7 +1734,7 @@ export default function ItemDetailClient({
         <QRScannerModal
           isOpen={isBorrowerScannerOpen}
           onClose={() => setIsBorrowerScannerOpen(false)}
-          contextTitle={`Scan QR for "${item.title}"`}
+          contextTitle={`Scan QR for "${detailTitle}"`}
           onSuccess={() => {
             setHasRequestedBorrow(false);
             showFeedback(
@@ -1587,8 +1753,8 @@ export default function ItemDetailClient({
         <ShareItemModal
           item={{
             id: item.id,
-            title: item.title,
-            category: item.category,
+            title: detailTitle,
+            category: detailCategory,
             tags: item.tags,
             image_url: item.imageUrl,
           }}
@@ -1599,6 +1765,48 @@ export default function ItemDetailClient({
               "success",
               `Shared "${title}" with ${count} circle${count > 1 ? "s" : ""}!`
             );
+            startTransition(() => {
+              router.refresh();
+            });
+          }}
+        />
+      )}
+
+      {/* Owner Quick-Edit Metadata Modal (lazy chunk loaded only when opened) */}
+      {isOwner && isEditingDetails && (
+        <ItemQuickEditModal
+          isOpen={isEditingDetails}
+          itemId={item.id}
+          initialTitle={detailTitle}
+          initialCategory={detailCategory}
+          initialSize={detailSize}
+          onClose={() => setIsEditingDetails(false)}
+          onOptimisticApply={(next) => {
+            const token = detailsPatch ? JSON.stringify(detailsPatch) : "";
+            setDetailsPatch({
+              fromTitle: item.title,
+              fromCategory: item.category,
+              fromSize: item.size ?? null,
+              title: next.title,
+              category: next.category,
+              size: next.size,
+            });
+            return token;
+          }}
+          onRollback={(token) => {
+            if (token) {
+              try {
+                setDetailsPatch(JSON.parse(token) as DetailsPatchState);
+              } catch {
+                setDetailsPatch(null);
+              }
+            } else {
+              setDetailsPatch(null);
+            }
+            showFeedback("error", "Failed to update garment details.");
+          }}
+          onSuccess={(msg) => {
+            showFeedback("success", msg);
             startTransition(() => {
               router.refresh();
             });

@@ -3978,6 +3978,140 @@ export async function getOverdueLentItems(): Promise<ActionResult<OverdueLentIte
   };
 }
 
+/**
+ * Batch-shares multiple owned closet garments into a single approved circle.
+ * Filters out pieces already present in the circle cleanly and logs activity.
+ */
+export async function shareItemsToCircle(
+  itemIds: string[],
+  circleId: string
+): Promise<ActionResult<{ addedCount: number; skippedCount: number }>> {
+  if (!isValidUuid(circleId)) {
+    return { success: false, error: "Invalid circle ID provided." };
+  }
+
+  if (!Array.isArray(itemIds) || itemIds.length === 0) {
+    return { success: false, error: "Select at least 1 garment to share." };
+  }
+
+  const uniqueItemIds = Array.from(
+    new Set(itemIds.filter((id) => isValidUuid(id)).map((id) => id.trim()))
+  );
+
+  if (uniqueItemIds.length === 0 || uniqueItemIds.length > 25) {
+    return {
+      success: false,
+      error: "Provide between 1 and 25 valid garment IDs.",
+    };
+  }
+
+  const supabase = await createClient();
+  const user = await getCurrentUser();
+  if (!user) {
+    return { success: false, error: "Authentication required to share items." };
+  }
+
+  // 1. Verify approved membership in target circle
+  const { data: membership, error: memErr } = await supabase
+    .from("circle_members")
+    .select("id")
+    .eq("circle_id", circleId)
+    .eq("user_id", user.id)
+    .eq("status", "approved")
+    .maybeSingle();
+
+  if (memErr || !membership) {
+    return {
+      success: false,
+      error: "You must be an approved member of this circle to drop pieces.",
+    };
+  }
+
+  // 2. Verify item ownership
+  const { data: ownedItems, error: itemsErr } = await supabase
+    .from("items")
+    .select("id, title")
+    .in("id", uniqueItemIds)
+    .eq("owner_id", user.id);
+
+  if (itemsErr || !ownedItems || ownedItems.length === 0) {
+    return {
+      success: false,
+      error: "No owned garments found in the selected list.",
+    };
+  }
+
+  const ownedIds = ownedItems.map((i) => i.id);
+
+  // 3. Filter out already-shared items
+  const { data: existingLinks } = await supabase
+    .from("circle_items")
+    .select("item_id")
+    .eq("circle_id", circleId)
+    .in("item_id", ownedIds);
+
+  const existingSet = new Set((existingLinks ?? []).map((row) => row.item_id));
+  const newItems = ownedItems.filter((item) => !existingSet.has(item.id));
+  const skippedCount = ownedIds.length - newItems.length;
+
+  if (newItems.length === 0) {
+    return {
+      success: true,
+      message: "All selected pieces are already shared in this circle.",
+      data: { addedCount: 0, skippedCount },
+    };
+  }
+
+  // 4. Insert new circle_items rows
+  const insertRows = newItems.map((item) => ({
+    circle_id: circleId,
+    item_id: item.id,
+    shared_by: user.id,
+  }));
+
+  const { error: insertErr } = await supabase
+    .from("circle_items")
+    .insert(insertRows);
+
+  if (insertErr) {
+    return {
+      success: false,
+      error: insertErr.message || "Failed to share selected pieces.",
+    };
+  }
+
+  // 5. Log summary activity non-fatally
+  try {
+    const firstTitle = newItems[0]?.title || "garments";
+    const summaryMessage =
+      newItems.length === 1
+        ? `Dropped "${firstTitle}" into the circle closet! ✨`
+        : `Dropped ${newItems.length} pieces including "${firstTitle}" into the circle closet! ✨`;
+
+    await supabase.from("circle_activity").insert({
+      circle_id: circleId,
+      actor_id: user.id,
+      action_type: "shared_item",
+      target_item_id: newItems[0]?.id ?? null,
+      message: summaryMessage,
+    });
+  } catch (activityErr) {
+    console.warn("[shareItemsToCircle] Activity warning:", activityErr);
+  }
+
+  revalidatePath("/");
+  revalidatePath("/sharedrobe");
+  revalidatePath(`/sharedrobe/${circleId}`);
+
+  return {
+    success: true,
+    message: `Dropped ${newItems.length} ${
+      newItems.length === 1 ? "piece" : "pieces"
+    } into the circle! ✨`,
+    data: { addedCount: newItems.length, skippedCount },
+  };
+}
+
 
 
 

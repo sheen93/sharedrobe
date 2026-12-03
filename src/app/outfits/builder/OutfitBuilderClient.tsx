@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useMemo, useTransition, useCallback } from "react";
+import React, {
+  useState,
+  useMemo,
+  useTransition,
+  useCallback,
+  useDeferredValue,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -22,9 +28,12 @@ import {
   Share2,
   AlertCircle,
   CheckCircle2,
+  Search,
+  Dices,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import GarmentImage from "@/components/GarmentImage";
+import IconInput from "@/components/ui/IconInput";
 import {
   createOutfit,
   toggleOutfitVisibility,
@@ -49,6 +58,7 @@ export interface BuilderGarmentItem {
   owner_id: string;
   ownerName: string;
   status: string;
+  detected_color?: string | null;
   circleId?: string | null;
   circleName?: string | null;
 }
@@ -80,6 +90,7 @@ interface OutfitBuilderClientProps {
   savedOutfits?: SavedOutfitSummary[];
   savedOutfitsSlot?: React.ReactNode;
   initialCircleId?: string | null;
+  initialPresetItemIds?: string[];
   backHref?: string;
 }
 
@@ -476,6 +487,7 @@ export default function OutfitBuilderClient({
   savedOutfits = [],
   savedOutfitsSlot,
   initialCircleId = null,
+  initialPresetItemIds = [],
   backHref = "/",
 }: OutfitBuilderClientProps) {
   const router = useRouter();
@@ -488,13 +500,37 @@ export default function OutfitBuilderClient({
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedCircleFilter, setSelectedCircleFilter] =
     useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   // Outfit Type state: 'lookbook' (max 8) vs 'trip' (max 40)
   const [outfitType, setOutfitType] = useState<OutfitType>("lookbook");
   const maxCanvasPieces = getMaxItemsForOutfitType(outfitType);
 
   // Selected items on the Outfit Canvas (ordered array of item IDs)
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const [selectedItemIds, setSelectedItemIds] = useState<string[]>(() => {
+    if (!initialPresetItemIds || initialPresetItemIds.length === 0) {
+      return [];
+    }
+    const validIds = new Set<string>();
+    for (const item of myClosetItems) {
+      validIds.add(item.id);
+    }
+    for (const item of circleClosetItems) {
+      validIds.add(item.id);
+    }
+
+    const seen = new Set<string>();
+    const initial: string[] = [];
+    for (const id of initialPresetItemIds) {
+      if (validIds.has(id) && !seen.has(id)) {
+        seen.add(id);
+        initial.push(id);
+        if (initial.length >= MAX_LOOKBOOK_ITEMS) break;
+      }
+    }
+    return initial;
+  });
 
   // Save Outfit Modal state
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -529,6 +565,11 @@ export default function OutfitBuilderClient({
     return map;
   }, [myClosetItems, circleClosetItems]);
 
+  const allBuilderItems = useMemo(
+    () => Array.from(itemLookupMap.values()),
+    [itemLookupMap]
+  );
+
   const selectedItems = useMemo(() => {
     return selectedItemIds
       .map((id) => itemLookupMap.get(id))
@@ -545,6 +586,10 @@ export default function OutfitBuilderClient({
   const displayedSelectorItems = useMemo(() => {
     const sourceList =
       activeClosetTab === "my_closet" ? myClosetItems : circleClosetItems;
+    const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
+    const searchTokens = normalizedQuery
+      ? normalizedQuery.split(/\s+/).filter(Boolean)
+      : [];
 
     return sourceList.filter((item) => {
       if (
@@ -555,13 +600,35 @@ export default function OutfitBuilderClient({
         return false;
       }
 
-      if (activeCategory === "All") return true;
-      const itemCat = (item.category || "").toLowerCase().trim();
-      const activeCat = activeCategory.toLowerCase().trim();
-      return (
-        itemCat === activeCat ||
-        itemCat.replace(/s$/, "") === activeCat.replace(/s$/, "")
-      );
+      if (activeCategory !== "All") {
+        const itemCat = (item.category || "").toLowerCase().trim();
+        const activeCat = activeCategory.toLowerCase().trim();
+        const categoryMatches =
+          itemCat === activeCat ||
+          itemCat.replace(/s$/, "") === activeCat.replace(/s$/, "");
+        if (!categoryMatches) return false;
+      }
+
+      if (searchTokens.length > 0) {
+        const titleLower = (item.title || "").toLowerCase();
+        const categoryLower = (item.category || "").toLowerCase();
+        const ownerLower = (item.ownerName || "").toLowerCase();
+        const tagsLower = (item.tags || []).map((tag) => tag.toLowerCase());
+
+        const allTokensMatch = searchTokens.every((token) => {
+          const cleanToken =
+            token.startsWith("#") && token.length > 1 ? token.slice(1) : token;
+          return (
+            titleLower.includes(cleanToken) ||
+            categoryLower.includes(cleanToken) ||
+            ownerLower.includes(cleanToken) ||
+            tagsLower.some((tag) => tag.includes(cleanToken))
+          );
+        });
+        if (!allTokensMatch) return false;
+      }
+
+      return true;
     });
   }, [
     activeClosetTab,
@@ -569,6 +636,7 @@ export default function OutfitBuilderClient({
     circleClosetItems,
     selectedCircleFilter,
     activeCategory,
+    deferredSearchQuery,
   ]);
 
   const handleToggleCanvasItem = useCallback(
@@ -596,6 +664,31 @@ export default function OutfitBuilderClient({
     },
     [maxCanvasPieces, outfitType, targetCircleId]
   );
+
+  const handleSurpriseMe = useCallback(async () => {
+    if (allBuilderItems.length < 2) return;
+    const { generateRouletteOutfit, getOutfitSignature } = await import(
+      "@/utils/fit-roulette"
+    );
+    const nextPieces = generateRouletteOutfit(allBuilderItems, {
+      excludeSignature: getOutfitSignature(selectedItems),
+    });
+    if (nextPieces.length > 0) {
+      setSelectedItemIds(
+        nextPieces.slice(0, MAX_LOOKBOOK_ITEMS).map((piece) => piece.id)
+      );
+      const firstCircleItem = nextPieces.find((piece) =>
+        Boolean(itemLookupMap.get(piece.id)?.circleId)
+      );
+      const circleId = firstCircleItem
+        ? itemLookupMap.get(firstCircleItem.id)?.circleId
+        : null;
+      if (circleId && !targetCircleId) {
+        setTargetCircleId(circleId);
+      }
+      setFeedback(null);
+    }
+  }, [allBuilderItems, selectedItems, itemLookupMap, targetCircleId]);
 
   const handleOpenSaveModal = () => {
     if (selectedItemIds.length === 0) {
@@ -781,8 +874,8 @@ export default function OutfitBuilderClient({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   className={cn(
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-2xs",
@@ -812,14 +905,31 @@ export default function OutfitBuilderClient({
                 </div>
               </div>
 
-              {selectedItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedItemIds([])}
-                  className="min-h-[36px] rounded-xl border border-hairline bg-surface-subtle px-3 text-[11px] font-bold text-ink-secondary transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95"
-                >
-                  Clear Canvas
-                </button>
+              {((outfitType === "lookbook" && allBuilderItems.length >= 2) ||
+                selectedItems.length > 0) && (
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {outfitType === "lookbook" && allBuilderItems.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={handleSurpriseMe}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-accent/25 bg-accent-soft px-2.5 text-[11px] font-bold whitespace-nowrap text-accent transition hover:bg-accent hover:text-white active:scale-95"
+                      title="Generate a surprise outfit from your wardrobe"
+                    >
+                      <Dices className="h-3.5 w-3.5 shrink-0" />
+                      <span>Surprise Me 🎲</span>
+                    </button>
+                  )}
+
+                  {selectedItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItemIds([])}
+                      className="min-h-[36px] rounded-xl border border-hairline bg-surface-subtle px-3 text-[11px] font-bold whitespace-nowrap text-ink-secondary transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95"
+                    >
+                      Clear Canvas
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -913,7 +1023,9 @@ export default function OutfitBuilderClient({
                 )}
               >
                 <Sparkles className="h-3.5 w-3.5 text-accent" />
-                <span>Save Outfit</span>
+                <span>
+                  {outfitType === "trip" ? "Save Trip List" : "Save Lookbook"}
+                </span>
               </button>
             </div>
           </section>
@@ -1007,6 +1119,22 @@ export default function OutfitBuilderClient({
               })}
             </div>
 
+            {/* Fuzzy Search Bar */}
+            <div className="mt-2.5">
+              <IconInput
+                icon={Search}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  activeClosetTab === "my_closet"
+                    ? "Search my closet by title, category, or #tag..."
+                    : "Search circle closets by title, owner, or #tag..."
+                }
+                aria-label="Search wardrobe garments"
+              />
+            </div>
+
             {/* Garment Selector Grid */}
             <div className="mt-3">
               {displayedSelectorItems.length === 0 ? (
@@ -1020,10 +1148,21 @@ export default function OutfitBuilderClient({
                       : "No matching pieces in Circle Closets"}
                   </p>
                   <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-ink-muted">
-                    {activeClosetTab === "my_closet"
+                    {searchQuery.trim()
+                      ? `No garments match "${searchQuery.trim()}". Try clearing your search or switching filters.`
+                      : activeClosetTab === "my_closet"
                       ? "Upload items in MyDrobe or switch to Circle Closets to style friends' pieces."
                       : "Ask friends to share items into your circles to mix them into lookbooks!"}
                   </p>
+                  {searchQuery.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="mt-3 min-h-[36px] rounded-xl border border-hairline bg-surface-subtle px-3.5 text-xs font-bold text-ink transition hover:border-hairline-strong active:scale-95"
+                    >
+                      Clear Search
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">

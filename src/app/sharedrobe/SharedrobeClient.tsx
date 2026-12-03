@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useTransition } from "react";
+import React, { useState, useEffect, useTransition, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,10 +20,12 @@ import {
   Shield,
   ChevronRight,
   AlertCircle,
+  Share2,
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import BottomNav from "@/components/BottomNav";
 import GarmentImage from "@/components/GarmentImage";
+import { shareViaNativeApi } from "@/utils/share";
 
 const CreateCircleModal = dynamic(
   () => import("@/components/CreateCircleModal"),
@@ -160,11 +162,44 @@ export default function SharedrobeClient({
   const [isPending, startTransition] = useTransition();
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
 
-  const totalPendingRequests =
-    initialIncomingFriendRequests.length + initialIncomingCircleRequests.length;
+  // Optimistic client overlays (0ms feedback without useEffect prop sync)
+  const [dismissedFriendRequestIds, setDismissedFriendRequestIds] = useState<
+    Set<string>
+  >(() => new Set());
+  const [dismissedCircleRequestIds, setDismissedCircleRequestIds] = useState<
+    Set<string>
+  >(() => new Set());
+  const [removedMemberIds, setRemovedMemberIds] = useState<Set<string>>(
+    () => new Set()
+  );
 
-  const approvedCircles = initialCircles.filter((c) => c.status === "approved");
-  const pendingCircles = initialCircles.filter((c) => c.status === "pending");
+  const visibleIncomingFriendRequests = useMemo(
+    () =>
+      initialIncomingFriendRequests.filter(
+        (req) => !dismissedFriendRequestIds.has(req.friendshipId)
+      ),
+    [initialIncomingFriendRequests, dismissedFriendRequestIds]
+  );
+
+  const visibleIncomingCircleRequests = useMemo(
+    () =>
+      initialIncomingCircleRequests.filter(
+        (req) => !dismissedCircleRequestIds.has(req.membershipId)
+      ),
+    [initialIncomingCircleRequests, dismissedCircleRequestIds]
+  );
+
+  const approvedCircles = useMemo(
+    () => initialCircles.filter((c) => c.status === "approved"),
+    [initialCircles]
+  );
+  const pendingCircles = useMemo(
+    () => initialCircles.filter((c) => c.status === "pending"),
+    [initialCircles]
+  );
+
+  const totalPendingRequests =
+    visibleIncomingFriendRequests.length + visibleIncomingCircleRequests.length;
 
   // Debounced search effect (asynchronous callback updates only)
   useEffect(() => {
@@ -215,20 +250,63 @@ export default function SharedrobeClient({
     }, 4000);
   };
 
+  const handleShareInvite = async () => {
+    const res = await shareViaNativeApi({
+      title: "Join me on ShareDrobe",
+      text: "Join my sharing circle on ShareDrobe so we can swap & borrow closets! ✨",
+      url: "/sharedrobe",
+    });
+    if (res.shared) {
+      showFeedback("success", res.message);
+    } else if (res.message !== "Share cancelled.") {
+      showFeedback("error", res.message);
+    }
+  };
+
   // Actions
   const handleRespondFriend = (
     friendshipId: string,
     action: "accept" | "decline"
   ) => {
+    setDismissedFriendRequestIds((prev) => {
+      const next = new Set(prev);
+      next.add(friendshipId);
+      return next;
+    });
+    const rollback = () => {
+      setDismissedFriendRequestIds((prev) => {
+        const next = new Set(prev);
+        next.delete(friendshipId);
+        return next;
+      });
+    };
+
     setActiveActionId(friendshipId);
     startTransition(async () => {
-      const res = await respondToFriendRequest(friendshipId, action);
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback("success", res.message);
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
+      try {
+        const res = await respondToFriendRequest(friendshipId, action);
+        setActiveActionId(null);
+        if (res.success) {
+          if (action === "accept") {
+            setSearchResults((prev) => ({
+              ...prev,
+              profiles: prev.profiles.map((p) =>
+                p.friendshipId === friendshipId
+                  ? { ...p, friendshipStatus: "accepted" }
+                  : p
+              ),
+            }));
+          }
+          showFeedback("success", res.message);
+          router.refresh();
+        } else {
+          rollback();
+          showFeedback("error", res.error);
+        }
+      } catch {
+        setActiveActionId(null);
+        rollback();
+        showFeedback("error", "Failed to respond to friend request.");
       }
     });
   };
@@ -237,15 +315,35 @@ export default function SharedrobeClient({
     membershipId: string,
     decision: "approve" | "reject"
   ) => {
+    setDismissedCircleRequestIds((prev) => {
+      const next = new Set(prev);
+      next.add(membershipId);
+      return next;
+    });
+    const rollback = () => {
+      setDismissedCircleRequestIds((prev) => {
+        const next = new Set(prev);
+        next.delete(membershipId);
+        return next;
+      });
+    };
+
     setActiveActionId(membershipId);
     startTransition(async () => {
-      const res = await respondToCircleMemberRequest(membershipId, decision);
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback("success", res.message);
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
+      try {
+        const res = await respondToCircleMemberRequest(membershipId, decision);
+        setActiveActionId(null);
+        if (res.success) {
+          showFeedback("success", res.message);
+          router.refresh();
+        } else {
+          rollback();
+          showFeedback("error", res.error);
+        }
+      } catch {
+        setActiveActionId(null);
+        rollback();
+        showFeedback("error", "Failed to respond to circle request.");
       }
     });
   };
@@ -307,18 +405,38 @@ export default function SharedrobeClient({
     membershipId: string,
     memberName: string
   ) => {
+    setRemovedMemberIds((prev) => {
+      const next = new Set(prev);
+      next.add(membershipId);
+      return next;
+    });
+    const rollback = () => {
+      setRemovedMemberIds((prev) => {
+        const next = new Set(prev);
+        next.delete(membershipId);
+        return next;
+      });
+    };
+
     setActiveActionId(membershipId);
     startTransition(async () => {
-      const res = await removeCircleMember(circleId, membershipId);
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback(
-          "success",
-          `${memberName} was removed from the circle.`
-        );
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
+      try {
+        const res = await removeCircleMember(circleId, membershipId);
+        setActiveActionId(null);
+        if (res.success) {
+          showFeedback(
+            "success",
+            `${memberName} was removed from the circle.`
+          );
+          router.refresh();
+        } else {
+          rollback();
+          showFeedback("error", res.error);
+        }
+      } catch {
+        setActiveActionId(null);
+        rollback();
+        showFeedback("error", "Failed to remove member from circle.");
       }
     });
   };
@@ -404,7 +522,7 @@ export default function SharedrobeClient({
 
               <div className="mt-3 space-y-2.5">
                 {/* Incoming Friend Requests */}
-                {initialIncomingFriendRequests.map((req) => (
+                {visibleIncomingFriendRequests.map((req) => (
                   <div
                     key={req.friendshipId}
                     className="flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface p-3 shadow-card"
@@ -461,7 +579,7 @@ export default function SharedrobeClient({
                 ))}
 
                 {/* Incoming Circle Member Requests (Admin approval) */}
-                {initialIncomingCircleRequests.map((req) => (
+                {visibleIncomingCircleRequests.map((req) => (
                   <div
                     key={req.membershipId}
                     className="flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface p-3 shadow-card"
@@ -597,13 +715,6 @@ export default function SharedrobeClient({
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                   ACTIVE CIRCLES ({approvedCircles.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-accent-soft hover:text-accent"
-                >
-                  <Plus size={12} strokeWidth={2.5} /> New Circle
-                </button>
               </div>
 
               {/* Approved circles list */}
@@ -631,14 +742,25 @@ export default function SharedrobeClient({
                 <div className="space-y-3">
                   {approvedCircles.map((circle, circleIdx) => {
                     const isExpanded = expandedCircleId === circle.id;
-                    const circleMembers = circle.members || [];
+                    const rawMembers = circle.members || [];
+                    const circleMembers = rawMembers.filter(
+                      (m) => !removedMemberIds.has(m.membershipId)
+                    );
+                    const removedInCircleCount =
+                      rawMembers.length - circleMembers.length;
+                    const effectiveMemberCount =
+                      circleMembers.length > 0
+                        ? circleMembers.length
+                        : Math.max(
+                            1,
+                            circle.memberCount - removedInCircleCount
+                          );
                     const circleItems = circle.items || [];
                     const isCircleAdmin = circle.role === "admin";
-                    const visibleMembers = circleMembers.slice(0, 4);
+                    const visibleMembers = circleMembers.slice(0, 3);
                     const overflowMembers = Math.max(
                       0,
-                      (circleMembers.length || circle.memberCount) -
-                        visibleMembers.length
+                      effectiveMemberCount - visibleMembers.length
                     );
                     const previewItems = circleItems.slice(0, 3);
                     const overflowItems = Math.max(
@@ -651,12 +773,9 @@ export default function SharedrobeClient({
                         key={circle.id}
                         className="group overflow-hidden rounded-[24px] border border-hairline bg-surface shadow-card transition hover:border-accent/50 hover:shadow-editorial"
                       >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedCircleId(isExpanded ? null : circle.id)
-                          }
-                          aria-expanded={isExpanded}
+                        <Link
+                          href={`/sharedrobe/${circle.id}`}
+                          prefetch={true}
                           className="w-full flex items-center justify-between p-4 text-left"
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -680,8 +799,8 @@ export default function SharedrobeClient({
                                     circle.sharedItemCount === 1
                                       ? "look"
                                       : "looks"
-                                  } • ${circle.memberCount} ${
-                                    circle.memberCount === 1
+                                  } • ${effectiveMemberCount} ${
+                                    effectiveMemberCount === 1
                                       ? "member"
                                       : "members"
                                   }`}
@@ -690,21 +809,16 @@ export default function SharedrobeClient({
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                            <ChevronRight
-                              className={cn(
-                                "h-4 w-4 text-ink-muted transition duration-200",
-                                isExpanded && "rotate-90 text-ink"
-                              )}
-                            />
+                            <ChevronRight className="h-4 w-4 text-ink-muted transition duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
                           </div>
-                        </button>
+                        </Link>
 
-                        {/* Compact Member Avatar Bar + Circle Item Preview Strip */}
-                        <div className="flex items-center justify-between gap-2 border-t border-hairline/70 bg-surface-subtle/35 px-4 py-2.5">
-                          {/* Compact Member Avatar Bar */}
-                          <div className="flex items-center min-w-0">
-                            {visibleMembers.length > 0 ? (
-                              <div className="flex items-center -space-x-1.5">
+                        {/* Compact Member Avatar Bar + Circle Item Preview Strip + Footer Actions */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline/70 bg-surface-subtle/35 px-4 py-2.5">
+                          {/* Compact Member Avatar Bar + Item Preview Strip */}
+                          <div className="flex items-center gap-2 min-w-0">
+                            {visibleMembers.length > 0 && (
+                              <div className="flex items-center -space-x-1.5 shrink-0">
                                 {visibleMembers.map((m) => (
                                   <span
                                     key={m.membershipId}
@@ -729,16 +843,8 @@ export default function SharedrobeClient({
                                   </span>
                                 )}
                               </div>
-                            ) : (
-                              <span className="font-mono text-[10px] font-semibold text-ink-muted">
-                                {circle.memberCount}{" "}
-                                {circle.memberCount === 1 ? "member" : "members"}
-                              </span>
                             )}
-                          </div>
 
-                          {/* Circle Item Preview Strip + Direct Closet Link */}
-                          <div className="flex items-center gap-2 shrink-0">
                             {previewItems.length > 0 && (
                               <div
                                 className="flex items-center gap-1"
@@ -765,6 +871,29 @@ export default function SharedrobeClient({
                                 )}
                               </div>
                             )}
+                          </div>
+
+                          {/* Member Accordion Toggle + Direct Closet Link */}
+                          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedCircleId(isExpanded ? null : circle.id)
+                              }
+                              aria-expanded={isExpanded}
+                              className={cn(
+                                "inline-flex min-h-[36px] items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[10px] font-bold transition active:scale-95",
+                                isExpanded
+                                  ? "border-ink bg-ink/10 text-ink"
+                                  : "border-hairline bg-surface text-ink-secondary shadow-card hover:border-ink hover:text-ink"
+                              )}
+                            >
+                              <Users size={11} className="shrink-0 text-accent" />
+                              <span>
+                                Members (
+                                {circleMembers.length || circle.memberCount})
+                              </span>
+                            </button>
 
                             <Link
                               href={`/sharedrobe/${circle.id}`}
@@ -828,6 +957,7 @@ export default function SharedrobeClient({
 
                                 <Link
                                   href={`/sharedrobe/${circle.id}`}
+                                  prefetch={true}
                                   className="flex min-h-[44px] items-center gap-1 rounded-xl bg-ink px-3.5 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
                                 >
                                   <span>Enter Circle Closet →</span>
@@ -960,17 +1090,28 @@ export default function SharedrobeClient({
           {/* TAB 2: MY FRIENDS */}
           {activeTab === "friends" && (
             <div className="mt-4 flex-1 space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted truncate">
                   CONNECTED FRIENDS ({initialFriends.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("search")}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-accent-soft hover:text-accent"
-                >
-                  <UserPlus size={12} strokeWidth={2.5} /> Add Friends
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleShareInvite}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-hairline bg-surface px-2.5 font-mono text-[10px] font-bold text-ink shadow-card transition hover:border-accent hover:text-accent active:scale-95"
+                    title="Share ShareDrobe invite link"
+                  >
+                    <Share2 size={12} strokeWidth={2.5} className="text-accent" />
+                    <span>Share Invite</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("search")}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-accent-soft hover:text-accent"
+                  >
+                    <UserPlus size={12} strokeWidth={2.5} /> Add Friends
+                  </button>
+                </div>
               </div>
 
               {initialFriends.length === 0 ? (
@@ -1295,7 +1436,7 @@ export default function SharedrobeClient({
         </div>
 
         {/* Persistent Bottom Nav Docked as Part of the Screen */}
-        <BottomNav />
+        <BottomNav pendingBadgeCount={totalPendingRequests} />
       </main>
 
       {/* Create Circle Modal */}

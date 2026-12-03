@@ -3,14 +3,18 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shirt, Users, User } from "lucide-react";
+import { Shirt, Users, Sparkles, User } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 interface BottomNavProps {
   className?: string;
+  pendingBadgeCount?: number;
 }
 
-export default function BottomNav({ className }: BottomNavProps) {
+export default function BottomNav({
+  className,
+  pendingBadgeCount = 0,
+}: BottomNavProps) {
   const pathname = usePathname();
   const [pendingNav, setPendingNav] = useState<{
     from: string;
@@ -20,12 +24,10 @@ export default function BottomNav({ className }: BottomNavProps) {
   const activePath =
     pendingNav && pendingNav.from === pathname ? pendingNav.target : pathname;
 
-  const isMyDrobe =
-    activePath === "/" ||
-    activePath.startsWith("/items") ||
-    activePath.startsWith("/outfits");
-  const isProfile = activePath.startsWith("/profile");
+  const isMyDrobe = activePath === "/" || activePath.startsWith("/items");
   const isShareDrobe = activePath.startsWith("/sharedrobe");
+  const isStudio = activePath.startsWith("/outfits");
+  const isProfile = activePath.startsWith("/profile");
 
   const handleTabPress = (target: string) => {
     if (pathname !== target) {
@@ -37,7 +39,7 @@ export default function BottomNav({ className }: BottomNavProps) {
     <nav
       aria-label="Main Navigation"
       className={cn(
-        "sticky bottom-0 z-30 mt-auto flex w-full items-center justify-between gap-2 border-t border-hairline/90 bg-canvas/96 px-4 pt-2 pb-safe sm:rounded-b-[35px]",
+        "sticky bottom-0 z-30 mt-auto grid w-full grid-cols-4 items-center gap-1.5 border-t border-hairline/90 bg-canvas/96 px-3 pt-2 pb-safe sm:rounded-b-[35px]",
         className
       )}
     >
@@ -47,7 +49,7 @@ export default function BottomNav({ className }: BottomNavProps) {
         prefetch={true}
         onClick={() => handleTabPress("/")}
         className={cn(
-          "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
+          "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isMyDrobe
             ? "bg-ink text-white shadow-card"
             : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
@@ -70,13 +72,23 @@ export default function BottomNav({ className }: BottomNavProps) {
         prefetch={true}
         onClick={() => handleTabPress("/sharedrobe")}
         className={cn(
-          "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
+          "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isShareDrobe
             ? "bg-ink text-white shadow-card"
             : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
         )}
       >
-        <Users className="h-4 w-4 stroke-[2.3]" />
+        <div className="relative">
+          <Users className="h-4 w-4 stroke-[2.3]" />
+          {pendingBadgeCount > 0 && (
+            <span
+              aria-label={`${pendingBadgeCount} pending social requests`}
+              className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-coral px-1 font-mono text-[9px] font-extrabold text-white shadow-xs"
+            >
+              {pendingBadgeCount > 9 ? "9+" : pendingBadgeCount}
+            </span>
+          )}
+        </div>
         <span
           className={cn(
             "text-[10px] tracking-tight",
@@ -87,13 +99,36 @@ export default function BottomNav({ className }: BottomNavProps) {
         </span>
       </Link>
 
-      {/* Nav 3: Profile */}
+      {/* Nav 3: Studio */}
+      <Link
+        href="/outfits/builder"
+        prefetch={true}
+        onClick={() => handleTabPress("/outfits/builder")}
+        className={cn(
+          "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
+          isStudio
+            ? "bg-ink text-white shadow-card"
+            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+        )}
+      >
+        <Sparkles className="h-4 w-4 stroke-[2.3]" />
+        <span
+          className={cn(
+            "text-[10px] tracking-tight",
+            isStudio ? "font-bold" : "font-semibold"
+          )}
+        >
+          Studio
+        </span>
+      </Link>
+
+      {/* Nav 4: Profile */}
       <Link
         href="/profile"
         prefetch={true}
         onClick={() => handleTabPress("/profile")}
         className={cn(
-          "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
+          "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isProfile
             ? "bg-ink text-white shadow-card"
             : "text-ink-muted hover:bg-surface-subtle hover:text-ink"

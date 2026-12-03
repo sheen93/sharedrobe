@@ -12,12 +12,36 @@ export default async function ProfilePage() {
     redirect("/login");
   }
 
-  const [{ data: profile }] = await Promise.all([
+  const [
+    { data: profile },
+    { count: totalItems },
+    { count: lentOutItems },
+    { count: circlesCount },
+    { count: outfitsCount },
+  ] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, top_size, bottom_size, shoe_size, updated_at")
       .eq("id", user.id)
       .maybeSingle(),
+    supabase
+      .from("items")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id),
+    supabase
+      .from("items")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .eq("status", "Lent Out"),
+    supabase
+      .from("circle_members")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "approved"),
+    supabase
+      .from("outfits")
+      .select("id", { count: "exact", head: true })
+      .eq("creator_id", user.id),
   ]);
 
   const initialFullName =
@@ -33,6 +57,12 @@ export default async function ProfilePage() {
       initialTopSize={profile?.top_size || ""}
       initialBottomSize={profile?.bottom_size || ""}
       initialShoeSize={profile?.shoe_size || ""}
+      closetStats={{
+        totalItems: totalItems ?? 0,
+        lentOutItems: lentOutItems ?? 0,
+        circlesCount: circlesCount ?? 0,
+        outfitsCount: outfitsCount ?? 0,
+      }}
     />
   );
 }

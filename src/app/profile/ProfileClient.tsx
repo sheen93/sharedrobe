@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import {
   User,
   Mail,
@@ -16,6 +17,9 @@ import {
   Sparkles,
   Loader2,
   Ruler,
+  Users,
+  Layers,
+  ArrowUpRight,
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import FieldCard from "@/components/ui/FieldCard";
@@ -26,6 +30,14 @@ import BottomNav from "@/components/BottomNav";
 import InstallPwaPrompt from "@/components/InstallPwaPrompt";
 import { updateProfile, updatePassword, signOut, updateUserSizes } from "./actions";
 import { createInitialFormState } from "@/utils/auth/form-state";
+import { cn } from "@/utils/cn";
+
+export interface ProfileClosetStats {
+  totalItems: number;
+  lentOutItems: number;
+  circlesCount: number;
+  outfitsCount: number;
+}
 
 interface ProfileClientProps {
   initialFullName: string;
@@ -34,7 +46,19 @@ interface ProfileClientProps {
   initialTopSize?: string;
   initialBottomSize?: string;
   initialShoeSize?: string;
+  closetStats?: ProfileClosetStats;
 }
+
+const TOP_SIZE_PRESETS = ["XS", "S", "M", "L", "XL"] as const;
+const BOTTOM_SIZE_PRESETS = ["26", "28", "30", "S", "M", "L"] as const;
+const SHOE_SIZE_PRESETS = [
+  "US 6",
+  "US 7",
+  "US 8",
+  "US 9",
+  "US 10",
+  "US 11",
+] as const;
 
 export default function ProfileClient({
   initialFullName,
@@ -43,6 +67,7 @@ export default function ProfileClient({
   initialTopSize = "",
   initialBottomSize = "",
   initialShoeSize = "",
+  closetStats,
 }: ProfileClientProps) {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
@@ -95,18 +120,93 @@ export default function ProfileClient({
   );
 
   const formatLastUpdated = (dateStr?: string) => {
-    if (!dateStr) return "Updated recently";
+    if (!dateStr) return "Last updated recently";
     try {
       const date = new Date(dateStr);
-      return `Updated ${date.toLocaleDateString("en-US", {
+      if (Number.isNaN(date.getTime())) return "Last updated recently";
+      return `Last updated ${date.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       })}`;
     } catch {
-      return "Updated recently";
+      return "Last updated recently";
     }
   };
+
+  const stats = closetStats ?? {
+    totalItems: 0,
+    lentOutItems: 0,
+    circlesCount: 0,
+    outfitsCount: 0,
+  };
+
+  const snapshotTiles = [
+    {
+      label: "Pieces",
+      count: stats.totalItems,
+      href: "/",
+      icon: Shirt,
+      badgeClass: "bg-surface-subtle text-ink",
+    },
+    {
+      label: "Circles",
+      count: stats.circlesCount,
+      href: "/sharedrobe",
+      icon: Users,
+      badgeClass: "bg-accent-soft text-accent",
+    },
+    {
+      label: "Lookbooks",
+      count: stats.outfitsCount,
+      href: "/outfits/builder",
+      icon: Layers,
+      badgeClass: "bg-sage-soft text-sage",
+    },
+    {
+      label: "Lent Out",
+      count: stats.lentOutItems,
+      href: "/",
+      icon: ArrowUpRight,
+      badgeClass:
+        stats.lentOutItems > 0
+          ? "bg-coral-soft text-coral"
+          : "bg-surface-subtle text-ink-muted",
+    },
+  ];
+
+  const sizeFieldConfigs = [
+    {
+      id: "top-size",
+      label: "Top / Shirt Size",
+      hint: "e.g., S, M, L, US 6",
+      placeholder: "e.g., M or US 6",
+      icon: Shirt,
+      value: topSize,
+      setValue: setTopSize,
+      presets: TOP_SIZE_PRESETS,
+    },
+    {
+      id: "bottom-size",
+      label: "Bottom / Waist Size",
+      hint: "e.g., 28, 30, M, US 4",
+      placeholder: "e.g., 28 or M",
+      icon: Sparkles,
+      value: bottomSize,
+      setValue: setBottomSize,
+      presets: BOTTOM_SIZE_PRESETS,
+    },
+    {
+      id: "shoe-size",
+      label: "Footwear Size",
+      hint: "e.g., US 8, 39, 8.5",
+      placeholder: "e.g., US 8 or 39",
+      icon: Footprints,
+      value: shoeSize,
+      setValue: setShoeSize,
+      presets: SHOE_SIZE_PRESETS,
+    },
+  ];
 
   const displayInitials =
     (initialFullName || email || "SD")
@@ -149,6 +249,39 @@ export default function ProfileClient({
             <span className="shrink-0 rounded-full bg-sage/20 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
               Verified
             </span>
+          </section>
+
+          {/* Compact 4-tile Closet Snapshot */}
+          <section
+            aria-label="Closet Snapshot"
+            className="mt-3 grid grid-cols-4 gap-2"
+          >
+            {snapshotTiles.map((tile) => {
+              const TileIcon = tile.icon;
+              return (
+                <Link
+                  key={tile.label}
+                  href={tile.href}
+                  prefetch={true}
+                  className="group flex min-h-[74px] flex-col items-center justify-center rounded-[18px] border border-hairline bg-surface px-1.5 py-2.5 text-center shadow-card transition hover:border-hairline-strong hover:bg-surface-subtle/50 active:scale-[0.97]"
+                >
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 items-center justify-center rounded-lg",
+                      tile.badgeClass
+                    )}
+                  >
+                    <TileIcon className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                  <span className="mt-1 font-display text-base font-bold leading-none text-ink">
+                    {tile.count}
+                  </span>
+                  <span className="mt-1 truncate font-mono text-[9px] font-bold uppercase tracking-wider text-ink-muted group-hover:text-ink">
+                    {tile.label}
+                  </span>
+                </Link>
+              );
+            })}
           </section>
 
           <div className="mt-4 space-y-4">
@@ -235,71 +368,54 @@ export default function ProfileClient({
               )}
 
               <form onSubmit={handleSaveSizes} className="mt-3.5 space-y-3">
-                {/* Top Size */}
-                <div>
-                  <label
-                    htmlFor="top-size"
-                    className="mb-1.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink"
-                  >
-                    <span>Top / Shirt Size</span>
-                    <span className="font-mono text-[10px] font-medium text-ink-muted">
-                      e.g., S, M, L, US 6
-                    </span>
-                  </label>
-                  <IconInput
-                    id="top-size"
-                    type="text"
-                    value={topSize}
-                    onChange={(e) => setTopSize(e.target.value)}
-                    placeholder="e.g., M or US 6"
-                    icon={Shirt}
-                    disabled={isSavingSizes}
-                  />
-                </div>
-
-                {/* Bottom Size */}
-                <div>
-                  <label
-                    htmlFor="bottom-size"
-                    className="mb-1.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink"
-                  >
-                    <span>Bottom / Waist Size</span>
-                    <span className="font-mono text-[10px] font-medium text-ink-muted">
-                      e.g., 28, 30, M, US 4
-                    </span>
-                  </label>
-                  <IconInput
-                    id="bottom-size"
-                    type="text"
-                    value={bottomSize}
-                    onChange={(e) => setBottomSize(e.target.value)}
-                    placeholder="e.g., 28 or M"
-                    icon={Sparkles}
-                    disabled={isSavingSizes}
-                  />
-                </div>
-
-                {/* Shoe Size */}
-                <div>
-                  <label
-                    htmlFor="shoe-size"
-                    className="mb-1.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink"
-                  >
-                    <span>Footwear Size</span>
-                    <span className="font-mono text-[10px] font-medium text-ink-muted">
-                      e.g., US 8, 39, 8.5
-                    </span>
-                  </label>
-                  <IconInput
-                    id="shoe-size"
-                    type="text"
-                    value={shoeSize}
-                    onChange={(e) => setShoeSize(e.target.value)}
-                    placeholder="e.g., US 8 or 39"
-                    icon={Footprints}
-                    disabled={isSavingSizes}
-                  />
-                </div>
+                {sizeFieldConfigs.map((field) => (
+                  <div key={field.id}>
+                    <label
+                      htmlFor={field.id}
+                      className="mb-1.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink"
+                    >
+                      <span>{field.label}</span>
+                      <span className="font-mono text-[10px] font-medium text-ink-muted">
+                        {field.hint}
+                      </span>
+                    </label>
+                    <IconInput
+                      id={field.id}
+                      type="text"
+                      value={field.value}
+                      onChange={(e) => field.setValue(e.target.value)}
+                      placeholder={field.placeholder}
+                      icon={field.icon}
+                      disabled={isSavingSizes}
+                    />
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {field.presets.map((preset) => {
+                        const isActive =
+                          field.value.trim().toLowerCase() ===
+                          preset.toLowerCase();
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            disabled={isSavingSizes}
+                            aria-pressed={isActive}
+                            onClick={() =>
+                              field.setValue(isActive ? "" : preset)
+                            }
+                            className={cn(
+                              "min-h-[32px] rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition active:scale-95 disabled:opacity-50",
+                              isActive
+                                ? "border-ink bg-ink text-white shadow-2xs"
+                                : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink"
+                            )}
+                          >
+                            {preset}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
 
                 <div className="pt-1">
                   <button
@@ -326,34 +442,26 @@ export default function ProfileClient({
             {/* Download / Install ShareDrobe Mobile App */}
             <InstallPwaPrompt variant="profile-card" />
 
-            {/* Password Card */}
+            {/* Password & Security Card */}
             <section className="rounded-[22px] border border-hairline bg-surface p-4 shadow-card">
-              <div className="mb-2 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-ink">
-                <span>Password</span>
-                <span className="font-mono text-[10px] font-semibold text-accent">
-                  Secured
-                </span>
-              </div>
-              <div className="relative">
-                <input
-                  type="password"
-                  value="••••••••••••"
-                  readOnly
-                  aria-label="Current password mask"
-                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle py-2.5 pr-10 pl-3.5 font-mono text-sm tracking-widest text-ink focus:outline-none"
-                />
-                <div className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-ink-muted">
-                  <Lock className="h-4 w-4" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-subtle text-ink">
+                    <Lock className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                      Password &amp; Security
+                    </h3>
+                    <p className="truncate text-[11px] text-ink-muted">
+                      {formatLastUpdated(updatedAt)}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-2.5 flex items-center justify-between gap-2">
-                <p className="text-[11px] text-ink-muted">
-                  {formatLastUpdated(updatedAt)}
-                </p>
                 <button
                   type="button"
                   onClick={() => setIsChangingPassword(!isChangingPassword)}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl bg-surface-subtle px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-accent-soft hover:text-accent"
+                  className="flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-surface-subtle px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-accent-soft hover:text-accent active:scale-95"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-accent" />
                   <span>{isChangingPassword ? "Cancel" : "Change Password"}</span>

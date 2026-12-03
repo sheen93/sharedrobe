@@ -33,7 +33,6 @@ import {
   ThumbsDown,
   Layers,
   LogOut,
-  Settings2,
   Trophy,
   ScanLine,
   RotateCcw,
@@ -57,6 +56,10 @@ const BorrowRequestModal = dynamic(
 const QRScannerModal = dynamic(() => import("@/components/QRScannerModal"), {
   ssr: false,
 });
+const CircleQuickDropModal = dynamic(
+  () => import("@/components/CircleQuickDropModal"),
+  { ssr: false }
+);
 import { shareViaNativeApi } from "@/utils/share";
 import {
   approveBorrowRequest,
@@ -633,9 +636,9 @@ export default function CircleDetailClient({
   currentUserId,
   currentUserRole,
   members,
-  items,
+  items: initialItems,
   pendingBorrowRequests,
-  activities,
+  activities: initialActivities,
   sosRequests = [],
   myAvailableItems = [],
   analyticsData = null,
@@ -644,21 +647,12 @@ export default function CircleDetailClient({
   insightsSlot,
 }: CircleDetailClientProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
 
   // Wishlist state for optimistic favoriting in circle views
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(
     () => new Set(initialWishlistIds ?? [])
   );
-
-  React.useEffect(() => {
-    if (initialWishlistIds === undefined) {
-      getUserWishlistIds().then((res) => {
-        if (res.success && res.data) {
-          setWishlistIds(new Set(res.data));
-        }
-      });
-    }
-  }, [initialWishlistIds]);
 
   // Search state (Fuzzy title and tags search)
   const [searchQuery, setSearchQuery] = useState("");
@@ -674,21 +668,29 @@ export default function CircleDetailClient({
   const [optimisticSosSuggestions, setOptimisticSosSuggestions] = useState<
     Record<string, SosSuggestionItem[]>
   >({});
+  const [optimisticHandledBorrowIds, setOptimisticHandledBorrowIds] = useState<
+    Set<string>
+  >(() => new Set());
+  const [optimisticCancelledBorrowIds, setOptimisticCancelledBorrowIds] =
+    useState<Set<string>>(() => new Set());
+  const [optimisticItemStatusOverrides, setOptimisticItemStatusOverrides] =
+    useState<
+      Record<
+        string,
+        {
+          status: string;
+          borrowed_by: string | null;
+          borrowerName: string | null;
+        }
+      >
+    >({});
+  const [optimisticResolvedActivityIds, setOptimisticResolvedActivityIds] =
+    useState<Set<string>>(() => new Set());
 
   // User sizes state (hydrated from SSR or fetched on client)
   const [userSizes, setUserSizes] = useState<UserSizes | null>(
     initialUserSizes ?? null
   );
-
-  React.useEffect(() => {
-    if (initialUserSizes === undefined) {
-      getUserSizes().then((res) => {
-        if (res.success && res.data) {
-          setUserSizes(res.data);
-        }
-      });
-    }
-  }, [initialUserSizes]);
 
   // SOS state
   const [isSosModalOpen, setIsSosModalOpen] = useState(false);
@@ -711,8 +713,9 @@ export default function CircleDetailClient({
     "closet" | "activity" | "insights"
   >("closet");
 
-  // Contextual QR Scanner for in-person handoffs
+  // Contextual QR Scanner & Quick Drop modals
   const [isCircleScannerOpen, setIsCircleScannerOpen] = useState(false);
+  const [isQuickDropOpen, setIsQuickDropOpen] = useState(false);
 
   // Member Drawer filter state (null = All Closets, string = specific member's userId)
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
@@ -728,17 +731,7 @@ export default function CircleDetailClient({
     []
   );
 
-  // Track seen public_nudge drama signature so the alert banner disappears after checking once
-  const publicNudgeActivities = activities.filter(
-    (act) => act.action_type === "public_nudge"
-  );
-  const publicNudgeCount = publicNudgeActivities.length;
-  const publicNudgeSignature = publicNudgeActivities
-    .map((act) => act.id)
-    .sort()
-    .join(",");
   const dramaStorageKey = `sharedrobe_seen_drama_${circle.id}`;
-
   const [seenDramaSignature, setSeenDramaSignature] = useState<string | null>(
     () => {
       if (typeof window === "undefined") return null;
@@ -750,74 +743,156 @@ export default function CircleDetailClient({
     }
   );
 
-  const markDramaFeedSeen = () => {
-    if (!publicNudgeSignature) return;
-    setSeenDramaSignature(publicNudgeSignature);
-    try {
-      window.localStorage.setItem(dramaStorageKey, publicNudgeSignature);
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
   // Track last visited timestamp for the Activity & Drama feed so the count reflects only new notifications
   const activityStorageKey = `sharedrobe_last_seen_activity_${circle.id}`;
-
-  const [lastSeenActivityTime, setLastSeenActivityTime] = useState<number>(() => {
-    if (typeof window === "undefined") return Date.now();
-    try {
-      const stored = window.localStorage.getItem(activityStorageKey);
-      if (stored) {
-        const parsed = parseInt(stored, 10);
-        if (!isNaN(parsed) && parsed > 0) return parsed;
+  const [lastSeenActivityTime, setLastSeenActivityTime] = useState<number>(
+    () => {
+      if (typeof window === "undefined") return Date.now();
+      try {
+        const stored = window.localStorage.getItem(activityStorageKey);
+        if (stored) {
+          const parsed = parseInt(stored, 10);
+          if (!isNaN(parsed) && parsed > 0) return parsed;
+        }
+        // On initial visit to this circle, initialize to now so historical activities aren't counted as new
+        const now = Date.now();
+        window.localStorage.setItem(activityStorageKey, String(now));
+        return now;
+      } catch {
+        return Date.now();
       }
-      // On initial visit to this circle, initialize to now so historical activities aren't counted as new
-      const now = Date.now();
-      window.localStorage.setItem(activityStorageKey, String(now));
-      return now;
-    } catch {
-      return Date.now();
     }
-  });
+  );
 
-  const markActivityFeedSeen = () => {
-    const now = Date.now();
-    setLastSeenActivityTime(now);
-    try {
-      window.localStorage.setItem(activityStorageKey, String(now));
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const handleSwitchViewTab = (tab: "closet" | "activity" | "insights") => {
-    if (tab === "activity") {
-      markDramaFeedSeen();
-      markActivityFeedSeen();
-    }
-    setActiveViewTab(tab);
-  };
-
-  const hasUnseenPublicNudge =
-    publicNudgeCount > 0 && seenDramaSignature !== publicNudgeSignature;
-
-  // Count unread activities created after the user's last visit to the activity feed
-  const unreadActivityCount =
-    activeViewTab === "activity"
-      ? 0
-      : activities.filter((act) => {
-          const actTime = new Date(act.created_at).getTime();
-          return !isNaN(actTime) && actTime > lastSeenActivityTime;
-        }).length;
-
-  // Feedback banner
+  // Feedback banner & transition tracking
   const [feedback, setFeedback] = useState<{
     tone: "success" | "error";
     text: string;
   } | null>(null);
-
-  const [isPending, startTransition] = useTransition();
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
+
+  // Feed Controls state (2-grid / 3-grid + Comprehensive Sort & Filter)
+  const [circleGridCols, setCircleGridCols] = useState<GridColumns>(2);
+  const [circleFilters, setCircleFilters] =
+    useState<GarmentFilterState>(DEFAULT_GARMENT_FILTERS);
+
+  // Optional client-side hydration fallbacks when SSR props are omitted
+  React.useEffect(() => {
+    if (initialWishlistIds === undefined) {
+      getUserWishlistIds().then((res) => {
+        if (res.success && res.data) {
+          setWishlistIds(new Set(res.data));
+        }
+      });
+    }
+  }, [initialWishlistIds]);
+
+  React.useEffect(() => {
+    if (initialUserSizes === undefined) {
+      getUserSizes().then((res) => {
+        if (res.success && res.data) {
+          setUserSizes(res.data);
+        }
+      });
+    }
+  }, [initialUserSizes]);
+
+  // Apply optimistic status overrides onto SSR items in 0ms
+  const items = useMemo(
+    () =>
+      initialItems.map((item) => {
+        const override = optimisticItemStatusOverrides[item.id];
+        return override ? { ...item, ...override } : item;
+      }),
+    [initialItems, optimisticItemStatusOverrides]
+  );
+
+  // Filter out optimistically resolved public call-outs from activities in 0ms
+  const activities = useMemo(
+    () =>
+      initialActivities.filter(
+        (act) => !optimisticResolvedActivityIds.has(act.id)
+      ),
+    [initialActivities, optimisticResolvedActivityIds]
+  );
+
+  // Owned garment IDs already shared into this circle
+  const mySharedItemIds = useMemo(
+    () =>
+      items
+        .filter((i) => i.owner_id === currentUserId)
+        .map((i) => i.id),
+    [items, currentUserId]
+  );
+
+  // Filtered & sorted garments by selected member drawer and comprehensive filters
+  const drawerFiltered = useMemo(
+    () =>
+      selectedOwnerId
+        ? items.filter((item) => item.owner_id === selectedOwnerId)
+        : items,
+    [items, selectedOwnerId]
+  );
+
+  const filteredItems = useMemo(
+    () =>
+      filterAndSortGarments(
+        drawerFiltered,
+        circleFilters,
+        userSizes,
+        deferredSearchQuery
+      ),
+    [drawerFiltered, circleFilters, userSizes, deferredSearchQuery]
+  );
+
+  // Requests targeting items owned by the current user (filtered by optimistic overlay)
+  const incomingOwnerRequests = useMemo(
+    () =>
+      pendingBorrowRequests.filter(
+        (req) =>
+          req.itemOwnerId === currentUserId &&
+          req.status === "pending" &&
+          !optimisticHandledBorrowIds.has(req.id)
+      ),
+    [pendingBorrowRequests, currentUserId, optimisticHandledBorrowIds]
+  );
+
+  // Set of item IDs where the current user already has a pending borrow request
+  const myPendingRequestedItemIds = useMemo(() => {
+    const ids = new Set<string>();
+    pendingBorrowRequests.forEach((req) => {
+      if (
+        req.requester_id === currentUserId &&
+        req.status === "pending" &&
+        !optimisticHandledBorrowIds.has(req.id) &&
+        !optimisticCancelledBorrowIds.has(req.item_id)
+      ) {
+        ids.add(req.item_id);
+      }
+    });
+    localRequestedItemIds.forEach((id) => {
+      if (!optimisticCancelledBorrowIds.has(id)) {
+        ids.add(id);
+      }
+    });
+    return ids;
+  }, [
+    pendingBorrowRequests,
+    currentUserId,
+    localRequestedItemIds,
+    optimisticHandledBorrowIds,
+    optimisticCancelledBorrowIds,
+  ]);
+
+  // Count how many items each member has shared into this circle
+  const memberItemCounts = useMemo(
+    () =>
+      items.reduce<Record<string, number>>((acc, item) => {
+        acc[item.owner_id] = (acc[item.owner_id] || 0) + 1;
+        return acc;
+      }, {}),
+    [items]
+  );
 
   const showFeedback = useCallback((tone: "success" | "error", text: string) => {
     setFeedback({ tone, text });
@@ -878,6 +953,240 @@ export default function CircleDetailClient({
     },
     [wishlistIds, showFeedback]
   );
+
+  const handleResolveDrama = useCallback(
+    (params: {
+      itemId?: string | null;
+      activityId?: string | null;
+      actionKey: string;
+    }) => {
+      const targetAct = params.activityId
+        ? activities.find((a) => a.id === params.activityId)
+        : null;
+      const targetItemId = params.itemId ?? targetAct?.target_item_id ?? null;
+
+      const prevOverride = targetItemId
+        ? optimisticItemStatusOverrides[targetItemId]
+        : undefined;
+
+      const activityIdsToResolve = activities
+        .filter(
+          (act) =>
+            act.id === params.activityId ||
+            (targetItemId !== null &&
+              act.action_type === "public_nudge" &&
+              act.target_item_id === targetItemId)
+        )
+        .map((act) => act.id);
+
+      if (targetItemId) {
+        setOptimisticItemStatusOverrides((prev) => ({
+          ...prev,
+          [targetItemId]: {
+            status: "Available",
+            borrowed_by: null,
+            borrowerName: null,
+          },
+        }));
+      }
+      if (activityIdsToResolve.length > 0) {
+        setOptimisticResolvedActivityIds((prev) => {
+          const next = new Set(prev);
+          activityIdsToResolve.forEach((id) => next.add(id));
+          return next;
+        });
+      }
+
+      const rollback = () => {
+        if (targetItemId) {
+          setOptimisticItemStatusOverrides((prev) => {
+            const next = { ...prev };
+            if (prevOverride) {
+              next[targetItemId] = prevOverride;
+            } else {
+              delete next[targetItemId];
+            }
+            return next;
+          });
+        }
+        if (activityIdsToResolve.length > 0) {
+          setOptimisticResolvedActivityIds((prev) => {
+            const next = new Set(prev);
+            activityIdsToResolve.forEach((id) => next.delete(id));
+            return next;
+          });
+        }
+      };
+
+      setActiveActionId(params.actionKey);
+      startTransition(async () => {
+        try {
+          const res = await resolveBorrowDrama({
+            itemId: params.itemId,
+            activityId: params.activityId,
+            circleId: circle.id,
+          });
+          setActiveActionId(null);
+          if (res.success) {
+            showFeedback("success", res.message);
+            router.refresh();
+          } else {
+            rollback();
+            showFeedback("error", res.error);
+          }
+        } catch {
+          setActiveActionId(null);
+          rollback();
+          showFeedback("error", "Failed to resolve borrow drama.");
+        }
+      });
+    },
+    [
+      activities,
+      circle.id,
+      optimisticItemStatusOverrides,
+      router,
+      showFeedback,
+    ]
+  );
+
+  const handleCancelBorrow = useCallback(
+    (itemId: string) => {
+      const wasInLocal = localRequestedItemIds.includes(itemId);
+      setOptimisticCancelledBorrowIds((prev) => {
+        const next = new Set(prev);
+        next.add(itemId);
+        return next;
+      });
+      if (wasInLocal) {
+        setLocalRequestedItemIds((prev) =>
+          prev.filter((id) => id !== itemId)
+        );
+      }
+
+      const rollback = () => {
+        setOptimisticCancelledBorrowIds((prev) => {
+          const next = new Set(prev);
+          next.delete(itemId);
+          return next;
+        });
+        if (wasInLocal) {
+          setLocalRequestedItemIds((prev) =>
+            prev.includes(itemId) ? prev : [...prev, itemId]
+          );
+        }
+      };
+
+      const actionKey = `cancel-borrow-${itemId}`;
+      setActiveActionId(actionKey);
+      startTransition(async () => {
+        try {
+          const res = await cancelBorrowRequest({
+            itemId,
+            circleId: circle.id,
+          });
+          setActiveActionId(null);
+          if (res.success) {
+            showFeedback("success", res.message);
+            router.refresh();
+          } else {
+            rollback();
+            showFeedback("error", res.error);
+          }
+        } catch {
+          setActiveActionId(null);
+          rollback();
+          showFeedback("error", "Failed to cancel borrow request.");
+        }
+      });
+    },
+    [circle.id, localRequestedItemIds, router, showFeedback]
+  );
+
+  const handleGarmentCardClick = useCallback(
+    (item: CircleGarmentItem) => {
+      router.push(`/items/${item.id}?from=/sharedrobe/${circle.id}`);
+    },
+    [circle.id, router]
+  );
+
+  const handleShareCircleItem = useCallback(
+    async (item: CircleGarmentItem) => {
+      const res = await shareViaNativeApi({
+        title: item.title,
+        text: `Check out "${item.title}" in ${circle.name} on ShareDrobe!`,
+        url: `/items/${item.id}`,
+      });
+      showFeedback("success", res.message);
+    },
+    [circle.name, showFeedback]
+  );
+
+  const handleOpenBorrowModal = useCallback((item: CircleGarmentItem) => {
+    setBorrowModalItem({
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      image_url: item.image_url,
+      owner_id: item.owner_id,
+      ownerName: item.ownerName,
+      status: item.status,
+    });
+  }, []);
+
+  // Derived view state
+  const selectedMember = selectedOwnerId
+    ? members.find((m) => m.userId === selectedOwnerId) || null
+    : null;
+
+  const publicNudgeActivities = activities.filter(
+    (act) => act.action_type === "public_nudge"
+  );
+  const publicNudgeCount = publicNudgeActivities.length;
+  const publicNudgeSignature = publicNudgeActivities
+    .map((act) => act.id)
+    .sort()
+    .join(",");
+
+  const hasUnseenPublicNudge =
+    publicNudgeCount > 0 && seenDramaSignature !== publicNudgeSignature;
+
+  // Count unread activities created after the user's last visit to the activity feed
+  const unreadActivityCount =
+    activeViewTab === "activity"
+      ? 0
+      : activities.filter((act) => {
+          const actTime = new Date(act.created_at).getTime();
+          return !isNaN(actTime) && actTime > lastSeenActivityTime;
+        }).length;
+
+  const markDramaFeedSeen = () => {
+    if (!publicNudgeSignature) return;
+    setSeenDramaSignature(publicNudgeSignature);
+    try {
+      window.localStorage.setItem(dramaStorageKey, publicNudgeSignature);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const markActivityFeedSeen = () => {
+    const now = Date.now();
+    setLastSeenActivityTime(now);
+    try {
+      window.localStorage.setItem(activityStorageKey, String(now));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleSwitchViewTab = (tab: "closet" | "activity" | "insights") => {
+    if (tab === "activity") {
+      markDramaFeedSeen();
+      markActivityFeedSeen();
+    }
+    setActiveViewTab(tab);
+  };
 
   const handleCreateSos = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -995,69 +1304,6 @@ export default function CircleDetailClient({
     }
   };
 
-  // Feed Controls state (2-grid / 3-grid + Comprehensive Sort & Filter)
-  const [circleGridCols, setCircleGridCols] = useState<GridColumns>(2);
-  const [circleFilters, setCircleFilters] =
-    useState<GarmentFilterState>(DEFAULT_GARMENT_FILTERS);
-
-  // Filtered & sorted garments by selected member drawer and comprehensive filters
-  const drawerFiltered = useMemo(
-    () =>
-      selectedOwnerId
-        ? items.filter((item) => item.owner_id === selectedOwnerId)
-        : items,
-    [items, selectedOwnerId]
-  );
-
-  const filteredItems = useMemo(
-    () =>
-      filterAndSortGarments(
-        drawerFiltered,
-        circleFilters,
-        userSizes,
-        deferredSearchQuery
-      ),
-    [drawerFiltered, circleFilters, userSizes, deferredSearchQuery]
-  );
-
-  const selectedMember = selectedOwnerId
-    ? members.find((m) => m.userId === selectedOwnerId) || null
-    : null;
-
-  // Requests targeting items owned by the current user
-  const incomingOwnerRequests = useMemo(
-    () =>
-      pendingBorrowRequests.filter(
-        (req) => req.itemOwnerId === currentUserId && req.status === "pending"
-      ),
-    [pendingBorrowRequests, currentUserId]
-  );
-
-  // Set of item IDs where the current user already has a pending borrow request
-  const myPendingRequestedItemIds = useMemo(
-    () =>
-      new Set<string>([
-        ...pendingBorrowRequests
-          .filter(
-            (req) =>
-              req.requester_id === currentUserId && req.status === "pending"
-          )
-          .map((req) => req.item_id),
-        ...localRequestedItemIds,
-      ]),
-    [pendingBorrowRequests, currentUserId, localRequestedItemIds]
-  );
-
-  // Count how many items each member has shared into this circle
-  const memberItemCounts = useMemo(
-    () =>
-      items.reduce<Record<string, number>>((acc, item) => {
-        acc[item.owner_id] = (acc[item.owner_id] || 0) + 1;
-        return acc;
-      }, {}),
-    [items]
-  );
-
   const handleSelectMemberAvatar = (userId: string) => {
     setSelectedOwnerId((prev) => (prev === userId ? null : userId));
   };
@@ -1099,113 +1345,113 @@ export default function CircleDetailClient({
     });
   };
 
-  const handleResolveDrama = useCallback(
-    (params: {
-      itemId?: string | null;
-      activityId?: string | null;
-      actionKey: string;
-    }) => {
-      setActiveActionId(params.actionKey);
-      startTransition(async () => {
-        const res = await resolveBorrowDrama({
-          itemId: params.itemId,
-          activityId: params.activityId,
-          circleId: circle.id,
+  const handleApproveBorrow = (requestId: string) => {
+    const targetReq = pendingBorrowRequests.find((r) => r.id === requestId);
+    const competingIds = targetReq
+      ? pendingBorrowRequests
+          .filter(
+            (r) =>
+              r.item_id === targetReq.item_id &&
+              r.itemOwnerId === currentUserId &&
+              r.status === "pending"
+          )
+          .map((r) => r.id)
+      : [requestId];
+    const idsToHide = competingIds.includes(requestId)
+      ? competingIds
+      : [requestId, ...competingIds];
+    const prevOverride = targetReq
+      ? optimisticItemStatusOverrides[targetReq.item_id]
+      : undefined;
+
+    setOptimisticHandledBorrowIds((prev) => {
+      const next = new Set(prev);
+      idsToHide.forEach((id) => next.add(id));
+      return next;
+    });
+    if (targetReq) {
+      setOptimisticItemStatusOverrides((prev) => ({
+        ...prev,
+        [targetReq.item_id]: {
+          status: "Lent Out",
+          borrowed_by: targetReq.requester_id,
+          borrowerName: targetReq.requesterName,
+        },
+      }));
+    }
+
+    const rollback = () => {
+      setOptimisticHandledBorrowIds((prev) => {
+        const next = new Set(prev);
+        idsToHide.forEach((id) => next.delete(id));
+        return next;
+      });
+      if (targetReq) {
+        setOptimisticItemStatusOverrides((prev) => {
+          const next = { ...prev };
+          if (prevOverride) {
+            next[targetReq.item_id] = prevOverride;
+          } else {
+            delete next[targetReq.item_id];
+          }
+          return next;
         });
+      }
+    };
+
+    setActiveActionId(requestId);
+    startTransition(async () => {
+      try {
+        const res = await approveBorrowRequest(requestId);
         setActiveActionId(null);
         if (res.success) {
           showFeedback("success", res.message);
           router.refresh();
         } else {
+          rollback();
           showFeedback("error", res.error);
         }
-      });
-    },
-    [circle.id, router, showFeedback]
-  );
-
-  const handleApproveBorrow = (requestId: string) => {
-    setActiveActionId(requestId);
-    startTransition(async () => {
-      const res = await approveBorrowRequest(requestId);
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback("success", res.message);
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
+      } catch {
+        setActiveActionId(null);
+        rollback();
+        showFeedback("error", "Failed to approve borrow request.");
       }
     });
   };
 
   const handleRejectBorrow = (requestId: string) => {
+    setOptimisticHandledBorrowIds((prev) => {
+      const next = new Set(prev);
+      next.add(requestId);
+      return next;
+    });
+    const rollback = () => {
+      setOptimisticHandledBorrowIds((prev) => {
+        const next = new Set(prev);
+        next.delete(requestId);
+        return next;
+      });
+    };
+
     setActiveActionId(requestId);
     startTransition(async () => {
-      const res = await rejectBorrowRequest(requestId);
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback("success", "Borrow request declined.");
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
+      try {
+        const res = await rejectBorrowRequest(requestId);
+        setActiveActionId(null);
+        if (res.success) {
+          showFeedback("success", "Borrow request declined.");
+          router.refresh();
+        } else {
+          rollback();
+          showFeedback("error", res.error);
+        }
+      } catch {
+        setActiveActionId(null);
+        rollback();
+        showFeedback("error", "Failed to decline borrow request.");
       }
     });
   };
-
-  const handleCancelBorrow = useCallback(
-    (itemId: string) => {
-      const actionKey = `cancel-borrow-${itemId}`;
-      setActiveActionId(actionKey);
-      startTransition(async () => {
-        const res = await cancelBorrowRequest({
-          itemId,
-          circleId: circle.id,
-        });
-        setActiveActionId(null);
-        if (res.success) {
-          setLocalRequestedItemIds((prev) =>
-            prev.filter((id) => id !== itemId)
-          );
-          showFeedback("success", res.message);
-          router.refresh();
-        } else {
-          showFeedback("error", res.error);
-        }
-      });
-    },
-    [circle.id, router, showFeedback]
-  );
-
-  const handleGarmentCardClick = useCallback(
-    (item: CircleGarmentItem) => {
-      router.push(`/items/${item.id}?from=/sharedrobe/${circle.id}`);
-    },
-    [circle.id, router]
-  );
-
-  const handleShareCircleItem = useCallback(
-    async (item: CircleGarmentItem) => {
-      const res = await shareViaNativeApi({
-        title: item.title,
-        text: `Check out "${item.title}" in ${circle.name} on ShareDrobe!`,
-        url: `/items/${item.id}`,
-      });
-      showFeedback("success", res.message);
-    },
-    [circle.name, showFeedback]
-  );
-
-  const handleOpenBorrowModal = useCallback((item: CircleGarmentItem) => {
-    setBorrowModalItem({
-      id: item.id,
-      title: item.title,
-      category: item.category,
-      image_url: item.image_url,
-      owner_id: item.owner_id,
-      ownerName: item.ownerName,
-      status: item.status,
-    });
-  }, []);
 
   const handleVoteOnLookbook = (outfitId: string, vote: OutfitVoteType) => {
     const serverLookbook = activities.find(
@@ -1314,19 +1560,22 @@ export default function CircleDetailClient({
               <button
                 type="button"
                 onClick={() => setIsManageMembersOpen(true)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink shadow-card transition hover:border-ink active:scale-95"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink shadow-card transition hover:border-ink active:scale-95"
                 title={
                   currentUserRole === "admin"
                     ? "Manage circle members"
                     : "View circle members"
                 }
-                aria-label={
+                aria-label={`${
                   currentUserRole === "admin"
                     ? "Manage circle members"
                     : "View circle members"
-                }
+                } (${members.length})`}
               >
                 <Users className="h-4 w-4 text-accent" />
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full border border-surface bg-ink px-1 font-mono text-[9px] font-extrabold text-white shadow-xs">
+                  {members.length}
+                </span>
               </button>
 
               <button
@@ -1566,38 +1815,24 @@ export default function CircleDetailClient({
                       MEMBER CLOSET DRAWERS ({members.length})
                     </h2>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {selectedOwnerId && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOwnerId(null)}
-                        className="font-mono text-[10px] font-bold text-ink underline hover:text-accent"
-                      >
-                        Show All ({items.length})
-                      </button>
-                    )}
+                  {selectedOwnerId && (
                     <button
                       type="button"
-                      onClick={() => setIsManageMembersOpen(true)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] font-bold text-ink shadow-card transition hover:border-ink"
+                      onClick={() => setSelectedOwnerId(null)}
+                      className="shrink-0 font-mono text-[10px] font-bold text-ink underline hover:text-accent"
                     >
-                      <Settings2 className="h-3 w-3 text-accent" />
-                      <span>
-                        {currentUserRole === "admin"
-                          ? "Manage Members"
-                          : "Members"}
-                      </span>
+                      Show All ({items.length})
                     </button>
-                  </div>
+                  )}
                 </div>
 
-                <div className="mt-2.5 flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-1 no-scrollbar">
+                <div className="mt-2 flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar">
                   {/* "All Closets" Uniform Card */}
                   <button
                     type="button"
                     onClick={() => setSelectedOwnerId(null)}
                     className={cn(
-                      "flex h-[112px] w-[90px] shrink-0 flex-col items-center justify-center rounded-[22px] border p-2.5 text-center transition",
+                      "flex h-[88px] w-[78px] shrink-0 flex-col items-center justify-center rounded-[18px] border p-1.5 text-center transition",
                       selectedOwnerId === null
                         ? "border-ink bg-ink text-white shadow-editorial"
                         : "border-hairline bg-surface text-ink shadow-card hover:border-accent/60"
@@ -1605,7 +1840,7 @@ export default function CircleDetailClient({
                   >
                     <div
                       className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-xs font-extrabold",
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[11px] font-extrabold",
                         selectedOwnerId === null
                           ? "border-white/30 bg-white/15 text-white"
                           : "border-hairline bg-surface-subtle text-ink"
@@ -1613,12 +1848,12 @@ export default function CircleDetailClient({
                     >
                       ALL
                     </div>
-                    <span className="mt-1.5 w-full truncate text-[11px] font-bold">
+                    <span className="mt-1 w-full truncate text-[10px] font-bold leading-tight">
                       All Closets
                     </span>
                     <span
                       className={cn(
-                        "font-mono text-[9px]",
+                        "font-mono text-[9px] leading-tight",
                         selectedOwnerId === null
                           ? "text-white/75"
                           : "text-ink-muted"
@@ -1648,7 +1883,7 @@ export default function CircleDetailClient({
                         onClick={() => handleSelectMemberAvatar(member.userId)}
                         title={`Filter by ${member.fullName}'s garments`}
                         className={cn(
-                          "flex h-[112px] w-[90px] shrink-0 flex-col items-center justify-center rounded-[22px] border p-2.5 text-center transition focus:outline-none",
+                          "flex h-[88px] w-[78px] shrink-0 flex-col items-center justify-center rounded-[18px] border p-1.5 text-center transition focus:outline-none",
                           isSelected
                             ? "border-ink bg-ink text-white shadow-editorial"
                             : "border-hairline bg-surface text-ink shadow-card hover:border-accent/60"
@@ -1657,7 +1892,7 @@ export default function CircleDetailClient({
                         <div className="relative">
                           <div
                             className={cn(
-                              "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-xs font-extrabold uppercase transition",
+                              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[11px] font-extrabold uppercase transition",
                               isSelected
                                 ? "border-white/30 bg-accent text-white"
                                 : isMe
@@ -1669,20 +1904,20 @@ export default function CircleDetailClient({
                           </div>
                           {member.role === "admin" && (
                             <span
-                              className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-white shadow-card"
+                              className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-accent text-white shadow-card"
                               title="Circle Admin"
                             >
-                              <Shield className="h-2.5 w-2.5" />
+                              <Shield className="h-2 w-2" />
                             </span>
                           )}
                         </div>
 
-                        <span className="mt-1.5 w-full truncate text-[11px] font-bold">
+                        <span className="mt-1 w-full truncate text-[10px] font-bold leading-tight">
                           {isMe ? "You" : member.fullName.split(" ")[0]}
                         </span>
                         <span
                           className={cn(
-                            "font-mono text-[9px]",
+                            "font-mono text-[9px] leading-tight",
                             isSelected ? "text-white/75" : "text-ink-muted"
                           )}
                         >
@@ -1778,9 +2013,14 @@ export default function CircleDetailClient({
                         : `All Circle Garments (${filteredItems.length})`}
                     </h2>
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] text-accent font-bold">
-                    Tap item to open ✨
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuickDropOpen(true)}
+                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl bg-ink px-3 py-1.5 font-mono text-[10px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                  >
+                    <Sparkles className="h-3 w-3 shrink-0 text-accent-soft" />
+                    <span>+ Drop Pieces</span>
+                  </button>
                 </div>
 
                 {/* Fuzzy Search Bar (Filters title and tags) */}
@@ -1833,7 +2073,7 @@ export default function CircleDetailClient({
                         ? "Tap another member's avatar above or reset filters to see all garments."
                         : drawerFiltered.length > 0
                         ? "Try clearing filters or switching tags, occasion, or color options."
-                        : "Head to MyDrobe and tap 'Share' on your favorite outfits to start the rotation."}
+                        : "Drop your favorite pieces from MyDrobe straight into this circle to start the rotation."}
                     </p>
                     {searchQuery.trim() ? (
                       <button
@@ -1897,12 +2137,14 @@ export default function CircleDetailClient({
                         <span>Reset All Filters</span>
                       </button>
                     ) : (
-                      <Link
-                        href="/"
-                        className="mt-4 inline-flex min-h-[44px] items-center rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-editorial transition hover:bg-ink-hover"
+                      <button
+                        type="button"
+                        onClick={() => setIsQuickDropOpen(true)}
+                        className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
                       >
-                        Share from MyDrobe →
-                      </Link>
+                        <Sparkles className="h-3.5 w-3.5 text-accent-soft" />
+                        <span>Drop Pieces into Circle</span>
+                      </button>
                     )}
                   </div>
                 ) : (
@@ -2501,7 +2743,15 @@ export default function CircleDetailClient({
           circleId={circle.id}
           circleName={circle.name}
           onSuccess={(message, itemId) => {
-            setLocalRequestedItemIds((prev) => [...prev, itemId]);
+            setOptimisticCancelledBorrowIds((prev) => {
+              if (!prev.has(itemId)) return prev;
+              const next = new Set(prev);
+              next.delete(itemId);
+              return next;
+            });
+            setLocalRequestedItemIds((prev) =>
+              prev.includes(itemId) ? prev : [...prev, itemId]
+            );
             showFeedback("success", message);
             router.refresh();
           }}
@@ -2964,6 +3214,23 @@ export default function CircleDetailClient({
             startTransition(() => {
               router.refresh();
             });
+          }}
+        />
+      )}
+
+      {/* Quick Circle Drop Modal */}
+      {isQuickDropOpen && (
+        <CircleQuickDropModal
+          isOpen={isQuickDropOpen}
+          onClose={() => setIsQuickDropOpen(false)}
+          mode="select-items"
+          circleId={circle.id}
+          circleName={circle.name}
+          availableItems={myAvailableItems}
+          alreadySharedItemIds={mySharedItemIds}
+          onSuccess={(msg) => {
+            showFeedback("success", msg);
+            startTransition(() => router.refresh());
           }}
         />
       )}

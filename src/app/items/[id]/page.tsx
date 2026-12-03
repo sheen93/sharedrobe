@@ -86,6 +86,7 @@ export default async function ItemDetailPage({
       owner_id,
       title,
       category,
+      size,
       image_url,
       tags,
       status,
@@ -303,6 +304,7 @@ export default async function ItemDetailPage({
     ownerId: itemData.owner_id || "",
     title: itemData.title,
     category: itemData.category,
+    size: itemData.size ?? null,
     imageUrl: itemData.image_url,
     tags: Array.isArray(itemData.tags) ? itemData.tags : [],
     status:

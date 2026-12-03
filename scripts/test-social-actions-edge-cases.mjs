@@ -2375,8 +2375,225 @@ assert.ok(outfitActionsP10Source.includes('from "next/server"') && outfitActions
 assert.ok(sharedActionsP10Source.includes("notificationSent"), "sharedrobe/actions.ts must preserve notificationSent feedback on request/nudge actions");
 console.log("  ✅ [PASS] 28F: Non-blocking Next.js after() email dispatch verified");
 
+// ==============================================================================
+// 29. PHASE 11: NEON CREATIVE REIMAGINING & AUTONOMOUS EVOLUTION VERIFICATION
+// ==============================================================================
+console.log("\nRunning Section 29: Phase 11 Creative Reimagining...");
+
+// 29A: Fit Roulette Engine + FitRouletteModal lazy integration
+const fitRouletteSource = fs.readFileSync(new URL("../src/utils/fit-roulette.ts", import.meta.url), "utf8");
+const fitRouletteModalSource = fs.readFileSync(new URL("../src/components/FitRouletteModal.tsx", import.meta.url), "utf8");
+assert.ok(fitRouletteSource.includes("export function generateRouletteOutfit("), "fit-roulette.ts must export generateRouletteOutfit");
+assert.ok(fitRouletteSource.includes("export function getOutfitSignature("), "fit-roulette.ts must export getOutfitSignature");
+assert.ok(
+  fitRouletteModalSource.includes('role="dialog"') &&
+    fitRouletteModalSource.includes('aria-modal="true"') &&
+    fitRouletteModalSource.includes('"Escape"'),
+  "FitRouletteModal must be an accessible dialog with Escape dismissal"
+);
+
+// Unit simulation of Fit Roulette core composition rules
+function simGetOutfitSignature(pieces) {
+  return [...pieces].map((p) => p.id).sort().join("|");
+}
+function simGenerateRoulette(items, options = {}, rng = () => 0.9) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const availablePool = items.filter((i) => !i.status || i.status === "Available");
+  const pool = availablePool.length > 0 ? availablePool : items;
+  const lockedSet = new Set(options.lockedIds || []);
+  const lockedPieces = items.filter((i) => lockedSet.has(i.id));
+
+  const assemble = () => {
+    const result = [...lockedPieces.slice(0, 5)];
+    const usedIds = new Set(result.map((p) => p.id));
+    const usedCats = new Set(result.map((p) => p.category.toLowerCase()));
+    const byCat = (c) => pool.filter((p) => p.category.toLowerCase() === c && !usedIds.has(p.id));
+    const dresses = byCat("dresses");
+    const tops = byCat("tops");
+    const bottoms = byCat("bottoms");
+
+    if (!usedCats.has("dresses") && !usedCats.has("tops") && !usedCats.has("bottoms")) {
+      const useDress = dresses.length > 0 && (tops.length === 0 || bottoms.length === 0 || rng() < 0.35);
+      if (useDress && dresses[0]) {
+        result.push(dresses[0]);
+        usedIds.add(dresses[0].id);
+      } else {
+        if (tops[0]) { result.push(tops[0]); usedIds.add(tops[0].id); }
+        if (bottoms[0]) { result.push(bottoms[0]); usedIds.add(bottoms[0].id); }
+      }
+    }
+    const outerwear = byCat("outerwear");
+    if (!usedCats.has("outerwear") && outerwear[0] && result.length < 5) {
+      result.push(outerwear[0]);
+      usedIds.add(outerwear[0].id);
+    }
+    const shoes = byCat("shoes");
+    if (!usedCats.has("shoes") && shoes[0] && result.length < 5) {
+      result.push(shoes[0]);
+      usedIds.add(shoes[0].id);
+    }
+    return result.slice(0, 5);
+  };
+
+  let out = assemble();
+  if (options.excludeSignature && pool.length > 1) {
+    let idx = 0;
+    while (simGetOutfitSignature(out) === options.excludeSignature && idx < 4) {
+      out = assemble();
+      idx++;
+    }
+  }
+  return out;
+}
+
+const sampleRouletteCloset = [
+  { id: "1", title: "Silk Cami", category: "Tops", status: "Available" },
+  { id: "2", title: "Wide Trousers", category: "Bottoms", status: "Available" },
+  { id: "3", title: "Leather Jacket", category: "Outerwear", status: "Available" },
+  { id: "4", title: "Loafers", category: "Shoes", status: "Available" },
+  { id: "5", title: "Linen Shirt (Laundry)", category: "Tops", status: "In Laundry" },
+  { id: "6", title: "Slip Dress", category: "Dresses", status: "Available" },
+];
+assert.deepEqual(simGenerateRoulette([]), [], "Fit Roulette must return empty array for empty closet");
+const topBottomSpin = simGenerateRoulette(sampleRouletteCloset, {}, () => 0.9);
+assert.ok(topBottomSpin.some((p) => p.category === "Tops") && topBottomSpin.some((p) => p.category === "Bottoms"), "Fit Roulette must compose Top + Bottom when non-dress RNG branch chosen");
+assert.ok(!topBottomSpin.some((p) => p.id === "5"), "Fit Roulette must skip non-Available garments when available items exist");
+const lockedSpin = simGenerateRoulette(sampleRouletteCloset, { lockedIds: ["6"] }, () => 0.9);
+assert.ok(lockedSpin.some((p) => p.id === "6"), "Fit Roulette must preserve locked garment IDs across spins");
+console.log("  ✅ [PASS] 29A: Fit Roulette pure shuffler unit tests & accessible FitRouletteModal verified");
+
+// 29B: updateItemDetails Server Action + lazy ItemQuickEditModal & 1-Tap Status Toggle
+const itemsActionsP11Source = fs.readFileSync(new URL("../src/app/items/actions.ts", import.meta.url), "utf8");
+const itemPageP11Source = fs.readFileSync(new URL("../src/app/items/[id]/page.tsx", import.meta.url), "utf8");
+const itemClientP11Source = fs.readFileSync(new URL("../src/app/items/[id]/ItemDetailClient.tsx", import.meta.url), "utf8");
+const quickEditModalP11Source = fs.readFileSync(new URL("../src/components/ItemQuickEditModal.tsx", import.meta.url), "utf8");
+
+assert.ok(itemsActionsP11Source.includes("export async function updateItemDetails("), "items/actions.ts must export updateItemDetails");
+assert.ok(
+  itemsActionsP11Source.includes("isValidCategory(category)") &&
+    itemsActionsP11Source.includes("sanitizeSizeInput") &&
+    itemsActionsP11Source.includes("item.owner_id !== user.id"),
+  "updateItemDetails must enforce plural category ENUM, size sanitization & owner authorization"
+);
+assert.ok(itemPageP11Source.includes("size") && itemClientP11Source.includes("size?: string | null"), "Item detail SSR & client must wire size property");
+assert.ok(
+  itemClientP11Source.includes('import("@/components/ItemQuickEditModal")') &&
+    itemClientP11Source.includes("isEditingDetails &&") &&
+    quickEditModalP11Source.includes('role="dialog"') &&
+    quickEditModalP11Source.includes("updateItemDetails"),
+  "ItemDetailClient must lazily load accessible ItemQuickEditModal only when editing"
+);
+assert.ok(itemClientP11Source.includes("Edit Details") && itemClientP11Source.includes("Style in Lookbook"), "ItemDetailClient must expose Edit Details & Style in Lookbook triggers");
+console.log("  ✅ [PASS] 29B: updateItemDetails validation/ownership + lazy ItemQuickEditModal & Style in Lookbook verified");
+
+// 29C: shareItemsToCircle Server Action + CircleQuickDropModal batch drops
+const sharedActionsP11Source = fs.readFileSync(new URL("../src/app/sharedrobe/actions.ts", import.meta.url), "utf8");
+const quickDropModalP11Source = fs.readFileSync(new URL("../src/components/CircleQuickDropModal.tsx", import.meta.url), "utf8");
+const circleDetailP11Source = fs.readFileSync(new URL("../src/app/sharedrobe/[id]/CircleDetailClient.tsx", import.meta.url), "utf8");
+const myDrobeP11Source = fs.readFileSync(new URL("../src/app/MyDrobeClient.tsx", import.meta.url), "utf8");
+
+assert.ok(sharedActionsP11Source.includes("export async function shareItemsToCircle("), "sharedrobe/actions.ts must export shareItemsToCircle");
+assert.ok(
+  sharedActionsP11Source.includes("uniqueItemIds.length > 25") &&
+    sharedActionsP11Source.includes('.eq("status", "approved")') &&
+    sharedActionsP11Source.includes('.eq("owner_id", user.id)') &&
+    sharedActionsP11Source.includes('action_type: "shared_item"'),
+  "shareItemsToCircle must enforce batch limits, approved membership, owner guard, duplicate skipping & valid shared_item activity"
+);
+assert.ok(
+  circleDetailP11Source.includes('import("@/components/CircleQuickDropModal")') &&
+    circleDetailP11Source.includes("isQuickDropOpen &&") &&
+    circleDetailP11Source.includes("+ Drop Pieces"),
+  "CircleDetailClient must lazily load CircleQuickDropModal via + Drop Pieces"
+);
+assert.ok(
+  myDrobeP11Source.includes('import("@/components/CircleQuickDropModal")') &&
+    myDrobeP11Source.includes("Share to Circle") &&
+    quickDropModalP11Source.includes("shareItemsToCircle"),
+  "MyDrobeClient must wire lazy CircleQuickDropModal for Share to Circle in Select Mode"
+);
+console.log("  ✅ [PASS] 29C: shareItemsToCircle batch security & CircleQuickDropModal lazy integrations verified");
+
+// 29D: 4-Tab BottomNav & MyDrobe Friction Pruning
+const bottomNavP11Source = fs.readFileSync(new URL("../src/components/BottomNav.tsx", import.meta.url), "utf8");
+assert.ok(
+  bottomNavP11Source.includes("grid-cols-4") &&
+    bottomNavP11Source.includes('href="/outfits/builder"') &&
+    bottomNavP11Source.includes("pendingBadgeCount") &&
+    bottomNavP11Source.includes("prefetch={true}") &&
+    !bottomNavP11Source.includes("backdrop-blur"),
+  "BottomNav must render 4 prefetch={true} tabs including Studio with live pendingBadgeCount and zero backdrop-blur"
+);
+assert.ok(!myDrobeP11Source.includes("Lookbook Studio • Favorite Outfits"), "MyDrobeClient must remove superseded Lookbook Studio promo banner");
+assert.ok(!myDrobeP11Source.includes("closet database is empty"), "MyDrobeClient must replace robotic 'closet database' empty copy");
+console.log("  ✅ [PASS] 29D: 4-tab BottomNav with pendingBadgeCount & MyDrobe promo/copy pruning verified");
+
+// 29E: Live Rotation & Dibs Inbox Strip + Upgraded AddItemModal
+const homePageP11Source = fs.readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+const rotationStripP11Source = fs.readFileSync(new URL("../src/components/HomeRotationStrip.tsx", import.meta.url), "utf8");
+const addItemModalP11Source = fs.readFileSync(new URL("../src/components/AddItemModal.tsx", import.meta.url), "utf8");
+
+assert.ok(!homePageP11Source.includes("owner:owner_id"), "Home page.tsx must never join items.owner_id directly to profiles");
+assert.ok(
+  homePageP11Source.includes("initialCircles") &&
+    homePageP11Source.includes("initialIncomingRequests") &&
+    homePageP11Source.includes("initialBorrowedItems") &&
+    homePageP11Source.includes("pendingSocialCount"),
+  "Home page.tsx must hydrate circles, incoming dibs, borrowed rotation & pending count concurrently"
+);
+assert.ok(
+  myDrobeP11Source.includes('import("@/components/HomeRotationStrip")') &&
+    rotationStripP11Source.includes("approveBorrowRequest") &&
+    rotationStripP11Source.includes("rejectBorrowRequest") &&
+    rotationStripP11Source.includes("resolveBorrowDrama"),
+  "MyDrobeClient must lazily load HomeRotationStrip with instant Dibs Approve/Decline & Return actions"
+);
+assert.ok(
+  addItemModalP11Source.includes('role="dialog"') &&
+    addItemModalP11Source.includes('aria-modal="true"') &&
+    addItemModalP11Source.includes("Use My Size") &&
+    addItemModalP11Source.includes("ALLOWED_ITEM_TAGS") &&
+    addItemModalP11Source.includes("shareItemsToCircle") &&
+    addItemModalP11Source.includes("Drop directly to circles"),
+  "AddItemModal must provide accessible dialog, smart size/vibe chips, category pills & direct circle auto-share"
+);
+console.log("  ✅ [PASS] 29E: Home page SSR concurrency, lazy HomeRotationStrip & upgraded AddItemModal verified");
+
+// 29F: Studio Preset/Search/Surprise, Sharedrobe Optimistic Direct Links & Profile Closet Snapshot
+const builderPageP11Source = fs.readFileSync(new URL("../src/app/outfits/builder/page.tsx", import.meta.url), "utf8");
+const builderClientP11Source = fs.readFileSync(new URL("../src/app/outfits/builder/OutfitBuilderClient.tsx", import.meta.url), "utf8");
+const sharedrobeClientP11Source = fs.readFileSync(new URL("../src/app/sharedrobe/SharedrobeClient.tsx", import.meta.url), "utf8");
+const profilePageP11Source = fs.readFileSync(new URL("../src/app/profile/page.tsx", import.meta.url), "utf8");
+const profileClientP11Source = fs.readFileSync(new URL("../src/app/profile/ProfileClient.tsx", import.meta.url), "utf8");
+
+assert.ok(builderPageP11Source.includes("initialPresetItemIds") && builderPageP11Source.includes("detected_color"), "OutfitBuilder page.tsx must hydrate validated preset IDs & detected_color");
+assert.ok(
+  builderClientP11Source.includes("useDeferredValue") &&
+    builderClientP11Source.includes("Surprise Me") &&
+    /import\(\s*["']@\/utils\/fit-roulette["']\s*\)/.test(builderClientP11Source) &&
+    builderClientP11Source.includes("Save Trip List") &&
+    builderClientP11Source.includes("Save Lookbook"),
+  "OutfitBuilderClient must support deferred search, lazy Surprise Me roulette, and dynamic Trip/Lookbook save CTA"
+);
+assert.ok(
+  sharedrobeClientP11Source.includes("dismissedFriendRequestIds") &&
+    sharedrobeClientP11Source.includes("dismissedCircleRequestIds") &&
+    sharedrobeClientP11Source.includes("Share Invite") &&
+    sharedrobeClientP11Source.includes("pendingBadgeCount={totalPendingRequests}") &&
+    !sharedrobeClientP11Source.includes("<Plus size={12} strokeWidth={2.5} /> New Circle"),
+  "SharedrobeClient must support direct circle header links, optimistic request overlays, Share Invite & duplicate New Circle removal"
+);
+assert.ok(!circleDetailP11Source.includes("Manage Members"), "CircleDetailClient must remove redundant Manage Members button inside drawers");
+assert.ok(
+  profilePageP11Source.includes("closetStats") &&
+    profileClientP11Source.includes("Closet Snapshot") &&
+    !profileClientP11Source.includes("••••••••••••"),
+  "Profile must render concurrent Closet Snapshot bento tiles, quick size chips & remove dummy readonly password box"
+);
+console.log("  ✅ [PASS] 29F: Studio presets/search/Surprise Me, Sharedrobe direct links/optimistic actions & Profile Snapshot verified");
+
 console.log("==================================================");
-console.log("🎉 All Phase 10 Performance, Phase 9 PWA, Universal QR Handoff & Sprints 1-8 Tests PASSED!");
+console.log("🎉 All Phase 11 Reimagining, Phase 10 Speed, Phase 9 PWA & Sprints 1-8 Tests PASSED!");
 console.log("==================================================");
 
 

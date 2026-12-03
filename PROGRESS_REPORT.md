@@ -1273,6 +1273,48 @@ The following five case studies illustrate how the multi-agent team collaborated
   - `console.log` audit in `src/`: **0 matches**
   - `npm run build`: **Compiled in 919ms** (all 12 App Router routes built cleanly)
 
+#### Case Study 14: Phase 11 — Creative Reimagining (`feat/neon-creative-reimagining`) [Complete]
+- **Product Evolution Manifest (Neon Autonomy Audit):**
+  - **ADDED:**
+    1. **4-Tab First-Class Navigation (`BottomNav`):** Elevated `Studio` (`/outfits/builder`) to a dedicated bottom-nav tab alongside `MyDrobe`, `ShareDrobe` (with live `pendingBadgeCount` coral pill), and `Profile`.
+    2. **Fit Roulette (`src/utils/fit-roulette.ts`, `FitRouletteModal` & Studio "Surprise Me"):** 1-tap cohesive outfit generator (prioritizes `Available` items, balances `Dresses` vs `Tops+Bottoms` + `Outerwear`/`Shoes`/`Bags`/`Accessories`, supports per-slot locking, and deep-links into `/outfits/builder?preset=...`).
+    3. **Live Dibs Inbox & Borrowing Strip (`MyDrobePage` / `MyDrobeClient`):** Concurrent SSR hydration + 1-tap Approve/Decline for incoming borrow requests and 1-tap Return for pieces currently borrowed from friends right on the home Closet tab.
+    4. **Quick Circle Drop (`shareItemsToCircle` & `CircleQuickDropModal`):** Batch multi-item closet-to-circle drop drawer usable directly inside Circle closets (`+ Drop Pieces`) and from MyDrobe Select Mode (`Share to Circle`), plus direct circle tagging inside `AddItemModal`.
+    5. **Inline Quick-Edit Details & Instant Status Transitions (`updateItemDetails`, `ItemDetailClient`):** In-place title/plural-category/size editing + 1-tap instant `Available`/`In Laundry` saves + `"Style in Lookbook ✨"` preset shortcut.
+    6. **Profile Closet Snapshot (`ProfilePage` / `ProfileClient`):** 4-tile bento summary (`Pieces`, `Circles`, `Lookbooks`, `Lent Out`) + 1-tap quick size chips.
+  - **CHANGED / RE-ENGINEERED:**
+    1. `AddItemModal`: Replaced native `<select>` with visual plural category pills, added quick size presets + `"Use My Size"` smart fill, quick `#tag` vibe pills, 1-tap auto-title suggestion from Color Thief, `Escape` / `aria-modal="true"`, and optional direct circle auto-share.
+    2. `SharedrobeClient`: Turned circle card headers into direct `<Link prefetch={true}>` navigation triggers with compact `"Members (N)"` footer toggles, added 0ms optimistic friend/circle request acceptance/decline overlays, and added a 1-tap Friends invite share trigger.
+    3. `CircleDetailClient`: Compacted member drawer avatar cards (`h-[88px]`) so shared garments appear higher above the fold, and added 0ms optimistic overlays + rollback on borrow approvals, rejections, cancellations, and drama resolution.
+    4. `OutfitBuilderPage` / `OutfitBuilderClient`: Added `?preset=` UUID hydration from Fit Roulette & Item Detail, deferred fuzzy garment search bar, dynamic `"Save Lookbook"` / `"Save Trip List"` CTA copy, and 1-tap `"Surprise Me 🎲"` shuffler.
+  - **REMOVED / CONSOLIDATED:**
+    1. Removed the tall ~85px `"Lookbook Studio"` promo card in `MyDrobeClient` (superseded by the `Studio` BottomNav tab) and consolidated the separate `Select Mode` row into a unified Quick Actions bar (`Fit Roulette 🎲` + `Select Mode`).
+    2. Replaced robotic empty-closet copy (`"Your closet database is empty"`) with playful Atelier copy (`"Your closet is ready for its first drop ✨"`).
+    3. Removed the duplicate `"+ New Circle"` button in `SharedrobeClient`'s subheader and redundant `"Manage Members"` button in `CircleDetailClient`'s Member Drawers header.
+    4. Removed the wasted readonly `••••••••••••` dummy password input in `ProfileClient` when not actively changing password.
+- **Milestone 1 [PASSED — `tsc`, `lint`, `build` = 0]:**
+  - Created [`src/utils/fit-roulette.ts`](file:///home/sheen/sharedrobe/src/utils/fit-roulette.ts), [`src/components/FitRouletteModal.tsx`](file:///home/sheen/sharedrobe/src/components/FitRouletteModal.tsx), and [`src/components/CircleQuickDropModal.tsx`](file:///home/sheen/sharedrobe/src/components/CircleQuickDropModal.tsx).
+  - Added `updateItemDetails` in [`src/app/items/actions.ts`](file:///home/sheen/sharedrobe/src/app/items/actions.ts) and `shareItemsToCircle` in [`src/app/sharedrobe/actions.ts`](file:///home/sheen/sharedrobe/src/app/sharedrobe/actions.ts) (strict `"use server"` purity).
+  - Upgraded [`src/components/BottomNav.tsx`](file:///home/sheen/sharedrobe/src/components/BottomNav.tsx) to 4 tabs with live `pendingBadgeCount`.
+- **Milestone 2 [PASSED — `tsc`, `lint`, `build` = 0]:**
+  - **Batch A (Closet & Item Flow):** Extended [`src/app/page.tsx`](file:///home/sheen/sharedrobe/src/app/page.tsx) concurrent `Promise.all` with `detected_color`, approved circles, incoming dibs, borrowed rotation items (resolved cleanly via `public.profiles`), and `pendingSocialCount`. Upgraded [`MyDrobeClient.tsx`](file:///home/sheen/sharedrobe/src/app/MyDrobeClient.tsx) with lazy [`HomeRotationStrip.tsx`](file:///home/sheen/sharedrobe/src/components/HomeRotationStrip.tsx), [`FitRouletteModal.tsx`](file:///home/sheen/sharedrobe/src/components/FitRouletteModal.tsx), and [`CircleQuickDropModal.tsx`](file:///home/sheen/sharedrobe/src/components/CircleQuickDropModal.tsx), replaced the tall promo card with a single-row Quick Actions Bar (`Fit Roulette 🎲` + `Select Mode`), and added `Share to Circle` in Select Mode. Upgraded [`AddItemModal.tsx`](file:///home/sheen/sharedrobe/src/components/AddItemModal.tsx) with visual plural category pills, smart quick size + `"Use My Size"` chips, quick `#tag` chips, auto-title suggestion, and direct circle dropping. Upgraded [`items/[id]/page.tsx`](file:///home/sheen/sharedrobe/src/app/items/%5Bid%5D/page.tsx) & [`ItemDetailClient.tsx`](file:///home/sheen/sharedrobe/src/app/items/%5Bid%5D/ItemDetailClient.tsx) with size display, lazy [`ItemQuickEditModal.tsx`](file:///home/sheen/sharedrobe/src/components/ItemQuickEditModal.tsx), 1-tap instant `Available`/`In Laundry` transitions, and `"Style in Lookbook ✨"` preset shortcut.
+  - **Batch B (Social Hub & Circles):** Upgraded [`SharedrobeClient.tsx`](file:///home/sheen/sharedrobe/src/app/sharedrobe/SharedrobeClient.tsx) with direct circle header `<Link prefetch={true}>`, compact `"Members (N)"` footer toggles, 0ms optimistic friend/circle request overlays + rollback, duplicate `"+ New Circle"` removal, and 1-tap Friends invite share. Upgraded [`CircleDetailClient.tsx`](file:///home/sheen/sharedrobe/src/app/sharedrobe/%5Bid%5D/CircleDetailClient.tsx) with lazy `CircleQuickDropModal` (`+ Drop Pieces`), compacted `h-[88px]` member drawers, top-bar member count badge, and 0ms optimistic borrow/drama/cancel overlays + rollback.
+  - **Batch C (Lookbook Studio & Profile):** Upgraded [`outfits/builder/page.tsx`](file:///home/sheen/sharedrobe/src/app/outfits/builder/page.tsx) & [`OutfitBuilderClient.tsx`](file:///home/sheen/sharedrobe/src/app/outfits/builder/OutfitBuilderClient.tsx) with `?preset=` hydration, deferred fuzzy search bar, dynamic `import("@/utils/fit-roulette")` `"Surprise Me 🎲"`, and dynamic `"Save Trip List"` / `"Save Lookbook"` CTA. Upgraded [`profile/page.tsx`](file:///home/sheen/sharedrobe/src/app/profile/page.tsx) & [`ProfileClient.tsx`](file:///home/sheen/sharedrobe/src/app/profile/ProfileClient.tsx) with concurrent `closetStats` 4-tile Closet Snapshot bento strip, 1-tap quick size chips, and compact Password & Security header.
+  - **Measured First Load JS Delta (vs Phase 10 `d7f9941` Baseline):**
+    - `/` (`MyDrobePage`): `151.0 KB` -> **`154.5 KB`** (`+3.5 KB` | still **-67.7%** vs Phase 9 `478.4 KB`)
+    - `/items/[id]`: `124.2 KB` -> **`129.0 KB`** (`+4.8 KB` | still **-76.4%** vs Phase 9 `545.7 KB`)
+    - `/sharedrobe/[id]`: `186.1 KB` -> **`189.7 KB`** (`+3.6 KB` | still **-66.2%** vs Phase 9 `561.2 KB`)
+    - `/sharedrobe`: `117.3 KB` | `/outfits/builder`: `113.4 KB` | `/outfits/[id]`: `109.3 KB` | `/profile`: `89.1 KB` | `/handoff`: `93.9 KB` | `/login`: `59.3 KB`
+- **Milestone 3 [PASSED — `tsc`, `lint`, `test`, `build` = 0]:**
+  - **Dead-Code, Accessibility & Security Hygiene:** Confirmed `0` `console.log` statements and `0` `: any` / `as any` casts across `src/`, and verified `role="dialog"`, `aria-modal="true"`, and `Escape` dismissal across `AddItemModal`, `FitRouletteModal`, `CircleQuickDropModal`, and `ItemQuickEditModal`.
+  - **QA Suite Alignment & Expansion ([`scripts/test-social-actions-edge-cases.mjs`](file:///home/sheen/sharedrobe/scripts/test-social-actions-edge-cases.mjs)):** All existing Sprint 1–8 + Phase 9 + Phase 10 security, RLS, ENUM, storage ownership, crypto expiration, and UI checks retained intact; added Section 29 (`29A–29F`) validating Fit Roulette algorithm rules, `updateItemDetails` bounds & owner auth, `shareItemsToCircle` batch/membership guards, 4-tab `BottomNav`, `MyDrobe` Live Rotation & Dibs Inbox + promo/copy pruning, `AddItemModal` enhancements, Studio `?preset=`/search/Surprise Me, `SharedrobeClient` direct links/optimistic overlays, and `Profile` Closet Snapshot.
+  - **Final Verification Gate (`feat/neon-creative-reimagining`):**
+    - `npx tsc --noEmit`: **0 errors**
+    - `npm run lint`: **0 errors, 0 warnings**
+    - `npm test`: **156/156 passing checks** (`test-upload-edge-cases.mjs` + `test-social-actions-edge-cases.mjs` Sections 1–29)
+    - `console.log` audit in `src/`: **0 matches**
+    - `npm run build`: **Compiled in 464ms** (all 12 App Router routes built cleanly)
+
 ---
 
 ## 10. Multi-Agent Session Resumption & Continuity Guide

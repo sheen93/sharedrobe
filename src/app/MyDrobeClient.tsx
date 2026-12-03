@@ -11,22 +11,33 @@ import React, {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Shirt, Tag, Sparkles, Share2, Check, RotateCcw, Search, Heart, CheckSquare, Clock, Send, User } from "lucide-react";
+import {
+  Plus,
+  Shirt,
+  Tag,
+  Sparkles,
+  Share2,
+  Check,
+  RotateCcw,
+  Search,
+  Heart,
+  CheckSquare,
+  Clock,
+  Send,
+  User,
+  Dices,
+  Users,
+} from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import GarmentImage from "@/components/GarmentImage";
 import InstallPwaPrompt from "@/components/InstallPwaPrompt";
-
-const AddItemModal = dynamic(() => import("@/components/AddItemModal"), {
-  ssr: false,
-});
-const ShareItemModal = dynamic(() => import("@/components/ShareItemModal"), {
-  ssr: false,
-});
+import type {
+  IncomingDibsItem,
+  BorrowedFromFriendItem,
+} from "@/components/HomeRotationStrip";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import IconInput from "@/components/ui/IconInput";
-import FeedControls, {
-  type GridColumns,
-} from "@/components/FeedControls";
+import FeedControls, { type GridColumns } from "@/components/FeedControls";
 import {
   type GarmentFilterState,
   type CategoryFilterOption,
@@ -50,6 +61,25 @@ import {
 } from "@/app/sharedrobe/constants";
 import { shareViaNativeApi } from "@/utils/share";
 import { cn } from "@/utils/cn";
+
+const AddItemModal = dynamic(() => import("@/components/AddItemModal"), {
+  ssr: false,
+});
+const ShareItemModal = dynamic(() => import("@/components/ShareItemModal"), {
+  ssr: false,
+});
+const FitRouletteModal = dynamic(
+  () => import("@/components/FitRouletteModal"),
+  { ssr: false }
+);
+const CircleQuickDropModal = dynamic(
+  () => import("@/components/CircleQuickDropModal"),
+  { ssr: false }
+);
+const HomeRotationStrip = dynamic(
+  () => import("@/components/HomeRotationStrip"),
+  { ssr: false }
+);
 
 export const CATEGORIES = [
   "All",
@@ -75,6 +105,20 @@ export interface WardrobeItem {
   borrowedBy?: string | null;
   borrowerName?: string | null;
   size?: string | null;
+  detected_color?: string | null;
+}
+
+export type { IncomingDibsItem, BorrowedFromFriendItem };
+
+export interface MyDrobeCircleOption {
+  id: string;
+  name: string;
+}
+
+interface ItemPatchEntry {
+  fromStatus: string | undefined;
+  fromBorrowedBy: string | null;
+  patch: Partial<WardrobeItem>;
 }
 
 interface MyDrobeClientProps {
@@ -83,6 +127,10 @@ interface MyDrobeClientProps {
   userSizes?: UserSizes | null;
   initialWishlistItems?: WishlistItemData[];
   initialOverdueItems?: OverdueLentItem[];
+  initialCircles?: MyDrobeCircleOption[];
+  initialIncomingRequests?: IncomingDibsItem[];
+  initialBorrowedItems?: BorrowedFromFriendItem[];
+  pendingSocialCount?: number;
 }
 
 interface ClosetGarmentCardProps {
@@ -215,16 +263,14 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
           </div>
           {item.tags && item.tags.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1">
-              {item.tags
-                .slice(0, gridCols === 3 ? 1 : 2)
-                .map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
-                  >
-                    <Tag size={7} /> #{tag}
-                  </span>
-                ))}
+              {item.tags.slice(0, gridCols === 3 ? 1 : 2).map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
+                >
+                  <Tag size={7} /> #{tag}
+                </span>
+              ))}
             </div>
           )}
         </div>
@@ -335,7 +381,9 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
             title="Remove from wishlist"
             className={cn(
               "absolute z-10 flex items-center justify-center rounded-full bg-surface/95 text-coral shadow-card transition hover:bg-coral-soft active:scale-90",
-              gridCols === 3 ? "top-1.5 right-1.5 h-6 w-6" : "top-2 right-2 h-8 w-8"
+              gridCols === 3
+                ? "top-1.5 right-1.5 h-6 w-6"
+                : "top-2 right-2 h-8 w-8"
             )}
           >
             <Heart
@@ -386,16 +434,14 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
           </p>
           {w.item.tags && w.item.tags.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1">
-              {w.item.tags
-                .slice(0, gridCols === 3 ? 1 : 2)
-                .map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
-                  >
-                    <Tag size={7} /> #{tag}
-                  </span>
-                ))}
+              {w.item.tags.slice(0, gridCols === 3 ? 1 : 2).map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
+                >
+                  <Tag size={7} /> #{tag}
+                </span>
+              ))}
             </div>
           )}
         </div>
@@ -450,24 +496,32 @@ export default function MyDrobeClient({
   userSizes: initialUserSizes,
   initialWishlistItems,
   initialOverdueItems,
+  initialCircles = [],
+  initialIncomingRequests = [],
+  initialBorrowedItems = [],
+  pendingSocialCount = 0,
 }: MyDrobeClientProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
+  const [isBulkPending, startBulkTransition] = useTransition();
 
-  const [items, setItems] = useState<WardrobeItem[]>(initialItems);
+  const [itemPatches, setItemPatches] = useState<
+    Record<string, ItemPatchEntry>
+  >({});
   const [activeTab, setActiveTab] = useState<"closet" | "wishlist">("closet");
   const [wishlistItems, setWishlistItems] = useState<WishlistItemData[]>(
     initialWishlistItems ?? []
   );
   const [gridCols, setGridCols] = useState<GridColumns>(2);
-  const [filters, setFilters] = useState<GarmentFilterState>(DEFAULT_GARMENT_FILTERS);
+  const [filters, setFilters] = useState<GarmentFilterState>(
+    DEFAULT_GARMENT_FILTERS
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [userSizes, setUserSizes] = useState<UserSizes | null>(
     initialUserSizes ?? null
   );
 
-  const activeCategory = filters.category === "all" ? "All" : filters.category;
   const [isModalOpen, setIsModalOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     const params = new URLSearchParams(window.location.search);
@@ -476,21 +530,52 @@ export default function MyDrobeClient({
     );
     return params.get("action") === "add_item" || hasDuplicate;
   });
-  const [selectedItemToShare, setSelectedItemToShare] = useState<WardrobeItem | null>(null);
+  const [selectedItemToShare, setSelectedItemToShare] =
+    useState<WardrobeItem | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isRouletteOpen, setIsRouletteOpen] = useState(false);
+  const [isQuickDropOpen, setIsQuickDropOpen] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   // Overdue Lent Items State & Proactive Nudge Handlers
   const [overdueItems, setOverdueItems] = useState<OverdueLentItem[]>(
     initialOverdueItems ?? []
   );
-  const [activeNudgeActionId, setActiveNudgeActionId] = useState<string | null>(null);
+  const [activeNudgeActionId, setActiveNudgeActionId] = useState<string | null>(
+    null
+  );
 
-  // Bulk Laundry Select Mode state
+  // Live Incoming Dibs count override for BottomNav badge
+  const [incomingCountOverride, setIncomingCountOverride] = useState<{
+    baseCount: number;
+    count: number;
+  } | null>(null);
+  const liveIncomingCount =
+    incomingCountOverride &&
+    incomingCountOverride.baseCount === initialIncomingRequests.length
+      ? incomingCountOverride.count
+      : initialIncomingRequests.length;
+
+  // Bulk Laundry & Quick Drop Select Mode state
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  const [isBulkPending, startBulkTransition] = useTransition();
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null);
+
+  const items = useMemo(
+    () =>
+      initialItems.map((item) => {
+        const entry = itemPatches[item.id];
+        if (
+          entry &&
+          item.status === entry.fromStatus &&
+          (item.borrowedBy ?? null) === entry.fromBorrowedBy
+        ) {
+          return { ...item, ...entry.patch };
+        }
+        return item;
+      }),
+    [initialItems, itemPatches]
+  );
 
   const filteredItems = useMemo(
     () => filterAndSortGarments(items, filters, userSizes, deferredSearchQuery),
@@ -520,66 +605,7 @@ export default function MyDrobeClient({
     });
   }, [wishlistItems, deferredSearchQuery, filters, userSizes]);
 
-  const toggleSelectItem = useCallback((itemId: string) => {
-    setSelectedItemIds((prev) =>
-      prev.includes(itemId)
-        ? prev.filter((id) => id !== itemId)
-        : [...prev, itemId]
-    );
-  }, []);
-
-  const handleSelectAllToggle = () => {
-    if (selectedItemIds.length === filteredItems.length) {
-      setSelectedItemIds([]);
-    } else {
-      setSelectedItemIds(filteredItems.map((i) => i.id));
-    }
-  };
-
-  const handleBulkLaundry = (isLaundry: boolean) => {
-    if (selectedItemIds.length === 0) return;
-    startBulkTransition(async () => {
-      const targetStatus = isLaundry ? "In Laundry" : "Available";
-      const count = selectedItemIds.length;
-      const prevItems = items;
-
-      // Optimistic state update
-      setItems((prev) =>
-        prev.map((item) =>
-          selectedItemIds.includes(item.id)
-            ? {
-                ...item,
-                status: targetStatus,
-                borrowedBy: null,
-                borrowerName: null,
-              }
-            : item
-        )
-      );
-
-      try {
-        const res = await setBulkLaundryStatus(selectedItemIds, isLaundry);
-        if (res.success) {
-          setBulkFeedback(
-            `Successfully marked ${count} garment${count === 1 ? "" : "s"} as ${targetStatus}!`
-          );
-          setSelectedItemIds([]);
-          setIsSelectMode(false);
-          setTimeout(() => setBulkFeedback(null), 4000);
-          router.refresh();
-        } else {
-          setItems(prevItems);
-          setBulkFeedback(res.error || "Failed to update bulk laundry status.");
-          setTimeout(() => setBulkFeedback(null), 4000);
-        }
-      } catch (err) {
-        console.error("Bulk laundry update failed:", err);
-        setItems(prevItems);
-        setBulkFeedback("An error occurred during bulk update.");
-        setTimeout(() => setBulkFeedback(null), 4000);
-      }
-    });
-  };
+  const activeCategory = filters.category === "all" ? "All" : filters.category;
 
   useEffect(() => {
     if (initialUserSizes === undefined) {
@@ -611,33 +637,129 @@ export default function MyDrobeClient({
     }
   }, [initialOverdueItems]);
 
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("action") === "add_item") {
+        setIsModalOpen(true);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const toggleSelectItem = useCallback((itemId: string) => {
+    setSelectedItemIds((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId]
+    );
+  }, []);
+
+  const handleSelectAllToggle = () => {
+    if (selectedItemIds.length === filteredItems.length) {
+      setSelectedItemIds([]);
+    } else {
+      setSelectedItemIds(filteredItems.map((i) => i.id));
+    }
+  };
+
+  const handleBulkLaundry = (isLaundry: boolean) => {
+    if (selectedItemIds.length === 0) return;
+    startBulkTransition(async () => {
+      const targetStatus = isLaundry ? "In Laundry" : "Available";
+      const count = selectedItemIds.length;
+      const prevPatches = itemPatches;
+
+      setItemPatches((prev) => {
+        const next = { ...prev };
+        for (const id of selectedItemIds) {
+          const serverItem = initialItems.find((i) => i.id === id);
+          if (!serverItem) continue;
+          if (
+            serverItem.status === targetStatus &&
+            (serverItem.borrowedBy ?? null) === null
+          ) {
+            delete next[id];
+          } else {
+            next[id] = {
+              fromStatus: serverItem.status,
+              fromBorrowedBy: serverItem.borrowedBy ?? null,
+              patch: {
+                status: targetStatus,
+                borrowedBy: null,
+                borrowerName: null,
+              },
+            };
+          }
+        }
+        return next;
+      });
+
+      try {
+        const res = await setBulkLaundryStatus(selectedItemIds, isLaundry);
+        if (res.success) {
+          setBulkFeedback(
+            `Successfully marked ${count} garment${count === 1 ? "" : "s"} as ${targetStatus}!`
+          );
+          setSelectedItemIds([]);
+          setIsSelectMode(false);
+          setTimeout(() => setBulkFeedback(null), 4000);
+          router.refresh();
+        } else {
+          setItemPatches(prevPatches);
+          setBulkFeedback(
+            res.error || "Failed to update bulk laundry status."
+          );
+          setTimeout(() => setBulkFeedback(null), 4000);
+        }
+      } catch (err) {
+        console.error("Bulk laundry update failed:", err);
+        setItemPatches(prevPatches);
+        setBulkFeedback("An error occurred during bulk update.");
+        setTimeout(() => setBulkFeedback(null), 4000);
+      }
+    });
+  };
+
   const handleResolveOverdue = async (overdue: OverdueLentItem) => {
-    const prevItems = items;
+    const prevPatches = itemPatches;
     setActiveNudgeActionId(`resolve-${overdue.id}`);
     setOverdueItems((prev) => prev.filter((item) => item.id !== overdue.id));
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === overdue.id
-          ? { ...item, status: "Available", borrowedBy: null, borrowerName: null }
-          : item
-      )
-    );
+
+    const serverItem = initialItems.find((i) => i.id === overdue.id);
+    if (serverItem) {
+      setItemPatches((prev) => ({
+        ...prev,
+        [overdue.id]: {
+          fromStatus: serverItem.status,
+          fromBorrowedBy: serverItem.borrowedBy ?? null,
+          patch: {
+            status: "Available",
+            borrowedBy: null,
+            borrowerName: null,
+          },
+        },
+      }));
+    }
 
     try {
       const res = await resolveBorrowDrama({ itemId: overdue.id });
       if (res.success) {
-        setShareFeedback(`🎉 "${overdue.title}" is back in your closet & marked Available!`);
+        setShareFeedback(
+          `🎉 "${overdue.title}" is back in your closet & marked Available!`
+        );
         setTimeout(() => setShareFeedback(null), 4000);
         router.refresh();
       } else {
-        setItems(prevItems);
+        setItemPatches(prevPatches);
         setOverdueItems((prev) => [overdue, ...prev]);
         setShareFeedback(res.error || "Could not resolve return status.");
         setTimeout(() => setShareFeedback(null), 4000);
       }
     } catch (err) {
       console.error("Resolve overdue failed:", err);
-      setItems(prevItems);
+      setItemPatches(prevPatches);
       setOverdueItems((prev) => [overdue, ...prev]);
       setShareFeedback("Error resolving return status.");
       setTimeout(() => setShareFeedback(null), 4000);
@@ -651,10 +773,14 @@ export default function MyDrobeClient({
     try {
       const res = await nudgeReturn(overdue.id, "private");
       if (res.success) {
-        setShareFeedback(`💌 Sent a gentle return nudge to ${overdue.borrowerName}!`);
+        setShareFeedback(
+          `💌 Sent a gentle return nudge to ${overdue.borrowerName}!`
+        );
         setTimeout(() => setShareFeedback(null), 4000);
       } else {
-        setShareFeedback(res.error || `Could not nudge ${overdue.borrowerName}.`);
+        setShareFeedback(
+          res.error || `Could not nudge ${overdue.borrowerName}.`
+        );
         setTimeout(() => setShareFeedback(null), 4000);
       }
     } catch (err) {
@@ -666,18 +792,72 @@ export default function MyDrobeClient({
     }
   };
 
+  const handleStripFeedback = useCallback((message: string) => {
+    setShareFeedback(message);
+    setTimeout(() => setShareFeedback(null), 4000);
+  }, []);
+
+  const handlePendingCountChange = useCallback(
+    (nextCount: number) => {
+      setIncomingCountOverride({
+        baseCount: initialIncomingRequests.length,
+        count: nextCount,
+      });
+    },
+    [initialIncomingRequests.length]
+  );
+
+  const handleApproveOptimisticItem = useCallback(
+    (req: IncomingDibsItem) => {
+      const serverItem = initialItems.find((i) => i.id === req.itemId);
+      if (!serverItem) return;
+      const prevEntry = itemPatches[req.itemId];
+      setItemPatches((prev) => ({
+        ...prev,
+        [req.itemId]: {
+          fromStatus: serverItem.status,
+          fromBorrowedBy: serverItem.borrowedBy ?? null,
+          patch: {
+            status: "Lent Out",
+            borrowedBy: req.requesterId || null,
+            borrowerName: req.requesterName,
+          },
+        },
+      }));
+      return prevEntry ? JSON.stringify(prevEntry) : "";
+    },
+    [initialItems, itemPatches]
+  );
+
+  const handleRollbackOptimisticItem = useCallback(
+    (itemId: string, token?: string) => {
+      setItemPatches((prev) => {
+        const next = { ...prev };
+        if (token) {
+          try {
+            next[itemId] = JSON.parse(token) as ItemPatchEntry;
+          } catch {
+            delete next[itemId];
+          }
+        } else {
+          delete next[itemId];
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const handleRemoveWishlistItem = useCallback(
     async (itemId: string) => {
       const itemToRemove = wishlistItems.find((w) => w.item.id === itemId);
       if (!itemToRemove) return;
 
-      // Optimistically remove
       setWishlistItems((prev) => prev.filter((w) => w.item.id !== itemId));
 
       try {
         const res = await toggleWishlistItem(itemId);
         if (!res.success) {
-          // Rollback
           setWishlistItems((prev) => [itemToRemove, ...prev]);
           setShareFeedback("Failed to update wishlist.");
           setTimeout(() => setShareFeedback(null), 3500);
@@ -693,17 +873,6 @@ export default function MyDrobeClient({
     },
     [wishlistItems]
   );
-
-  useEffect(() => {
-    const handlePopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("action") === "add_item") {
-        setIsModalOpen(true);
-      }
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
 
   const handleModalClose = () => {
     setIsModalOpen(false);
@@ -752,6 +921,17 @@ export default function MyDrobeClient({
     setTimeout(() => {
       setShareFeedback(null);
     }, 4000);
+    startTransition(() => {
+      router.refresh();
+    });
+  };
+
+  const handleQuickDropSuccess = (message: string) => {
+    setIsQuickDropOpen(false);
+    setSelectedItemIds([]);
+    setIsSelectMode(false);
+    setBulkFeedback(message);
+    setTimeout(() => setBulkFeedback(null), 4000);
     startTransition(() => {
       router.refresh();
     });
@@ -832,7 +1012,9 @@ export default function MyDrobeClient({
                   <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
                     <button
                       type="button"
-                      disabled={activeNudgeActionId === `resolve-${overdue.id}`}
+                      disabled={
+                        activeNudgeActionId === `resolve-${overdue.id}`
+                      }
                       onClick={() => handleResolveOverdue(overdue)}
                       className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
                     >
@@ -853,6 +1035,19 @@ export default function MyDrobeClient({
                 </div>
               ))}
             </div>
+          )}
+
+          {/* Live Rotation & Dibs Inbox Strip (lazy-loaded only when items/requests exist) */}
+          {(initialIncomingRequests.length > 0 ||
+            initialBorrowedItems.length > 0) && (
+            <HomeRotationStrip
+              initialIncomingRequests={initialIncomingRequests}
+              initialBorrowedItems={initialBorrowedItems}
+              onFeedback={handleStripFeedback}
+              onPendingCountChange={handlePendingCountChange}
+              onApproveOptimisticItem={handleApproveOptimisticItem}
+              onRollbackOptimisticItem={handleRollbackOptimisticItem}
+            />
           )}
 
           {/* Segmented Control: My Closet vs. Private Wishlist */}
@@ -884,32 +1079,6 @@ export default function MyDrobeClient({
               <span>Wishlist ({wishlistItems.length}) ✨</span>
             </button>
           </div>
-
-          {/* Lookbook Builder Studio CTA Card (Only in Closet view) */}
-          {activeTab === "closet" && (
-            <Link
-              href="/outfits/builder?from=/"
-              prefetch={true}
-              className="mt-3.5 flex items-center justify-between gap-3 rounded-[22px] border border-accent/30 bg-gradient-to-r from-accent-soft via-surface to-surface-subtle px-3.5 py-3 shadow-card transition hover:border-accent/60 hover:shadow-editorial active:scale-[0.99]"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-2xs">
-                  <Sparkles className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-[13px] font-bold text-ink-primary">
-                    Lookbook Studio • Favorite Outfits ✨
-                  </p>
-                  <p className="truncate text-[11px] font-medium text-ink-muted">
-                    Style looks from your closet &amp; friends&apos; circle racks
-                  </p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-xl bg-ink px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
-                Build Look →
-              </span>
-            </Link>
-          )}
 
           {/* Success toast / feedback banner */}
           {shareFeedback && (
@@ -986,28 +1155,41 @@ export default function MyDrobeClient({
             className="mb-2.5"
           />
 
-          {/* Bulk Laundry Mode Toolbar (Closet tab) */}
+          {/* Quick Actions Bar (Closet tab: Fit Roulette + Select Mode) */}
           {activeTab === "closet" && items.length > 0 && (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface-subtle/85 px-3 py-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSelectMode(!isSelectMode);
-                  setSelectedItemIds([]);
-                }}
-                className={cn(
-                  "flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-2xs transition active:scale-95",
-                  isSelectMode
-                    ? "border border-coral/35 bg-coral-soft text-coral"
-                    : "border border-hairline bg-surface text-ink-primary hover:border-hairline-strong"
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface-subtle/85 px-2.5 py-2">
+              <div className="flex items-center gap-1.5">
+                {!isSelectMode && (
+                  <button
+                    type="button"
+                    onClick={() => setIsRouletteOpen(true)}
+                    className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent shadow-2xs transition hover:bg-accent/15 active:scale-95"
+                  >
+                    <Dices size={14} />
+                    <span>Fit Roulette 🎲</span>
+                  </button>
                 )}
-              >
-                <CheckSquare
-                  size={13}
-                  className={isSelectMode ? "text-coral" : "text-accent"}
-                />
-                <span>{isSelectMode ? "Exit Select Mode" : "Select Mode"}</span>
-              </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSelectMode(!isSelectMode);
+                    setSelectedItemIds([]);
+                  }}
+                  className={cn(
+                    "flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-2xs transition active:scale-95",
+                    isSelectMode
+                      ? "border border-coral/35 bg-coral-soft text-coral"
+                      : "border border-hairline bg-surface text-ink-primary hover:border-hairline-strong"
+                  )}
+                >
+                  <CheckSquare
+                    size={13}
+                    className={isSelectMode ? "text-coral" : "text-accent"}
+                  />
+                  <span>{isSelectMode ? "Exit Select Mode" : "Select Mode"}</span>
+                </button>
+              </div>
 
               {isSelectMode ? (
                 <div className="flex items-center gap-2">
@@ -1026,8 +1208,8 @@ export default function MyDrobeClient({
                   </span>
                 </div>
               ) : (
-                <span className="text-[11px] font-medium text-ink-muted">
-                  Tap to batch mark laundry
+                <span className="truncate text-[11px] font-medium text-ink-muted">
+                  Spin or batch
                 </span>
               )}
             </div>
@@ -1051,7 +1233,7 @@ export default function MyDrobeClient({
                   </div>
                   <h3 className="mt-3 font-display text-base font-bold text-ink-primary">
                     {items.length === 0
-                      ? "Your closet database is empty"
+                      ? "Your closet is ready for its first drop ✨"
                       : searchQuery.trim()
                       ? `No items match "${searchQuery.trim()}"`
                       : filters.mySizeOnly
@@ -1214,49 +1396,59 @@ export default function MyDrobeClient({
           </div>
         </div>
 
-        {/* Bulk Laundry Floating Action Bar (Docked above bottom nav) */}
+        {/* Bulk Select Floating Action Bar (Docked above bottom nav) */}
         {isSelectMode && (
           <div className="fixed right-0 bottom-20 left-0 z-40 px-4 pb-safe">
-            <div className="mx-auto max-w-md rounded-[22px] border border-hairline-strong bg-surface/95 p-3.5 shadow-editorial backdrop-blur-md animate-in slide-in-from-bottom duration-200">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="font-mono text-xs font-extrabold text-ink-primary">
-                    {selectedItemIds.length} item
-                    {selectedItemIds.length === 1 ? "" : "s"} selected
-                  </span>
-                  <p className="truncate text-[10px] text-ink-muted">
-                    Bulk wardrobe status update
-                  </p>
-                </div>
+            <div className="mx-auto max-w-md rounded-[22px] border border-hairline-strong bg-surface/95 p-3 shadow-editorial backdrop-blur-md animate-in slide-in-from-bottom duration-200">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-extrabold text-ink-primary">
+                  {selectedItemIds.length} item
+                  {selectedItemIds.length === 1 ? "" : "s"} selected
+                </span>
+                <span className="text-[10px] font-medium text-ink-muted">
+                  Batch closet actions
+                </span>
+              </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={selectedItemIds.length === 0 || isBulkPending}
-                    onClick={() => handleBulkLaundry(true)}
-                    className="flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-500 px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600 active:scale-95 disabled:opacity-50"
-                  >
-                    <Shirt size={13} />
-                    <span>Mark as Laundry</span>
-                  </button>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  disabled={selectedItemIds.length === 0 || isBulkPending}
+                  onClick={() => setIsQuickDropOpen(true)}
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-accent/40 bg-accent-soft px-2 py-2 text-[10px] font-bold text-accent shadow-2xs transition hover:bg-accent/15 active:scale-95 disabled:opacity-50 sm:text-[11px]"
+                >
+                  <Users size={12} className="shrink-0" />
+                  <span className="truncate">Share to Circle</span>
+                </button>
 
-                  <button
-                    type="button"
-                    disabled={selectedItemIds.length === 0 || isBulkPending}
-                    onClick={() => handleBulkLaundry(false)}
-                    className="flex min-h-[40px] items-center gap-1 rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
-                  >
-                    <Check size={13} strokeWidth={2.5} />
-                    <span>Mark Available</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={selectedItemIds.length === 0 || isBulkPending}
+                  onClick={() => handleBulkLaundry(true)}
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-amber-400/50 bg-amber-500 px-2 py-2 text-[10px] font-bold text-white shadow-2xs transition hover:bg-amber-600 active:scale-95 disabled:opacity-50 sm:text-[11px]"
+                >
+                  <Shirt size={12} className="shrink-0" />
+                  <span className="truncate">Mark as Laundry</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={selectedItemIds.length === 0 || isBulkPending}
+                  onClick={() => handleBulkLaundry(false)}
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-ink px-2 py-2 text-[10px] font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50 sm:text-[11px]"
+                >
+                  <Check size={12} strokeWidth={2.5} className="shrink-0" />
+                  <span className="truncate">Mark Available</span>
+                </button>
               </div>
             </div>
           </div>
         )}
 
         {/* Persistent Bottom Nav Docked as Part of the Screen */}
-        <BottomNav />
+        <BottomNav
+          pendingBadgeCount={pendingSocialCount + liveIncomingCount}
+        />
       </main>
 
       {/* Add Item Modal (lazy chunk loaded only when opened) */}
@@ -1265,6 +1457,8 @@ export default function MyDrobeClient({
           isOpen={isModalOpen}
           onClose={handleModalClose}
           onSuccess={handleItemAdded}
+          userSizes={userSizes}
+          circles={initialCircles}
         />
       )}
 
@@ -1275,6 +1469,28 @@ export default function MyDrobeClient({
           isOpen={isShareModalOpen}
           onClose={() => setIsShareModalOpen(false)}
           onSuccess={handleShareSuccess}
+        />
+      )}
+
+      {/* Fit Roulette Modal (lazy chunk loaded only when opened) */}
+      {isRouletteOpen && (
+        <FitRouletteModal
+          isOpen={isRouletteOpen}
+          onClose={() => setIsRouletteOpen(false)}
+          items={items}
+          fromPath="/"
+        />
+      )}
+
+      {/* Circle Quick Drop Modal (lazy chunk loaded only when opened) */}
+      {isQuickDropOpen && (
+        <CircleQuickDropModal
+          isOpen={isQuickDropOpen}
+          onClose={() => setIsQuickDropOpen(false)}
+          mode="select-circle"
+          circles={initialCircles}
+          preselectedItemIds={selectedItemIds}
+          onSuccess={handleQuickDropSuccess}
         />
       )}
     </div>

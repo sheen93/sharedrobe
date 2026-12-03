@@ -7,12 +7,18 @@ import OutfitBuilderClient, {
   type BuilderGarmentItem,
   type SavedOutfitSummary,
 } from "./OutfitBuilderClient";
-import type { OutfitType, OutfitVisibility } from "@/app/outfits/constants";
+import {
+  deduplicateItemIds,
+  MAX_LOOKBOOK_ITEMS,
+  type OutfitType,
+  type OutfitVisibility,
+} from "@/app/outfits/constants";
 
 interface OutfitBuilderPageProps {
   searchParams: Promise<{
     circleId?: string;
     from?: string;
+    preset?: string;
   }>;
 }
 
@@ -142,7 +148,9 @@ export default async function OutfitBuilderPage({
         .maybeSingle(),
       supabase
         .from("items")
-        .select("id, title, category, tags, image_url, owner_id, status")
+        .select(
+          "id, title, category, tags, image_url, owner_id, status, detected_color"
+        )
         .eq("owner_id", user.id)
         .order("created_at", { ascending: false }),
       supabase
@@ -178,6 +186,8 @@ export default async function OutfitBuilderPage({
       owner_id: item.owner_id,
       ownerName: myDisplayName,
       status: item.status ?? "Available",
+      detected_color:
+        (item as { detected_color?: string | null }).detected_color ?? null,
       circleId: null,
       circleName: null,
     })
@@ -222,7 +232,8 @@ export default async function OutfitBuilderPage({
           tags,
           image_url,
           owner_id,
-          status
+          status,
+          detected_color
         )
       `
       )
@@ -284,6 +295,9 @@ export default async function OutfitBuilderPage({
         owner_id: itemObj.owner_id,
         ownerName: resolvedOwnerName,
         status: itemObj.status ?? "Available",
+        detected_color:
+          (itemObj as { detected_color?: string | null }).detected_color ??
+          null,
         circleId: row.circle_id,
         circleName: circleNameMap.get(row.circle_id) ?? null,
       });
@@ -295,6 +309,15 @@ export default async function OutfitBuilderPage({
     circleNameMap.has(resolvedSearch.circleId)
       ? resolvedSearch.circleId
       : null;
+
+  const initialPresetItemIds =
+    typeof resolvedSearch.preset === "string"
+      ? deduplicateItemIds(
+          resolvedSearch.preset
+            .split(",")
+            .map((id) => id.trim().toLowerCase())
+        ).slice(0, MAX_LOOKBOOK_ITEMS)
+      : [];
 
   const backHref =
     typeof resolvedSearch.from === "string" &&
@@ -311,6 +334,7 @@ export default async function OutfitBuilderPage({
       circleClosetItems={circleClosetItems}
       circles={circles}
       initialCircleId={initialCircleId}
+      initialPresetItemIds={initialPresetItemIds}
       backHref={backHref}
       savedOutfitsSlot={
         <Suspense fallback={<SavedOutfitsSkeleton />}>

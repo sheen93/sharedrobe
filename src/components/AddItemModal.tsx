@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useState, useRef, useEffect, KeyboardEvent } from "react";
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  useCallback,
+  KeyboardEvent,
+} from "react";
 import Image from "next/image";
 import {
   Camera,
@@ -13,6 +20,7 @@ import {
   Plus,
   Trash2,
   Check,
+  Users,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { createClient } from "@/utils/supabase/client";
@@ -26,11 +34,17 @@ import {
   resolveDatabaseError,
 } from "@/utils/upload-errors";
 import { extractDominantColor } from "@/utils/color-thief";
+import { ALLOWED_ITEM_TAGS } from "@/app/items/constants";
+import { shareItemsToCircle } from "@/app/sharedrobe/actions";
+import type { UserSizes } from "@/app/sharedrobe/constants";
+import { cn } from "@/utils/cn";
 
 interface AddItemModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  userSizes?: UserSizes | null;
+  circles?: Array<{ id: string; name: string }>;
 }
 
 /**
@@ -51,6 +65,8 @@ const CATEGORY_OPTIONS: {
   { value: "Accessories", label: "Accessories", hint: "Jewelry, scarves, belts, hats" },
 ];
 
+const QUICK_SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "One Size"] as const;
+
 export interface DraftItem {
   id: string;
   file: File | null;
@@ -67,10 +83,48 @@ export interface DraftItem {
 
 type UploadStep = "idle" | "uploading_storage" | "saving_db";
 
+function createDraftId(prefix: string, index = 0): string {
+  return `${prefix}-${Date.now()}-${index}-${Math.random()
+    .toString(36)
+    .substring(2, 7)}`;
+}
+
+function createUniqueStorageSuffix(): string {
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+
+function capitalizeWord(value: string): string {
+  if (!value) return "";
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function resolveUserSizeForCategory(
+  category: ValidEnumCategory | undefined,
+  userSizes?: UserSizes | null
+): string | null {
+  if (!category || !userSizes) return null;
+  if (
+    category === "Tops" ||
+    category === "Dresses" ||
+    category === "Outerwear"
+  ) {
+    return userSizes.top_size?.trim() || null;
+  }
+  if (category === "Bottoms") {
+    return userSizes.bottom_size?.trim() || null;
+  }
+  if (category === "Shoes") {
+    return userSizes.shoe_size?.trim() || null;
+  }
+  return null;
+}
+
 export default function AddItemModal({
   isOpen,
   onClose,
   onSuccess,
+  userSizes = null,
+  circles = [],
 }: AddItemModalProps) {
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -90,14 +144,51 @@ export default function AddItemModal({
   const [defaultTitle, setDefaultTitle] = useState("");
   const [defaultIsSharable, setDefaultIsSharable] = useState(true);
 
-  // Tag input for current active draft
+  // Tag input & circle quick-drop selection
   const [tagInput, setTagInput] = useState("");
+  const [selectedCircleIds, setSelectedCircleIds] = useState<string[]>([]);
 
   // Touch gesture support for swipeable cards
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
+
+  const isSubmitting = uploadStep !== "idle";
+  const currentDraft = drafts[activeIndex] || null;
+
+  const suggestedUserSize = useMemo(
+    () => resolveUserSizeForCategory(currentDraft?.category, userSizes),
+    [currentDraft?.category, userSizes]
+  );
+
+  const autoTitleSuggestion = useMemo(() => {
+    if (!currentDraft) return null;
+    if (currentDraft.title.trim()) return null;
+    if (!currentDraft.colorFamily) return null;
+    return `${capitalizeWord(currentDraft.colorFamily)} ${currentDraft.category}`;
+  }, [currentDraft]);
+
+  const resetForm = useCallback(() => {
+    drafts.forEach((d) => {
+      if (d.file && d.previewUrl) {
+        URL.revokeObjectURL(d.previewUrl);
+      }
+    });
+    setDrafts([]);
+    setActiveIndex(0);
+    setFormError(null);
+    setUploadStep("idle");
+    setUploadProgress(null);
+    setTagInput("");
+    setSelectedCircleIds([]);
+  }, [drafts]);
+
+  const handleClose = useCallback(() => {
+    if (isSubmitting) return;
+    resetForm();
+    onClose();
+  }, [isSubmitting, resetForm, onClose]);
 
   // Initialize from duplicate state or sticky defaults when modal opens
   useEffect(() => {
@@ -112,7 +203,9 @@ export default function AddItemModal({
           localStorage.removeItem("sharedrobe_duplicate_item");
 
           const targetCategory = (
-            isValidCategory(dup.category) ? dup.category : VALID_ENUM_CATEGORIES[0]
+            isValidCategory(dup.category)
+              ? dup.category
+              : VALID_ENUM_CATEGORIES[0]
           ) as ValidEnumCategory;
           const targetTags = Array.isArray(dup.tags) ? dup.tags : [];
           const targetTitle = typeof dup.title === "string" ? dup.title : "";
@@ -124,9 +217,8 @@ export default function AddItemModal({
           setDefaultIsSharable(targetSharable);
 
           if (dup.imageUrl) {
-            // 'Yes' branch: pass existing image URL to upload state
             const dupDraft: DraftItem = {
-              id: `dup-${Date.now()}`,
+              id: createDraftId("dup"),
               file: null,
               previewUrl: dup.imageUrl,
               existingImageUrl: dup.imageUrl,
@@ -140,7 +232,6 @@ export default function AddItemModal({
             setActiveIndex(0);
             return;
           } else {
-            // 'No' branch: pre-fill category/tags/sharable, require new photo
             setDrafts([]);
             setActiveIndex(0);
             return;
@@ -170,9 +261,23 @@ export default function AddItemModal({
     return () => clearTimeout(timer);
   }, [isOpen]);
 
+  // Escape key dismissal when not uploading
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && !isSubmitting) {
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, isSubmitting, handleClose]);
+
   if (!isOpen) return null;
 
-  const currentDraft = drafts[activeIndex] || null;
+  const activeCategoryHint = CATEGORY_OPTIONS.find(
+    (opt) => opt.value === (currentDraft?.category || defaultCategory)
+  )?.hint;
 
   // Multi-file selection handler with client-side compression
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -197,10 +302,8 @@ export default function AddItemModal({
         compressed = rawFile;
       }
 
-      // Keep items in in-memory React state using URL.createObjectURL()
       const previewUrl = URL.createObjectURL(compressed);
 
-      // Extract dominant color and map to Stitch token & color family
       let detectedColor: string | undefined;
       let colorFamily: string | undefined;
       try {
@@ -214,12 +317,15 @@ export default function AddItemModal({
       }
 
       const initialTags = [...defaultTags];
-      if (colorFamily && !initialTags.includes(colorFamily)) {
+      if (
+        colorFamily &&
+        !initialTags.some((t) => t.toLowerCase() === colorFamily.toLowerCase())
+      ) {
         initialTags.push(colorFamily);
       }
 
       newDrafts.push({
-        id: `${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}`,
+        id: createDraftId("draft", i),
         file: compressed,
         previewUrl,
         existingImageUrl: null,
@@ -256,10 +362,30 @@ export default function AddItemModal({
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       const cleanTag = tagInput.trim().toLowerCase().replace(/^#/, "");
-      if (cleanTag && currentDraft && !currentDraft.tags.includes(cleanTag)) {
+      if (
+        cleanTag &&
+        currentDraft &&
+        !currentDraft.tags.some((t) => t.toLowerCase() === cleanTag)
+      ) {
         updateCurrentDraft({ tags: [...currentDraft.tags, cleanTag] });
       }
       setTagInput("");
+    }
+  };
+
+  const toggleVibeTag = (vibeTag: string) => {
+    if (!currentDraft || isSubmitting) return;
+    const exists = currentDraft.tags.some(
+      (t) => t.toLowerCase() === vibeTag.toLowerCase()
+    );
+    if (exists) {
+      updateCurrentDraft({
+        tags: currentDraft.tags.filter(
+          (t) => t.toLowerCase() !== vibeTag.toLowerCase()
+        ),
+      });
+    } else {
+      updateCurrentDraft({ tags: [...currentDraft.tags, vibeTag] });
     }
   };
 
@@ -268,6 +394,15 @@ export default function AddItemModal({
     updateCurrentDraft({
       tags: currentDraft.tags.filter((t) => t !== tagToRemove),
     });
+  };
+
+  const toggleCircleSelection = (circleId: string) => {
+    if (isSubmitting) return;
+    setSelectedCircleIds((prev) =>
+      prev.includes(circleId)
+        ? prev.filter((id) => id !== circleId)
+        : [...prev, circleId]
+    );
   };
 
   // Remove a draft from the in-memory array
@@ -284,27 +419,6 @@ export default function AddItemModal({
       }
       return updated;
     });
-  };
-
-  // Reset form and revoke all allocated object URLs
-  const resetForm = () => {
-    drafts.forEach((d) => {
-      if (d.file && d.previewUrl) {
-        URL.revokeObjectURL(d.previewUrl);
-      }
-    });
-    setDrafts([]);
-    setActiveIndex(0);
-    setFormError(null);
-    setUploadStep("idle");
-    setUploadProgress(null);
-    setTagInput("");
-  };
-
-  const handleClose = () => {
-    if (uploadStep !== "idle") return; // Prevent closing mid-upload
-    resetForm();
-    onClose();
   };
 
   // Touch handlers for swipeable card iteration
@@ -339,7 +453,6 @@ export default function AddItemModal({
       return;
     }
 
-    // Validate that all drafts have titles and valid categories
     for (let i = 0; i < drafts.length; i++) {
       const d = drafts[i];
       if (!d.title || !d.title.trim()) {
@@ -375,18 +488,17 @@ export default function AddItemModal({
       }
 
       const userId = user.id;
+      const insertedIds: string[] = [];
 
-      // Iterate and upload each draft sequentially
       for (let i = 0; i < drafts.length; i++) {
         const d = drafts[i];
         setUploadProgress({ current: i + 1, total: drafts.length });
 
         let finalImageUrl = d.existingImageUrl || "";
 
-        // Upload file to Supabase storage if file is present
         if (d.file) {
           const fileExt = d.file.name.split(".").pop() || "jpg";
-          const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+          const uniqueSuffix = createUniqueStorageSuffix();
           const fileName = `${uniqueSuffix}.${fileExt}`;
           const filePath = `${userId}/${fileName}`;
 
@@ -412,22 +524,43 @@ export default function AddItemModal({
 
         // Insert garment record with plural Postgres enum `item_category`
         setUploadStep("saving_db");
-        const { error: dbError } = await supabase.from("items").insert({
-          title: d.title.trim(),
-          category: d.category,
-          tags: d.tags,
-          image_url: finalImageUrl,
-          owner_id: userId,
-          is_sharable: d.isSharable,
-          size: d.size?.trim() || null,
-          detected_color: d.detectedColor || null,
-        });
+        const { data: insertedRow, error: dbError } = await supabase
+          .from("items")
+          .insert({
+            title: d.title.trim(),
+            category: d.category,
+            tags: d.tags,
+            image_url: finalImageUrl,
+            owner_id: userId,
+            is_sharable: d.isSharable,
+            size: d.size?.trim() || null,
+            detected_color: d.detectedColor || null,
+          })
+          .select("id")
+          .single();
 
         if (dbError) {
           const databaseError = resolveDatabaseError(dbError);
           setFormError(databaseError);
           setUploadStep("idle");
           return;
+        }
+
+        if (insertedRow?.id) {
+          insertedIds.push(insertedRow.id);
+        }
+      }
+
+      if (selectedCircleIds.length > 0 && insertedIds.length > 0) {
+        try {
+          await Promise.all(
+            selectedCircleIds.map((cid) => shareItemsToCircle(insertedIds, cid))
+          );
+        } catch (circleDropErr) {
+          console.warn(
+            "Direct circle drop encountered a non-fatal warning:",
+            circleDropErr
+          );
         }
       }
 
@@ -447,13 +580,6 @@ export default function AddItemModal({
         }
       }
 
-      // Revoke in-memory object URLs
-      drafts.forEach((d) => {
-        if (d.file && d.previewUrl) {
-          URL.revokeObjectURL(d.previewUrl);
-        }
-      });
-
       resetForm();
       onSuccess();
     } catch (err: unknown) {
@@ -469,11 +595,18 @@ export default function AddItemModal({
     }
   };
 
-  const isSubmitting = uploadStep !== "idle";
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6 sm:zoom-in-95">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={handleClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-item-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6 sm:zoom-in-95"
+      >
         {/* Mobile Drag Handle Pill */}
         <div className="mx-auto mb-2.5 h-1.5 w-12 shrink-0 rounded-full bg-hairline-strong sm:hidden" />
 
@@ -483,7 +616,10 @@ export default function AddItemModal({
             <span className="text-[11px] font-extrabold uppercase tracking-widest text-accent">
               Add to Wardrobe
             </span>
-            <h2 className="mt-0.5 font-display text-xl font-bold tracking-tight text-ink-primary">
+            <h2
+              id="add-item-modal-title"
+              className="mt-0.5 font-display text-xl font-bold tracking-tight text-ink-primary"
+            >
               {drafts.length > 1
                 ? `Add ${drafts.length} Garments`
                 : "Add to Closet"}
@@ -664,11 +800,26 @@ export default function AddItemModal({
                 )}
               </div>
 
-              {/* Garment Title Input */}
+              {/* Garment Title Input + Auto-Title Suggestion */}
               <div className="space-y-1.5">
-                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  Item Title <span className="text-coral">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                    Item Title <span className="text-coral">*</span>
+                  </label>
+                  {autoTitleSuggestion && (
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() =>
+                        updateCurrentDraft({ title: autoTitleSuggestion })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-accent/35 bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent transition hover:bg-accent/15 active:scale-95"
+                    >
+                      <Sparkles size={10} />
+                      <span>Use &ldquo;{autoTitleSuggestion}&rdquo;</span>
+                    </button>
+                  )}
+                </div>
                 <input
                   type="text"
                   value={currentDraft?.title || ""}
@@ -681,27 +832,42 @@ export default function AddItemModal({
                 />
               </div>
 
-              {/* Category Selector */}
+              {/* Visual Category Pills */}
               <div className="space-y-1.5">
-                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  Category <span className="text-coral">*</span>
-                </label>
-                <select
-                  value={currentDraft?.category || defaultCategory}
-                  onChange={(e) =>
-                    updateCurrentDraft({
-                      category: e.target.value as ValidEnumCategory,
-                    })
-                  }
-                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary focus:border-ink focus:bg-surface focus:outline-hidden"
-                  disabled={isSubmitting}
-                >
-                  {CATEGORY_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label} — {opt.hint}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                    Category <span className="text-coral">*</span>
+                  </label>
+                  {activeCategoryHint && (
+                    <span className="truncate text-[10px] font-medium text-ink-muted">
+                      {activeCategoryHint}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORY_OPTIONS.map((opt) => {
+                    const isSelected =
+                      (currentDraft?.category || defaultCategory) === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() =>
+                          updateCurrentDraft({ category: opt.value })
+                        }
+                        className={cn(
+                          "min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50",
+                          isSelected
+                            ? "border-ink bg-ink text-white shadow-card"
+                            : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Garment Size Input (Optional) */}
@@ -713,6 +879,47 @@ export default function AddItemModal({
                   <span className="text-[10px] font-medium text-ink-muted">
                     Optional
                   </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pb-0.5">
+                  {suggestedUserSize && (
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() =>
+                        updateCurrentDraft({ size: suggestedUserSize })
+                      }
+                      className={cn(
+                        "inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition active:scale-95",
+                        currentDraft?.size === suggestedUserSize
+                          ? "border-accent bg-accent text-white shadow-2xs"
+                          : "border-accent/40 bg-accent-soft text-accent hover:bg-accent/15"
+                      )}
+                    >
+                      <Sparkles size={10} />
+                      <span>Use My Size ({suggestedUserSize})</span>
+                    </button>
+                  )}
+                  {QUICK_SIZE_OPTIONS.map((sz) => {
+                    const isSelected = currentDraft?.size === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() =>
+                          updateCurrentDraft({ size: isSelected ? "" : sz })
+                        }
+                        className={cn(
+                          "min-h-[30px] rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition active:scale-95",
+                          isSelected
+                            ? "border-ink bg-ink text-white shadow-2xs"
+                            : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        )}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
                 </div>
                 <input
                   type="text"
@@ -726,17 +933,42 @@ export default function AddItemModal({
                 />
               </div>
 
-              {/* Tags Input */}
+              {/* Tags Input & Quick Vibe Tag Chips */}
               <div className="space-y-1.5">
                 <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  Tags (Press Enter or comma)
+                  Tags &amp; Vibe
                 </label>
+                <div className="flex flex-wrap gap-1.5 pb-1">
+                  {ALLOWED_ITEM_TAGS.map((vibe) => {
+                    const isSelected = Boolean(
+                      currentDraft?.tags.some(
+                        (t) => t.toLowerCase() === vibe.toLowerCase()
+                      )
+                    );
+                    return (
+                      <button
+                        key={vibe}
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => toggleVibeTag(vibe)}
+                        className={cn(
+                          "min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95",
+                          isSelected
+                            ? "border-ink bg-ink font-bold text-white shadow-2xs"
+                            : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        )}
+                      >
+                        #{vibe}
+                      </button>
+                    );
+                  })}
+                </div>
                 <input
                   type="text"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleKeyDownTag}
-                  placeholder="e.g., vintage, casual, silk"
+                  placeholder="Custom tag (Press Enter or comma)"
                   className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
@@ -803,6 +1035,45 @@ export default function AddItemModal({
                   disabled={isSubmitting}
                 />
               </label>
+
+              {/* Optional Direct Circle Drop Selector */}
+              {circles && circles.length > 0 && (
+                <div className="space-y-1.5 rounded-2xl border border-hairline bg-surface-subtle/75 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-primary">
+                      <Users size={12} className="text-accent" />
+                      Drop directly to circles
+                    </span>
+                    <span className="text-[10px] font-medium text-ink-muted">
+                      {selectedCircleIds.length > 0
+                        ? `${selectedCircleIds.length} selected`
+                        : "Optional"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {circles.map((circle) => {
+                      const isSelected = selectedCircleIds.includes(circle.id);
+                      return (
+                        <button
+                          key={circle.id}
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => toggleCircleSelection(circle.id)}
+                          className={cn(
+                            "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold transition active:scale-95",
+                            isSelected
+                              ? "border-accent bg-accent text-white shadow-2xs"
+                              : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                          )}
+                        >
+                          {isSelected && <Check size={12} strokeWidth={3} />}
+                          <span>{circle.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Upload All Action Button */}

@@ -11,6 +11,8 @@ import {
   ALLOWED_ITEM_TAGS,
   extractStoragePath,
 } from "./constants";
+import { isValidCategory } from "@/utils/upload-errors";
+import { sanitizeSizeInput } from "@/app/sharedrobe/constants";
 import {
   setBulkLaundryStatus as sharedrobeSetBulkLaundryStatus,
   toggleWearingToday as sharedrobeToggleWearingToday,
@@ -314,4 +316,96 @@ export async function toggleWearingToday(itemId: string) {
 
 export async function getOverdueLentItems() {
   return sharedrobeGetOverdueLentItems();
+}
+
+/**
+ * Updates core metadata (title, category ENUM, and optional size) of an owned garment.
+ */
+export async function updateItemDetails(
+  itemId: string,
+  payload: { title: string; category: string; size?: string | null }
+): Promise<ActionResult<{ title: string; category: string; size: string | null }>> {
+  if (!isValidUuid(itemId)) {
+    return { success: false, error: "Invalid item ID provided." };
+  }
+
+  const trimmedTitle =
+    typeof payload?.title === "string" ? payload.title.trim() : "";
+  if (trimmedTitle.length < 2 || trimmedTitle.length > 100) {
+    return {
+      success: false,
+      error: "Item title must be between 2 and 100 characters long.",
+    };
+  }
+
+  const category =
+    typeof payload?.category === "string" ? payload.category.trim() : "";
+  if (!isValidCategory(category)) {
+    return {
+      success: false,
+      error: "Invalid garment category selected.",
+    };
+  }
+
+  const normalizedSize = sanitizeSizeInput(payload?.size ?? null);
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "Authentication required to update garment details.",
+    };
+  }
+
+  const { data: item, error: itemErr } = await supabase
+    .from("items")
+    .select("id, owner_id")
+    .eq("id", itemId)
+    .maybeSingle();
+
+  if (itemErr || !item) {
+    return { success: false, error: "Garment not found." };
+  }
+
+  if (item.owner_id !== user.id) {
+    return {
+      success: false,
+      error: "Unauthorized: You can only edit garments in your own wardrobe.",
+    };
+  }
+
+  const { error: updateErr } = await supabase
+    .from("items")
+    .update({
+      title: trimmedTitle,
+      category,
+      size: normalizedSize,
+    })
+    .eq("id", itemId)
+    .eq("owner_id", user.id);
+
+  if (updateErr) {
+    return {
+      success: false,
+      error: updateErr.message || "Failed to update garment details.",
+    };
+  }
+
+  revalidatePath(`/items/${itemId}`);
+  revalidatePath("/");
+  revalidatePath("/sharedrobe");
+
+  return {
+    success: true,
+    message: `Updated "${trimmedTitle}" details! ✨`,
+    data: {
+      title: trimmedTitle,
+      category,
+      size: normalizedSize,
+    },
+  };
 }
