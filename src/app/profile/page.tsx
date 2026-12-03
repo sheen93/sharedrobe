@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedServerClient, getCurrentUser } from "@/utils/supabase/cached";
 import ProfileClient from "./ProfileClient";
 
 export default async function ProfilePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");

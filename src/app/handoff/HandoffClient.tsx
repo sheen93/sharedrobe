@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import confetti from "canvas-confetti";
 import {
   QrCode,
   ShieldCheck,
@@ -20,6 +19,7 @@ import {
   Loader2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import GarmentImage from "@/components/GarmentImage";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import FormMessage from "@/components/ui/FormMessage";
 import { verifyQrHandoff } from "@/app/sharedrobe/actions";
@@ -98,6 +98,7 @@ export default function HandoffClient({ state }: HandoffClientProps) {
       }
 
       try {
+        const confetti = (await import("canvas-confetti")).default;
         confetti({
           particleCount: 95,
           spread: 72,
@@ -186,12 +187,11 @@ export default function HandoffClient({ state }: HandoffClientProps) {
                 </p>
 
                 <div className="mt-4 flex items-center gap-3 rounded-2xl border border-hairline bg-surface-subtle p-3 text-left">
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface">
+                    <GarmentImage
                       src={preview.itemImageUrl}
                       alt={preview.itemTitle}
-                      className="h-full w-full object-cover"
+                      variant="avatar"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -230,11 +230,11 @@ export default function HandoffClient({ state }: HandoffClientProps) {
 
                 <div className="overflow-hidden rounded-[26px] border border-hairline bg-surface shadow-editorial">
                   <div className="relative aspect-[4/3] w-full bg-surface-subtle">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <GarmentImage
                       src={state.preview.itemImageUrl}
                       alt={state.preview.itemTitle}
-                      className="h-full w-full object-cover"
+                      variant="hero"
+                      priority
                     />
                     <div className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1 font-mono text-[10px] font-bold text-white backdrop-blur-xs">
                       <Shirt className="h-3 w-3 text-accent" />

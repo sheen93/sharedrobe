@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedServerClient, getCurrentUser } from "@/utils/supabase/cached";
 import { extractHandoffToken } from "@/app/sharedrobe/constants";
 import { decryptHandoffToken } from "@/utils/qr/crypto";
 import HandoffClient, { type HandoffPageState } from "./HandoffClient";
@@ -16,10 +16,10 @@ export default async function HandoffPage({ searchParams }: HandoffPageProps) {
   const resolved = await searchParams;
   const rawParam = typeof resolved?.token === "string" ? resolved.token.trim() : "";
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     const targetPath = rawParam

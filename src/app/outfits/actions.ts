@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { sendBorrowRequestEmail } from "@/utils/email/resend";
 import { isValidBorrowDuration } from "@/app/sharedrobe/constants";
@@ -811,28 +812,34 @@ export async function batchBorrowOutfitItems(
     user.email?.split("@")[0] ||
     "A circle friend";
 
-  // Trigger Resend emails concurrently inside defensive error boundaries
-  await Promise.allSettled(
-    requestItemsMeta.map(async ({ item, circleId }) => {
-      const ownerProfile = ownerProfileMap.get(item.owner_id);
-      if (!ownerProfile?.email) return;
+  // Dispatch Resend emails asynchronously after response flush via Next.js after()
+  after(async () => {
+    try {
+      await Promise.allSettled(
+        requestItemsMeta.map(async ({ item, circleId }) => {
+          const ownerProfile = ownerProfileMap.get(item.owner_id);
+          if (!ownerProfile?.email) return;
 
-      const ownerName =
-        ownerProfile.full_name ||
-        ownerProfile.email.split("@")[0] ||
-        "Closet Owner";
-      const circleName = circleNameMap.get(circleId) || "your circle";
+          const ownerName =
+            ownerProfile.full_name ||
+            ownerProfile.email.split("@")[0] ||
+            "Closet Owner";
+          const circleName = circleNameMap.get(circleId) || "your circle";
 
-      await sendBorrowRequestEmail({
-        ownerEmail: ownerProfile.email,
-        ownerName,
-        requesterName,
-        itemTitle: item.title,
-        circleName,
-        durationIntent: trimmedDuration,
-      });
-    })
-  );
+          await sendBorrowRequestEmail({
+            ownerEmail: ownerProfile.email,
+            ownerName,
+            requesterName,
+            itemTitle: item.title,
+            circleName,
+            durationIntent: trimmedDuration,
+          });
+        })
+      );
+    } catch (err) {
+      console.warn("[batchBorrowOutfitItems] Non-fatal notification error:", err);
+    }
+  });
 
   for (const cId of distinctCircleIds) {
     revalidatePath(`/sharedrobe/${cId}`);

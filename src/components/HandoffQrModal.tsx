@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
-import Image from "next/image";
+import GarmentImage from "@/components/GarmentImage";
 import {
   X,
   QrCode,
@@ -149,12 +149,10 @@ export default function HandoffQrModal({
         <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-3 shadow-card">
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
             {itemImageUrl ? (
-              <Image
+              <GarmentImage
                 src={itemImageUrl}
                 alt={itemTitle}
-                fill
-                unoptimized
-                className="object-cover"
+                variant="avatar"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-surface-subtle text-accent">

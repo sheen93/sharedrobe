@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Shirt, Users, User } from "lucide-react";
@@ -12,25 +12,40 @@ interface BottomNavProps {
 
 export default function BottomNav({ className }: BottomNavProps) {
   const pathname = usePathname();
+  const [pendingNav, setPendingNav] = useState<{
+    from: string;
+    target: string;
+  } | null>(null);
+
+  const activePath =
+    pendingNav && pendingNav.from === pathname ? pendingNav.target : pathname;
 
   const isMyDrobe =
-    pathname === "/" ||
-    pathname.startsWith("/items") ||
-    pathname.startsWith("/outfits");
-  const isProfile = pathname.startsWith("/profile");
-  const isShareDrobe = pathname.startsWith("/sharedrobe");
+    activePath === "/" ||
+    activePath.startsWith("/items") ||
+    activePath.startsWith("/outfits");
+  const isProfile = activePath.startsWith("/profile");
+  const isShareDrobe = activePath.startsWith("/sharedrobe");
+
+  const handleTabPress = (target: string) => {
+    if (pathname !== target) {
+      setPendingNav({ from: pathname, target });
+    }
+  };
 
   return (
     <nav
       aria-label="Main Navigation"
       className={cn(
-        "sticky bottom-0 z-30 mt-auto flex w-full items-center justify-between gap-2 border-t border-hairline/90 bg-canvas/92 px-4 pt-2 pb-safe backdrop-blur-xl sm:rounded-b-[35px]",
+        "sticky bottom-0 z-30 mt-auto flex w-full items-center justify-between gap-2 border-t border-hairline/90 bg-canvas/96 px-4 pt-2 pb-safe sm:rounded-b-[35px]",
         className
       )}
     >
       {/* Nav 1: MyDrobe */}
       <Link
         href="/"
+        prefetch={true}
+        onClick={() => handleTabPress("/")}
         className={cn(
           "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
           isMyDrobe
@@ -52,6 +67,8 @@ export default function BottomNav({ className }: BottomNavProps) {
       {/* Nav 2: ShareDrobe */}
       <Link
         href="/sharedrobe"
+        prefetch={true}
+        onClick={() => handleTabPress("/sharedrobe")}
         className={cn(
           "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
           isShareDrobe
@@ -73,6 +90,8 @@ export default function BottomNav({ className }: BottomNavProps) {
       {/* Nav 3: Profile */}
       <Link
         href="/profile"
+        prefetch={true}
+        onClick={() => handleTabPress("/profile")}
         className={cn(
           "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-1.5 transition-all active:scale-95",
           isProfile

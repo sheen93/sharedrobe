@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import {
+  getCachedServerClient,
+  getCurrentUser,
+  getCurrentUserSizes,
+} from "@/utils/supabase/cached";
 import {
   isValidUuid,
   type CircleActivityType,
@@ -7,6 +12,7 @@ import {
   type CircleLeaderboardEntry,
 } from "../constants";
 import CircleDetailClient, {
+  CircleInsightsPanel,
   type CircleMemberProfile,
   type CircleGarmentItem,
   type CircleBorrowRequestItem,
@@ -163,26 +169,73 @@ interface DbCircleOutfitRow {
   }[];
 }
 
+function CircleInsightsSkeleton() {
+  return (
+    <section className="mt-4 space-y-4">
+      <div className="h-28 w-full animate-pulse rounded-[24px] border border-hairline bg-surface" />
+      <div className="h-52 w-full animate-pulse rounded-[24px] border border-hairline bg-surface" />
+      <div className="h-52 w-full animate-pulse rounded-[24px] border border-hairline bg-surface" />
+    </section>
+  );
+}
+
+async function CircleInsightsStream({
+  circleId,
+  currentUserId,
+}: {
+  circleId: string;
+  currentUserId: string;
+}) {
+  const supabase = await getCachedServerClient();
+  const { data: leaderboardsData, error: leaderboardsErr } = await supabase
+    .from("circle_leaderboards")
+    .select(
+      "circle_id, user_id, role_type, full_name, email, avatar_url, activity_count, rank"
+    )
+    .eq("circle_id", circleId)
+    .order("rank", { ascending: true });
+
+  if (leaderboardsErr) {
+    console.error(
+      "[CircleDetailPage] Error fetching circle_leaderboards:",
+      leaderboardsErr
+    );
+  }
+
+  const rawLeaderboards = (leaderboardsData ?? []) as CircleLeaderboardEntry[];
+  const analyticsData: CircleAnalyticsData = {
+    circle_id: circleId,
+    topLenders: rawLeaderboards.filter((r) => r.role_type === "lender"),
+    topBorrowers: rawLeaderboards.filter((r) => r.role_type === "borrower"),
+  };
+
+  return (
+    <CircleInsightsPanel
+      analyticsData={analyticsData}
+      currentUserId={currentUserId}
+    />
+  );
+}
+
 export default async function CircleDetailPage({
   params,
 }: CircleDetailPageProps) {
-  const { id: circleId } = await params;
+  const [{ id: circleId }, supabase, user] = await Promise.all([
+    params,
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!isValidUuid(circleId)) {
     notFound();
   }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   if (!user) {
     redirect("/login");
   }
 
   // 1. Verify circle exists and current user is an approved member
-  const [{ data: circle }, { data: myMembership }, { data: myProfile }] =
+  const [{ data: circle }, { data: myMembership }, myProfile] =
     await Promise.all([
       supabase
         .from("circles")
@@ -196,18 +249,14 @@ export default async function CircleDetailPage({
         .eq("user_id", user.id)
         .eq("status", "approved")
         .maybeSingle(),
-      supabase
-        .from("profiles")
-        .select("top_size, bottom_size, shoe_size")
-        .eq("id", user.id)
-        .maybeSingle(),
+      getCurrentUserSizes(user.id),
     ]);
 
   if (!circle || !myMembership) {
     redirect("/sharedrobe");
   }
 
-  // 2. Fetch approved circle members, shared items, pending borrow requests, circle_activity, circle_public outfits, active sos_requests, user available items, and circle_leaderboards in parallel
+  // 2. Fetch primary Closet/Activity/SOS/Wishlist queries in parallel (Leaderboards stream separately via Suspense)
   const [
     { data: memberRowsData, error: memberErr },
     { data: circleItemsData, error: circleItemsErr },
@@ -216,7 +265,6 @@ export default async function CircleDetailPage({
     { data: circleOutfitsData, error: outfitsErr },
     { data: sosRequestsData, error: sosRequestsErr },
     { data: myAvailableItemsData, error: myAvailableItemsErr },
-    { data: leaderboardsData, error: leaderboardsErr },
     { data: wishlistRowsData },
   ] = await Promise.all([
     supabase
@@ -318,7 +366,7 @@ export default async function CircleDetailPage({
       `)
       .eq("circle_id", circleId)
       .order("created_at", { ascending: false })
-      .limit(40),
+      .limit(30),
     supabase
       .from("outfits")
       .select(`
@@ -392,11 +440,6 @@ export default async function CircleDetailPage({
       .eq("status", "Available")
       .order("created_at", { ascending: false }),
     supabase
-      .from("circle_leaderboards")
-      .select("*")
-      .eq("circle_id", circleId)
-      .order("rank", { ascending: true }),
-    supabase
       .from("wishlists")
       .select("item_id")
       .eq("user_id", user.id),
@@ -422,9 +465,6 @@ export default async function CircleDetailPage({
   }
   if (myAvailableItemsErr) {
     console.error("[CircleDetailPage] Error fetching my available items:", myAvailableItemsErr);
-  }
-  if (leaderboardsErr) {
-    console.error("[CircleDetailPage] Error fetching circle_leaderboards:", leaderboardsErr);
   }
 
   // Format members list (also build a profile lookup map for item owners)
@@ -689,14 +729,6 @@ export default async function CircleDetailPage({
     })
   );
 
-  // Format 90-day leaderboard analytics
-  const rawLeaderboards = (leaderboardsData ?? []) as CircleLeaderboardEntry[];
-  const analyticsData: CircleAnalyticsData = {
-    circle_id: circleId,
-    topLenders: rawLeaderboards.filter((r) => r.role_type === "lender"),
-    topBorrowers: rawLeaderboards.filter((r) => r.role_type === "borrower"),
-  };
-
   return (
     <CircleDetailClient
       circle={{
@@ -713,11 +745,15 @@ export default async function CircleDetailPage({
       activities={activities}
       sosRequests={sosRequests}
       myAvailableItems={myAvailableItems}
-      analyticsData={analyticsData}
-      currentUserSizes={myProfile || null}
+      currentUserSizes={myProfile}
       initialWishlistIds={(
         (wishlistRowsData as unknown as { item_id: string }[]) || []
       ).map((w) => w.item_id)}
+      insightsSlot={
+        <Suspense fallback={<CircleInsightsSkeleton />}>
+          <CircleInsightsStream circleId={circleId} currentUserId={user.id} />
+        </Suspense>
+      }
     />
   );
 }

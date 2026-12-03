@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedServerClient, getCurrentUser } from "@/utils/supabase/cached";
 import {
   isValidUuid,
   type OutfitVisibility,
@@ -28,10 +28,10 @@ export default async function OutfitDetailPage({
     notFound();
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");

@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedServerClient, getCurrentUser } from "@/utils/supabase/cached";
 import OutfitBuilderClient, {
+  SavedOutfitsPanel,
   type BuilderCircleOption,
   type BuilderGarmentItem,
   type SavedOutfitSummary,
@@ -14,21 +16,123 @@ interface OutfitBuilderPageProps {
   }>;
 }
 
+function SavedOutfitsSkeleton() {
+  return (
+    <section className="mt-6 border-t border-hairline pt-5">
+      <div className="space-y-1.5">
+        <div className="h-5 w-48 animate-pulse rounded bg-surface-subtle" />
+        <div className="h-3 w-56 animate-pulse rounded bg-surface-subtle" />
+      </div>
+      <div className="mt-3.5 space-y-3">
+        <div className="h-40 w-full animate-pulse rounded-[24px] border border-hairline bg-surface" />
+        <div className="h-40 w-full animate-pulse rounded-[24px] border border-hairline bg-surface" />
+      </div>
+    </section>
+  );
+}
+
+async function SavedOutfitsStream({
+  userId,
+  myDisplayName,
+  circles,
+}: {
+  userId: string;
+  myDisplayName: string;
+  circles: BuilderCircleOption[];
+}) {
+  const supabase = await getCachedServerClient();
+  const circleNameMap = new Map(circles.map((c) => [c.id, c.name]));
+
+  const { data: rawSavedOutfits } = await supabase
+    .from("outfits")
+    .select(
+      `
+      id,
+      title,
+      visibility,
+      outfit_type,
+      circle_id,
+      created_at,
+      outfit_items (
+        item_id,
+        items:item_id (
+          id,
+          title,
+          category,
+          tags,
+          image_url,
+          owner_id,
+          status
+        )
+      ),
+      outfit_votes (
+        vote
+      )
+    `
+    )
+    .eq("creator_id", userId)
+    .order("created_at", { ascending: false });
+
+  const savedOutfits: SavedOutfitSummary[] = (rawSavedOutfits ?? []).map(
+    (outfitRow) => {
+      const pieces: BuilderGarmentItem[] = [];
+      for (const oi of outfitRow.outfit_items ?? []) {
+        const itemObj = Array.isArray(oi.items) ? oi.items[0] : oi.items;
+        if (itemObj && itemObj.id) {
+          pieces.push({
+            id: itemObj.id,
+            title: itemObj.title,
+            category: itemObj.category,
+            tags: Array.isArray(itemObj.tags) ? itemObj.tags : [],
+            image_url: itemObj.image_url,
+            owner_id: itemObj.owner_id,
+            ownerName:
+              itemObj.owner_id === userId ? myDisplayName : "Circle Friend",
+            status: itemObj.status ?? "Available",
+          });
+        }
+      }
+
+      const votes = outfitRow.outfit_votes ?? [];
+      const yayCount = votes.filter((v) => v.vote === "yay").length;
+      const nayCount = votes.filter((v) => v.vote === "nay").length;
+
+      return {
+        id: outfitRow.id,
+        title: outfitRow.title,
+        visibility: (outfitRow.visibility as OutfitVisibility) ?? "private",
+        outfitType:
+          ((outfitRow as unknown as { outfit_type?: OutfitType | null })
+            .outfit_type as OutfitType) ?? "lookbook",
+        circleId: outfitRow.circle_id ?? null,
+        circleName: outfitRow.circle_id
+          ? circleNameMap.get(outfitRow.circle_id) ?? null
+          : null,
+        createdAt: outfitRow.created_at,
+        items: pieces,
+        yayCount,
+        nayCount,
+      };
+    }
+  );
+
+  return <SavedOutfitsPanel savedOutfits={savedOutfits} circles={circles} />;
+}
+
 export default async function OutfitBuilderPage({
   searchParams,
 }: OutfitBuilderPageProps) {
-  const resolvedSearch = await searchParams;
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [resolvedSearch, supabase, user] = await Promise.all([
+    searchParams,
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");
   }
 
-  // 1. Fetch current user's profile and personal closet items
+  // Hop 1: Fetch profile, personal closet items & circle memberships in parallel
   const [{ data: myProfile }, { data: myItemsData }, { data: membershipRows }] =
     await Promise.all([
       supabase
@@ -79,7 +183,6 @@ export default async function OutfitBuilderPage({
     })
   );
 
-  // 2. Parse approved circles
   const circles: BuilderCircleOption[] = [];
   const circleNameMap = new Map<string, string>();
 
@@ -97,7 +200,7 @@ export default async function OutfitBuilderPage({
 
   const approvedCircleIds = circles.map((c) => c.id);
 
-  // 3. Fetch items shared in the user's approved circles (excluding user's own items so 'Circle Closets' showcases friends' closets)
+  // Hop 2: Fetch circle items once (using sharer profile where owner == sharer to avoid extra round-trip when possible)
   const circleClosetItems: BuilderGarmentItem[] = [];
   if (approvedCircleIds.length > 0) {
     const { data: rawCircleItems } = await supabase
@@ -126,21 +229,28 @@ export default async function OutfitBuilderPage({
       .in("circle_id", approvedCircleIds)
       .order("created_at", { ascending: false });
 
-    // Collect distinct item owner IDs to hydrate owner names cleanly from profiles
-    const ownerIds = new Set<string>();
+    const ownerNameMap = new Map<string, string>();
+    const missingOwnerIds = new Set<string>();
+
     for (const row of rawCircleItems ?? []) {
       const itemObj = Array.isArray(row.items) ? row.items[0] : row.items;
-      if (itemObj?.owner_id) {
-        ownerIds.add(itemObj.owner_id);
+      const sharerObj = Array.isArray(row.sharer) ? row.sharer[0] : row.sharer;
+      if (!itemObj?.owner_id || itemObj.owner_id === user.id) continue;
+      if (sharerObj && row.shared_by === itemObj.owner_id) {
+        ownerNameMap.set(
+          itemObj.owner_id,
+          sharerObj.full_name || sharerObj.email?.split("@")[0] || "Friend"
+        );
+      } else if (!ownerNameMap.has(itemObj.owner_id)) {
+        missingOwnerIds.add(itemObj.owner_id);
       }
     }
 
-    const ownerNameMap = new Map<string, string>();
-    if (ownerIds.size > 0) {
+    if (missingOwnerIds.size > 0) {
       const { data: ownerProfiles } = await supabase
         .from("profiles")
         .select("id, full_name, email")
-        .in("id", Array.from(ownerIds));
+        .in("id", Array.from(missingOwnerIds));
 
       for (const p of ownerProfiles ?? []) {
         ownerNameMap.set(
@@ -155,7 +265,6 @@ export default async function OutfitBuilderPage({
       const itemObj = Array.isArray(row.items) ? row.items[0] : row.items;
       const sharerObj = Array.isArray(row.sharer) ? row.sharer[0] : row.sharer;
       if (!itemObj || !itemObj.id) continue;
-      // Show friends' shared items in Circle Closets tab (and avoid duplicates across circles)
       if (itemObj.owner_id === user.id) continue;
       if (seenCircleItems.has(itemObj.id)) continue;
       seenCircleItems.add(itemObj.id);
@@ -181,80 +290,6 @@ export default async function OutfitBuilderPage({
     }
   }
 
-  // 4. Fetch user's saved outfits with their items and vote tallies
-  const { data: rawSavedOutfits } = await supabase
-    .from("outfits")
-    .select(
-      `
-      id,
-      title,
-      visibility,
-      outfit_type,
-      circle_id,
-      created_at,
-      outfit_items (
-        item_id,
-        items:item_id (
-          id,
-          title,
-          category,
-          tags,
-          image_url,
-          owner_id,
-          status
-        )
-      ),
-      outfit_votes (
-        vote
-      )
-    `
-    )
-    .eq("creator_id", user.id)
-    .order("created_at", { ascending: false });
-
-  const savedOutfits: SavedOutfitSummary[] = (rawSavedOutfits ?? []).map(
-    (outfitRow) => {
-      const pieces: BuilderGarmentItem[] = [];
-      for (const oi of outfitRow.outfit_items ?? []) {
-        const itemObj = Array.isArray(oi.items) ? oi.items[0] : oi.items;
-        if (itemObj && itemObj.id) {
-          pieces.push({
-            id: itemObj.id,
-            title: itemObj.title,
-            category: itemObj.category,
-            tags: Array.isArray(itemObj.tags) ? itemObj.tags : [],
-            image_url: itemObj.image_url,
-            owner_id: itemObj.owner_id,
-            ownerName:
-            itemObj.owner_id === user.id ? myDisplayName : "Circle Friend",
-            status: itemObj.status ?? "Available",
-          });
-        }
-      }
-
-      const votes = outfitRow.outfit_votes ?? [];
-      const yayCount = votes.filter((v) => v.vote === "yay").length;
-      const nayCount = votes.filter((v) => v.vote === "nay").length;
-
-      return {
-        id: outfitRow.id,
-        title: outfitRow.title,
-        visibility: (outfitRow.visibility as OutfitVisibility) ?? "private",
-        outfitType:
-          ((outfitRow as unknown as { outfit_type?: OutfitType | null })
-            .outfit_type as OutfitType) ?? "lookbook",
-        circleId: outfitRow.circle_id ?? null,
-        circleName: outfitRow.circle_id
-          ? circleNameMap.get(outfitRow.circle_id) ?? null
-          : null,
-        createdAt: outfitRow.created_at,
-        items: pieces,
-        yayCount,
-        nayCount,
-      };
-    }
-  );
-
   const initialCircleId =
     typeof resolvedSearch.circleId === "string" &&
     circleNameMap.has(resolvedSearch.circleId)
@@ -275,9 +310,17 @@ export default async function OutfitBuilderPage({
       myClosetItems={myClosetItems}
       circleClosetItems={circleClosetItems}
       circles={circles}
-      savedOutfits={savedOutfits}
       initialCircleId={initialCircleId}
       backHref={backHref}
+      savedOutfitsSlot={
+        <Suspense fallback={<SavedOutfitsSkeleton />}>
+          <SavedOutfitsStream
+            userId={user.id}
+            myDisplayName={myDisplayName}
+            circles={circles}
+          />
+        </Suspense>
+      }
     />
   );
 }

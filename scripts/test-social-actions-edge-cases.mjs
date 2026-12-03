@@ -2245,8 +2245,138 @@ assert.ok(scannerS9Source.includes("extractHandoffToken"), "QRScannerModal must 
 assert.ok(scannerS9Source.includes("stopMediaStreamTracks"), "QRScannerModal must stop underlying MediaStreamTracks on unmount/close");
 console.log("  ✅ [PASS] 27E: /handoff route, verifyQrHandoff borrowed_by & auth fix, deep-link QR modal & hardened scanner verified");
 
+// ==============================================================================
+// 28. PHASE 10: NEON TURBO SPEED OVERHAUL VERIFICATION
+// ==============================================================================
+console.log("\nRunning Section 28: Phase 10 Neon Turbo Speed Overhaul...");
+
+// 28A: next.config.ts image optimization & optimizePackageImports + GarmentImage usage
+const nextConfigP10Source = fs.readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+assert.ok(nextConfigP10Source.includes('"image/avif"') && nextConfigP10Source.includes('"image/webp"'), "next.config.ts must enable AVIF and WebP formats");
+assert.ok(nextConfigP10Source.includes("optimizePackageImports") && nextConfigP10Source.includes('"lucide-react"'), "next.config.ts must enable optimizePackageImports for lucide-react");
+assert.ok(nextConfigP10Source.includes("remotePatterns") && nextConfigP10Source.includes("supabase.co"), "next.config.ts must whitelist Supabase remotePatterns");
+
+const garmentImageP10Source = fs.readFileSync(new URL("../src/components/GarmentImage.tsx", import.meta.url), "utf8");
+assert.ok(garmentImageP10Source.includes('from "next/image"'), "GarmentImage must use next/image");
+assert.ok(garmentImageP10Source.includes("sizes") && garmentImageP10Source.includes("blurDataURL") && garmentImageP10Source.includes("preload"), "GarmentImage must configure responsive sizes, blurDataURL, and Next.js 16 preload");
+
+function collectTsFiles(dirUrl, results = []) {
+  for (const entry of fs.readdirSync(dirUrl, { withFileTypes: true })) {
+    const entryUrl = new URL(`${entry.name}${entry.isDirectory() ? "/" : ""}`, dirUrl);
+    if (entry.isDirectory()) {
+      collectTsFiles(entryUrl, results);
+    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+      results.push({ path: entryUrl.pathname, content: fs.readFileSync(entryUrl, "utf8") });
+    }
+  }
+  return results;
+}
+const allSrcFiles = collectTsFiles(new URL("../src/", import.meta.url));
+const rawImgViolations = allSrcFiles.filter(
+  (f) =>
+    !f.path.endsWith("/components/GarmentImage.tsx") &&
+    !f.path.endsWith("/components/AddItemModal.tsx") &&
+    (f.content.includes("<img") || /\bunoptimized\b/.test(f.content))
+);
+assert.equal(rawImgViolations.length, 0, `Unexpected raw <img> or unoptimized usage found in: ${rawImgViolations.map((v) => v.path).join(", ")}`);
+console.log("  ✅ [PASS] 28A: next.config.ts AVIF/WebP + optimizePackageImports & universal <GarmentImage /> verified");
+
+// 28B: Dynamic Modal Code-Splitting & Conditional Mounting
+const myDrobeP10Source = fs.readFileSync(new URL("../src/app/MyDrobeClient.tsx", import.meta.url), "utf8");
+const itemDetailP10Source = fs.readFileSync(new URL("../src/app/items/[id]/ItemDetailClient.tsx", import.meta.url), "utf8");
+const circleDetailP10Source = fs.readFileSync(new URL("../src/app/sharedrobe/[id]/CircleDetailClient.tsx", import.meta.url), "utf8");
+const sharedrobeP10Source = fs.readFileSync(new URL("../src/app/sharedrobe/SharedrobeClient.tsx", import.meta.url), "utf8");
+const handoffP10Source = fs.readFileSync(new URL("../src/app/handoff/HandoffClient.tsx", import.meta.url), "utf8");
+
+for (const [label, src] of [
+  ["MyDrobeClient.tsx", myDrobeP10Source],
+  ["ItemDetailClient.tsx", itemDetailP10Source],
+  ["CircleDetailClient.tsx", circleDetailP10Source],
+  ["SharedrobeClient.tsx", sharedrobeP10Source],
+]) {
+  assert.ok(src.includes('from "next/dynamic"') && src.includes("ssr: false"), `${label} must lazily load heavy modals with next/dynamic ({ ssr: false })`);
+}
+assert.ok(myDrobeP10Source.includes("isModalOpen &&") && myDrobeP10Source.includes("isShareModalOpen"), "MyDrobeClient must conditionally mount modals");
+assert.ok(itemDetailP10Source.includes("isBorrowerScannerOpen &&") && itemDetailP10Source.includes("isQrModalOpen &&"), "ItemDetailClient must conditionally mount scanner & QR modals");
+assert.ok(circleDetailP10Source.includes("borrowModalItem &&") && circleDetailP10Source.includes("isCircleScannerOpen &&"), "CircleDetailClient must conditionally mount borrow & scanner modals");
+assert.ok(handoffP10Source.includes('import("canvas-confetti")'), "HandoffClient must dynamically import canvas-confetti");
+console.log("  ✅ [PASS] 28B: next/dynamic (ssr: false) lazy modals & canvas-confetti code-splitting verified");
+
+// 28C: Request Memoization, Proxy Asset Exclusion & Suspense Streaming + 7 Loading Skeletons
+const cachedSupaSource = fs.readFileSync(new URL("../src/utils/supabase/cached.ts", import.meta.url), "utf8");
+assert.ok(cachedSupaSource.includes('from "react"') && cachedSupaSource.includes("cache("), "cached.ts must wrap SSR helpers in React cache()");
+assert.ok(
+  cachedSupaSource.includes("getCachedServerClient") &&
+    cachedSupaSource.includes("getCurrentUser") &&
+    cachedSupaSource.includes("getCurrentUserSizes"),
+  "cached.ts must export getCachedServerClient, getCurrentUser, and getCurrentUserSizes"
+);
+
+const proxyP10Source = fs.readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
+assert.ok(
+  proxyP10Source.includes("_next/static") &&
+    proxyP10Source.includes("_next/image") &&
+    proxyP10Source.includes("manifest.webmanifest") &&
+    proxyP10Source.includes("sw.js"),
+  "proxy.ts matcher must exclude static, image, manifest, and sw.js assets"
+);
+
+for (const skeletonPath of [
+  "../src/app/loading.tsx",
+  "../src/app/sharedrobe/loading.tsx",
+  "../src/app/sharedrobe/[id]/loading.tsx",
+  "../src/app/items/[id]/loading.tsx",
+  "../src/app/outfits/builder/loading.tsx",
+  "../src/app/outfits/[id]/loading.tsx",
+  "../src/app/profile/loading.tsx",
+]) {
+  assert.ok(fs.existsSync(new URL(skeletonPath, import.meta.url)), `Missing route skeleton: ${skeletonPath}`);
+}
+
+for (const pagePath of [
+  "../src/app/items/[id]/page.tsx",
+  "../src/app/sharedrobe/[id]/page.tsx",
+  "../src/app/outfits/builder/page.tsx",
+]) {
+  const pageSrc = fs.readFileSync(new URL(pagePath, import.meta.url), "utf8");
+  assert.ok(pageSrc.includes("<Suspense"), `${pagePath} must stream heavy analytics/saved data inside <Suspense>`);
+}
+console.log("  ✅ [PASS] 28C: React cache() deduplication, proxy matcher, 7 loading skeletons & Suspense streaming verified");
+
+// 28D: Additive Postgres Performance Index Migration (18 Indexes, Zero Destructive SQL)
+const perfMigrationSource = fs.readFileSync(
+  new URL("../supabase/migrations/20261203000000_perf_indexes_and_rls_tuning.sql", import.meta.url),
+  "utf8"
+);
+const indexMatches = perfMigrationSource.match(/CREATE INDEX IF NOT EXISTS/gi) || [];
+assert.equal(indexMatches.length, 18, `Expected exactly 18 CREATE INDEX IF NOT EXISTS statements, found ${indexMatches.length}`);
+assert.ok(!/\b(DROP TABLE|TRUNCATE|ALTER TABLE)\b/i.test(perfMigrationSource), "Migration must remain strictly additive (no DROP TABLE, TRUNCATE, or ALTER TABLE)");
+console.log("  ✅ [PASS] 28D: Additive 18-index Postgres performance migration verified");
+
+// 28E: 60fps Virtualized Rendering, Memoization & Instant Nav Prefetching
+const builderP10Source = fs.readFileSync(new URL("../src/app/outfits/builder/OutfitBuilderClient.tsx", import.meta.url), "utf8");
+const feedControlsP10Source = fs.readFileSync(new URL("../src/components/FeedControls.tsx", import.meta.url), "utf8");
+const globalsCssP10Source = fs.readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+const bottomNavP10Source = fs.readFileSync(new URL("../src/components/BottomNav.tsx", import.meta.url), "utf8");
+
+assert.ok(myDrobeP10Source.includes("useDeferredValue") && myDrobeP10Source.includes("React.memo") && myDrobeP10Source.includes("garment-card-cv"), "MyDrobeClient must use useDeferredValue, React.memo cards, and garment-card-cv");
+assert.ok(circleDetailP10Source.includes("useDeferredValue") && circleDetailP10Source.includes("React.memo") && circleDetailP10Source.includes("garment-card-cv"), "CircleDetailClient must use useDeferredValue, React.memo cards, and garment-card-cv");
+assert.ok(builderP10Source.includes("React.memo") && builderP10Source.includes("garment-card-cv"), "OutfitBuilderClient must use React.memo cards and garment-card-cv");
+assert.ok(feedControlsP10Source.includes("React.memo(FeedControls)"), "FeedControls must be wrapped in React.memo");
+assert.ok(globalsCssP10Source.includes(".garment-card-cv") && globalsCssP10Source.includes("content-visibility: auto"), "globals.css must define .garment-card-cv with content-visibility: auto");
+assert.ok(bottomNavP10Source.includes("prefetch={true}") && !bottomNavP10Source.includes("backdrop-blur"), "BottomNav must enable prefetch={true} and avoid backdrop-blur on sticky chrome");
+console.log("  ✅ [PASS] 28E: 60fps content-visibility, useDeferredValue, React.memo & BottomNav prefetching verified");
+
+// 28F: Non-blocking Next.js after() Resend dispatch
+const sharedActionsP10Source = fs.readFileSync(new URL("../src/app/sharedrobe/actions.ts", import.meta.url), "utf8");
+const outfitActionsP10Source = fs.readFileSync(new URL("../src/app/outfits/actions.ts", import.meta.url), "utf8");
+assert.ok(sharedActionsP10Source.includes('from "next/server"') && sharedActionsP10Source.includes("after(async () =>"), "sharedrobe/actions.ts must schedule fan-out emails inside after()");
+assert.ok(outfitActionsP10Source.includes('from "next/server"') && outfitActionsP10Source.includes("after(async () =>"), "outfits/actions.ts must schedule batch borrow emails inside after()");
+assert.ok(sharedActionsP10Source.includes("notificationSent"), "sharedrobe/actions.ts must preserve notificationSent feedback on request/nudge actions");
+console.log("  ✅ [PASS] 28F: Non-blocking Next.js after() email dispatch verified");
+
 console.log("==================================================");
-console.log("🎉 All Phase 9, Vercel PWA, Universal QR Handoff & Sprints 1-8 Tests PASSED!");
+console.log("🎉 All Phase 10 Performance, Phase 9 PWA, Universal QR Handoff & Sprints 1-8 Tests PASSED!");
 console.log("==================================================");
 
 

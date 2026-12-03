@@ -89,6 +89,17 @@ select,
   box-shadow: 0 2px 12px -4px rgba(23, 20, 26, 0.07);
 }
 
+/* 60fps scrolling: skip off-screen garment card layout & paint work */
+.garment-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: 160px 260px;
+}
+
+.garment-card-cv-compact {
+  content-visibility: auto;
+  contain-intrinsic-size: 110px 200px;
+}
+
 /* Hide scrollbars for clean mobile horizontal scrolling (category pills, member drawers) */
 .hide-scrollbar,
 .no-scrollbar {

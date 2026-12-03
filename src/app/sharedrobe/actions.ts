@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
+import { getCurrentUser } from "@/utils/supabase/cached";
 import { getSupabaseEnv } from "@/utils/supabase/env";
 import {
   sendFriendRequestEmail,
@@ -349,37 +351,39 @@ export async function createCircle(
           if (!memberInsertErr) {
             addedFriendsCount = approvedFriendIds.length;
 
-            // Send transactional email notifications (defensive try/catch)
-            try {
-              const { data: friendProfiles } = await supabase
-                .from("profiles")
-                .select("id, full_name, email")
-                .in("id", approvedFriendIds);
+            // Dispatch transactional email notifications non-blockingly after response flush
+            const origin = await getRequestOrigin();
+            const addedByName =
+              user.user_metadata?.full_name ||
+              user.user_metadata?.name ||
+              "A friend on Share Drobe";
+            const { data: friendProfiles } = await supabase
+              .from("profiles")
+              .select("id, full_name, email")
+              .in("id", approvedFriendIds);
 
-              if (friendProfiles && friendProfiles.length > 0) {
-                const origin = await getRequestOrigin();
-                const addedByName =
-                  user.user_metadata?.full_name ||
-                  user.user_metadata?.name ||
-                  "A friend on Share Drobe";
-
-                await Promise.allSettled(
-                  friendProfiles.map((fp) =>
-                    sendCircleAddedNotificationEmail({
-                      friendEmail: fp.email,
-                      friendName: fp.full_name || "Friend",
-                      circleName: circle.name,
-                      addedByName,
-                      appUrl: origin,
-                    })
-                  )
-                );
-              }
-            } catch (notifErr) {
-              console.warn(
-                "[CreateCircle] Non-fatal notification error:",
-                notifErr
-              );
+            if (friendProfiles && friendProfiles.length > 0) {
+              const targetCircleName = circle.name;
+              after(async () => {
+                try {
+                  await Promise.allSettled(
+                    friendProfiles.map((fp) =>
+                      sendCircleAddedNotificationEmail({
+                        friendEmail: fp.email,
+                        friendName: fp.full_name || "Friend",
+                        circleName: targetCircleName,
+                        addedByName,
+                        appUrl: origin,
+                      })
+                    )
+                  );
+                } catch (notifErr) {
+                  console.warn(
+                    "[CreateCircle] Non-fatal notification error:",
+                    notifErr
+                  );
+                }
+              });
             }
           }
         }
@@ -1365,34 +1369,39 @@ export async function addFriendsToCircle(
     };
   }
 
-  // 6. Send transactional email notifications to newly added friends
-  try {
-    const { data: friendProfiles } = await supabase
+  // 6. Schedule transactional email notifications non-blockingly via Next.js after()
+  const [{ data: friendProfiles }, origin] = await Promise.all([
+    supabase
       .from("profiles")
       .select("id, full_name, email")
-      .in("id", newFriendIds);
+      .in("id", newFriendIds),
+    getRequestOrigin(),
+  ]);
 
-    if (friendProfiles && friendProfiles.length > 0) {
-      const origin = await getRequestOrigin();
-      const addedByName =
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        "A friend on Share Drobe";
+  if (friendProfiles && friendProfiles.length > 0) {
+    const addedByName =
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      "A friend on Share Drobe";
+    const targetCircleName = circle.name;
 
-      await Promise.allSettled(
-        friendProfiles.map((fp) =>
-          sendCircleAddedNotificationEmail({
-            friendEmail: fp.email,
-            friendName: fp.full_name || "Friend",
-            circleName: circle.name,
-            addedByName,
-            appUrl: origin,
-          })
-        )
-      );
-    }
-  } catch (err) {
-    console.warn("[AddFriendsToCircle] Non-fatal notification error:", err);
+    after(async () => {
+      try {
+        await Promise.allSettled(
+          friendProfiles.map((fp) =>
+            sendCircleAddedNotificationEmail({
+              friendEmail: fp.email,
+              friendName: fp.full_name || "Friend",
+              circleName: targetCircleName,
+              addedByName,
+              appUrl: origin,
+            })
+          )
+        );
+      } catch (err) {
+        console.warn("[AddFriendsToCircle] Non-fatal notification error:", err);
+      }
+    });
   }
 
   revalidatePath("/sharedrobe");
@@ -1560,49 +1569,50 @@ export async function createBorrowRequest(
     };
   }
 
-  // 5. Non-fatal notification email to the garment owner
-  let notificationSent = false;
-  try {
-    const [{ data: ownerProfile }, { data: circleData }, { data: requesterProfile }] =
-      await Promise.all([
-        supabase
-          .from("profiles")
-          .select("full_name, email")
-          .eq("id", item.owner_id)
-          .maybeSingle(),
-        supabase
-          .from("circles")
-          .select("name")
-          .eq("id", circleId)
-          .maybeSingle(),
-        supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", user.id)
-          .maybeSingle(),
-      ]);
+  // 5. Non-blocking email dispatch to the garment owner via Next.js after()
+  const [
+    { data: ownerProfile },
+    { data: circleData },
+    { data: requesterProfile },
+    origin,
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, email")
+      .eq("id", item.owner_id)
+      .maybeSingle(),
+    supabase.from("circles").select("name").eq("id", circleId).maybeSingle(),
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    getRequestOrigin(),
+  ]);
 
-    if (ownerProfile?.email) {
-      const origin = await getRequestOrigin();
-      const requesterName =
-        requesterProfile?.full_name ||
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        "A circle bestie";
+  const notificationSent = Boolean(ownerProfile?.email);
+  if (ownerProfile?.email) {
+    const requesterName =
+      requesterProfile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      "A circle bestie";
+    const ownerEmail = ownerProfile.email;
+    const ownerName = ownerProfile.full_name || "Closet Icon";
+    const circleName = circleData?.name || "Your Circle";
+    const itemTitle = item.title;
 
-      const emailRes = await sendBorrowRequestEmail({
-        ownerEmail: ownerProfile.email,
-        ownerName: ownerProfile.full_name || "Closet Icon",
-        requesterName,
-        itemTitle: item.title,
-        circleName: circleData?.name || "Your Circle",
-        durationIntent: trimmedDuration,
-        appUrl: origin,
-      });
-      notificationSent = Boolean(emailRes.success);
-    }
-  } catch (err) {
-    console.warn("[CreateBorrowRequest] Non-fatal notification error:", err);
+    after(async () => {
+      try {
+        await sendBorrowRequestEmail({
+          ownerEmail,
+          ownerName,
+          requesterName,
+          itemTitle,
+          circleName,
+          durationIntent: trimmedDuration,
+          appUrl: origin,
+        });
+      } catch (err) {
+        console.warn("[CreateBorrowRequest] Non-fatal notification error:", err);
+      }
+    });
   }
 
   revalidatePath("/sharedrobe");
@@ -2977,50 +2987,54 @@ export async function acceptSosSuggestion(
     borrowRequestId = newBorrow.id;
   }
 
-  // 6. Non-fatal Resend notification email to the garment owner
-  let notificationSent = false;
-  try {
-    const [{ data: ownerProfile }, { data: circleData }, { data: requesterProfile }] =
-      await Promise.all([
-        supabase
-          .from("profiles")
-          .select("full_name, email")
-          .eq("id", item.owner_id)
-          .maybeSingle(),
-        supabase
-          .from("circles")
-          .select("name")
-          .eq("id", sos.circle_id)
-          .maybeSingle(),
-        supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", user.id)
-          .maybeSingle(),
-      ]);
+  // 6. Non-blocking email notification to the garment owner via Next.js after()
+  const [
+    { data: ownerProfile },
+    { data: circleData },
+    { data: requesterProfile },
+    origin,
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, email")
+      .eq("id", item.owner_id)
+      .maybeSingle(),
+    supabase
+      .from("circles")
+      .select("name")
+      .eq("id", sos.circle_id)
+      .maybeSingle(),
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    getRequestOrigin(),
+  ]);
 
-    if (ownerProfile?.email) {
-      const origin = await getRequestOrigin();
-      const requesterName =
-        requesterProfile?.full_name ||
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        "A circle bestie";
+  const notificationSent = Boolean(ownerProfile?.email);
+  if (ownerProfile?.email) {
+    const requesterName =
+      requesterProfile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      "A circle bestie";
+    const ownerEmail = ownerProfile.email;
+    const ownerName = ownerProfile.full_name || "Closet Icon";
+    const circleName = circleData?.name || "Your Circle";
+    const itemTitle = item.title;
 
-      const emailRes = await sendBorrowRequestEmail({
-        ownerEmail: ownerProfile.email,
-        ownerName: ownerProfile.full_name || "Closet Icon",
-        requesterName,
-        itemTitle: item.title,
-        circleName: circleData?.name || "Your Circle",
-        durationIntent: resolvedDuration,
-        appUrl: origin,
-      });
-
-      notificationSent = emailRes.success;
-    }
-  } catch (emailErr) {
-    console.warn("[acceptSosSuggestion] Email notification warning:", emailErr);
+    after(async () => {
+      try {
+        await sendBorrowRequestEmail({
+          ownerEmail,
+          ownerName,
+          requesterName,
+          itemTitle,
+          circleName,
+          durationIntent: resolvedDuration,
+          appUrl: origin,
+        });
+      } catch (emailErr) {
+        console.warn("[acceptSosSuggestion] Email notification warning:", emailErr);
+      }
+    });
   }
 
   revalidatePath("/sharedrobe");
@@ -3067,7 +3081,9 @@ export async function getItemHistory(
 
   const { data, error } = await supabase
     .from("item_history_timeline")
-    .select("*")
+    .select(
+      "event_id, item_id, circle_id, circle_name, event_source, event_type, actor_id, actor_name, actor_email, actor_avatar_url, message, is_qr_verified, created_at"
+    )
     .eq("item_id", itemId)
     .order("created_at", { ascending: false });
 
@@ -3111,7 +3127,9 @@ export async function getCircleAnalytics(
 
   const { data, error } = await supabase
     .from("circle_leaderboards")
-    .select("*")
+    .select(
+      "circle_id, user_id, role_type, full_name, email, avatar_url, activity_count, rank"
+    )
     .eq("circle_id", circleId)
     .order("rank", { ascending: true });
 
@@ -3495,10 +3513,7 @@ export async function updateUserSizes(
  * Fetches the active user's saved sizing preferences from profiles.
  */
 export async function getUserSizes(): Promise<ActionResult<UserSizes>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([createClient(), getCurrentUser()]);
 
   if (!user) {
     return { success: false, error: "Authentication required." };
@@ -3610,10 +3625,7 @@ export async function toggleWishlistItem(
 export async function getWishlistItems(): Promise<
   ActionResult<WishlistItemData[]>
 > {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([createClient(), getCurrentUser()]);
 
   if (!user) {
     return { success: false, error: "Authentication required to view wishlist." };
@@ -3701,10 +3713,7 @@ export async function getWishlistItems(): Promise<
  * Used for zero-latency instant heart icon hydration on garment feeds.
  */
 export async function getUserWishlistIds(): Promise<ActionResult<string[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([createClient(), getCurrentUser()]);
 
   if (!user) {
     return { success: true, message: "Unauthenticated", data: [] };
@@ -3886,10 +3895,7 @@ export async function toggleWearingToday(
  * for more than 14 days, populated with borrower details for dashboard nudges.
  */
 export async function getOverdueLentItems(): Promise<ActionResult<OverdueLentItem[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([createClient(), getCurrentUser()]);
 
   if (!user) {
     return { success: true, message: "Unauthenticated", data: [] };

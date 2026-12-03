@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -26,11 +27,22 @@ import {
   Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
-import BorrowRequestModal from "@/components/BorrowRequestModal";
-import HandoffQrModal from "@/components/HandoffQrModal";
-import QRScannerModal from "@/components/QRScannerModal";
-import ShareItemModal from "@/components/ShareItemModal";
+import GarmentImage from "@/components/GarmentImage";
 import FormMessage from "@/components/ui/FormMessage";
+
+const BorrowRequestModal = dynamic(
+  () => import("@/components/BorrowRequestModal"),
+  { ssr: false }
+);
+const HandoffQrModal = dynamic(() => import("@/components/HandoffQrModal"), {
+  ssr: false,
+});
+const QRScannerModal = dynamic(() => import("@/components/QRScannerModal"), {
+  ssr: false,
+});
+const ShareItemModal = dynamic(() => import("@/components/ShareItemModal"), {
+  ssr: false,
+});
 import { cn } from "@/utils/cn";
 import { shareViaNativeApi } from "@/utils/share";
 import {
@@ -51,6 +63,10 @@ import {
   type ItemStatus,
 } from "@/app/items/constants";
 import type { ItemHistoryEvent } from "@/app/sharedrobe/constants";
+
+function computeOptimisticWearingUntilIso(): string {
+  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+}
 
 export interface FriendOption {
   id: string;
@@ -96,6 +112,131 @@ interface ItemDetailClientProps {
   ownerPendingBorrowRequests?: OwnerPendingBorrowRequest[];
   initialTimelineEvents?: ItemHistoryEvent[];
   currentSharedCircles?: { id: string; name: string }[];
+  passportSlot?: React.ReactNode;
+}
+
+export function GarmentPassportSection({
+  initialTimelineEvents = [],
+}: {
+  initialTimelineEvents?: ItemHistoryEvent[];
+}) {
+  return (
+    <section className="mt-2 rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
+      <div className="flex items-center justify-between border-b border-hairline pb-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-2xs">
+            <History size={14} />
+          </span>
+          <div>
+            <h3 className="font-display text-sm font-bold text-ink-primary">
+              Garment Passport • 90-Day History
+            </h3>
+            <p className="text-[11px] text-ink-muted">
+              Verified handoffs, circle loans &amp; closet drama
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 rounded-full border border-hairline bg-accent-soft px-2.5 py-0.5 font-mono text-[10px] font-bold text-accent">
+          {initialTimelineEvents.length}{" "}
+          {initialTimelineEvents.length === 1 ? "stamp" : "stamps"}
+        </span>
+      </div>
+
+      <div className="mt-4">
+        {initialTimelineEvents.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-soft text-sage shadow-2xs">
+              <ShieldCheck size={20} />
+            </div>
+            <p className="mt-2.5 font-display text-sm font-bold text-ink-primary">
+              Passport Clean ✨
+            </p>
+            <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-ink-muted">
+              No loans or drama recorded in the last 90 days. Every
+              in-person handoff scanned with QR gets stamped here
+              permanently!
+            </p>
+          </div>
+        ) : (
+          <div className="relative space-y-3.5 pl-7 before:absolute before:top-2 before:bottom-2 before:left-2.5 before:w-0.5 before:bg-hairline-strong">
+            {initialTimelineEvents.map((event) => (
+              <div key={event.event_id} className="group relative">
+                {/* Timeline node marker */}
+                <span
+                  className={cn(
+                    "absolute top-1.5 -left-7 flex h-5 w-5 items-center justify-center rounded-full border shadow-card transition",
+                    event.is_qr_verified
+                      ? "border-sage bg-sage text-white"
+                      : "border-ink bg-ink text-white"
+                  )}
+                >
+                  {event.is_qr_verified ? (
+                    <ShieldCheck size={11} strokeWidth={2.5} />
+                  ) : (
+                    <Sparkles size={9} />
+                  )}
+                </span>
+
+                <div className="rounded-2xl border border-hairline bg-surface-subtle/60 p-3.5 transition hover:border-accent/40">
+                  {/* Event Header with Date & Circle Pill */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-medium text-ink-muted">
+                      {new Date(event.created_at).toLocaleDateString(
+                        undefined,
+                        {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        }
+                      )}
+                    </span>
+
+                    <span className="rounded-lg border border-hairline bg-surface px-2 py-0.5 font-mono text-[9px] font-bold text-accent">
+                      {event.circle_name}
+                    </span>
+                  </div>
+
+                  {/* Distinct Badge for QR-Verified Handoffs */}
+                  {event.is_qr_verified && (
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sage/30 bg-sage-soft px-2.5 py-1 text-[10px] font-extrabold text-sage shadow-2xs">
+                      <ShieldCheck
+                        size={12}
+                        className="shrink-0 text-sage"
+                      />
+                      <span>🤝 QR-Verified In-Person Handoff</span>
+                    </div>
+                  )}
+
+                  {/* Event message / text */}
+                  <p className="mt-2 text-xs leading-snug font-semibold text-ink-primary">
+                    {event.message ||
+                      (event.event_type === "qr_handoff_verified"
+                        ? `🤝 In-person QR handoff verified with ${
+                            event.actor_name || "a circle bestie"
+                          }`
+                        : `Activity logged by ${
+                            event.actor_name || "a friend"
+                          }`)}
+                  </p>
+
+                  {event.actor_name && (
+                    <div className="mt-2 flex items-center gap-1.5 border-t border-hairline pt-1.5">
+                      <span className="font-mono text-[9px] text-ink-muted">
+                        Stamper:
+                      </span>
+                      <span className="font-mono text-[9px] font-bold text-ink-primary">
+                        {event.actor_name}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }
 
 export default function ItemDetailClient({
@@ -109,6 +250,7 @@ export default function ItemDetailClient({
   ownerPendingBorrowRequests = [],
   initialTimelineEvents = [],
   currentSharedCircles = [],
+  passportSlot,
 }: ItemDetailClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -126,13 +268,21 @@ export default function ItemDetailClient({
   // Contextual QR Scanner for Borrower
   const [isBorrowerScannerOpen, setIsBorrowerScannerOpen] = useState(false);
 
-  // Status state
+  // Optimistically committed + editing status state
+  const [savedStatus, setSavedStatus] = useState<ItemStatus>(item.status);
+  const [savedBorrowerId, setSavedBorrowerId] = useState<string | null>(
+    item.borrowedBy
+  );
+  const [savedBorrowerName, setSavedBorrowerName] = useState<string | null>(
+    item.borrowerName
+  );
   const [currentStatus, setCurrentStatus] = useState<ItemStatus>(item.status);
   const [selectedBorrowerId, setSelectedBorrowerId] = useState<string | null>(
     item.borrowedBy
   );
 
-  // Tags state
+  // Optimistically committed + editing tags state
+  const [savedTags, setSavedTags] = useState<string[]>(item.tags);
   const [selectedTags, setSelectedTags] = useState<string[]>(item.tags);
 
   // Modals state
@@ -165,15 +315,17 @@ export default function ItemDetailClient({
   const [isTogglingWearing, startToggleWearing] = useTransition();
 
   const handleToggleWearingToday = () => {
+    const prevUntil = wearingTodayUntil;
+    const prevLocked = isWearingLocked;
+    const willBeLocked = !prevLocked;
+    const optimisticUntil = willBeLocked
+      ? computeOptimisticWearingUntilIso()
+      : null;
+
+    setWearingTodayUntil(optimisticUntil);
+    setIsWearingLocked(willBeLocked);
+
     startToggleWearing(async () => {
-      const willBeLocked = !isWearingLocked;
-      const optimisticUntil = willBeLocked
-        ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-        : null;
-
-      setWearingTodayUntil(optimisticUntil);
-      setIsWearingLocked(willBeLocked);
-
       try {
         const res = await toggleWearingToday(item.id);
         if (res.success) {
@@ -181,13 +333,8 @@ export default function ItemDetailClient({
           setIsWearingLocked(Boolean(res.data?.isWearingToday));
           showFeedback("success", res.message);
         } else {
-          setWearingTodayUntil(item.wearingTodayUntil || null);
-          setIsWearingLocked(
-            Boolean(
-              item.wearingTodayUntil &&
-                new Date(item.wearingTodayUntil).getTime() > Date.now()
-            )
-          );
+          setWearingTodayUntil(prevUntil);
+          setIsWearingLocked(prevLocked);
           showFeedback(
             "error",
             res.error || "Failed to update wearing today lock."
@@ -195,13 +342,8 @@ export default function ItemDetailClient({
         }
       } catch (err) {
         console.error("[ItemDetailClient] Toggle wearing today error:", err);
-        setWearingTodayUntil(item.wearingTodayUntil || null);
-        setIsWearingLocked(
-          Boolean(
-            item.wearingTodayUntil &&
-              new Date(item.wearingTodayUntil).getTime() > Date.now()
-          )
-        );
+        setWearingTodayUntil(prevUntil);
+        setIsWearingLocked(prevLocked);
         showFeedback("error", "An unexpected error occurred.");
       }
     });
@@ -265,15 +407,15 @@ export default function ItemDetailClient({
     }, 4500);
   };
 
-  // Has status changed from saved value?
+  // Has status changed from committed value?
   const isStatusChanged =
-    currentStatus !== item.status ||
-    (currentStatus === "Lent Out" && selectedBorrowerId !== item.borrowedBy);
+    currentStatus !== savedStatus ||
+    (currentStatus === "Lent Out" && selectedBorrowerId !== savedBorrowerId);
 
-  // Has tags changed from saved value?
+  // Has tags changed from committed value?
   const areTagsChanged =
-    selectedTags.length !== item.tags.length ||
-    !selectedTags.every((t) => item.tags.includes(t));
+    selectedTags.length !== savedTags.length ||
+    !selectedTags.every((t) => savedTags.includes(t));
 
   // Toggle tag selection
   const handleToggleTag = (tag: string) => {
@@ -283,7 +425,7 @@ export default function ItemDetailClient({
     );
   };
 
-  // Save Status
+  // Save Status (0ms optimistic update + rollback on failure)
   const handleSaveStatus = () => {
     if (!isOwner || isPending) return;
 
@@ -292,37 +434,61 @@ export default function ItemDetailClient({
       return;
     }
 
+    const prevSavedStatus = savedStatus;
+    const prevSavedBorrowerId = savedBorrowerId;
+    const prevSavedBorrowerName = savedBorrowerName;
+    const nextStatus = currentStatus;
+    const nextBorrowerId = nextStatus === "Lent Out" ? selectedBorrowerId : null;
+    const matchedFriend = nextBorrowerId
+      ? friends.find((f) => f.id === nextBorrowerId)
+      : null;
+
+    setSavedStatus(nextStatus);
+    setSavedBorrowerId(nextBorrowerId);
+    setSavedBorrowerName(
+      nextStatus === "Lent Out"
+        ? matchedFriend?.fullName || matchedFriend?.email || "Friend"
+        : null
+    );
+    showFeedback("success", `Garment status updated to "${nextStatus}".`);
+
     setActiveAction("status");
     startTransition(async () => {
-      const res = await updateItemStatus(
-        item.id,
-        currentStatus,
-        currentStatus === "Lent Out" ? selectedBorrowerId : null
-      );
+      const res = await updateItemStatus(item.id, nextStatus, nextBorrowerId);
       setActiveAction(null);
 
       if (res.success) {
-        showFeedback("success", `Garment status updated to "${currentStatus}".`);
         router.refresh();
       } else {
+        setSavedStatus(prevSavedStatus);
+        setSavedBorrowerId(prevSavedBorrowerId);
+        setSavedBorrowerName(prevSavedBorrowerName);
+        setCurrentStatus(prevSavedStatus);
+        setSelectedBorrowerId(prevSavedBorrowerId);
         showFeedback("error", res.error);
       }
     });
   };
 
-  // Save Tags
+  // Save Tags (0ms optimistic update + rollback on failure)
   const handleSaveTags = () => {
     if (!isOwner || isPending) return;
 
+    const prevTags = savedTags;
+    const nextTags = [...selectedTags];
+    setSavedTags(nextTags);
+    showFeedback("success", "Garment tags updated successfully.");
+
     setActiveAction("tags");
     startTransition(async () => {
-      const res = await updateItemTags(item.id, selectedTags);
+      const res = await updateItemTags(item.id, nextTags);
       setActiveAction(null);
 
       if (res.success) {
-        showFeedback("success", "Garment tags updated successfully.");
         router.refresh();
       } else {
+        setSavedTags(prevTags);
+        setSelectedTags(prevTags);
         showFeedback("error", res.error);
       }
     });
@@ -386,9 +552,19 @@ export default function ItemDetailClient({
     });
   };
 
-  // Resolve Borrow Drama & Mark Item Returned
+  // Resolve Borrow Drama & Mark Item Returned (0ms optimistic update + rollback)
   const handleResolveDrama = () => {
     if (isPending) return;
+
+    const prevStatus = savedStatus;
+    const prevBorrowerId = savedBorrowerId;
+    const prevBorrowerName = savedBorrowerName;
+
+    setSavedStatus("Available");
+    setSavedBorrowerId(null);
+    setSavedBorrowerName(null);
+    setCurrentStatus("Available");
+    setSelectedBorrowerId(null);
 
     setActiveAction("resolve_drama");
     startTransition(async () => {
@@ -399,20 +575,24 @@ export default function ItemDetailClient({
       setActiveAction(null);
 
       if (res.success) {
-        setCurrentStatus("Available");
-        setSelectedBorrowerId(null);
         showFeedback("success", res.message);
         router.refresh();
       } else {
+        setSavedStatus(prevStatus);
+        setSavedBorrowerId(prevBorrowerId);
+        setSavedBorrowerName(prevBorrowerName);
+        setCurrentStatus(prevStatus);
+        setSelectedBorrowerId(prevBorrowerId);
         showFeedback("error", res.error);
       }
     });
   };
 
-  // Cancel Pending Borrow Request before Lender Approves
+  // Cancel Pending Borrow Request before Lender Approves (0ms optimistic update + rollback)
   const handleCancelBorrowRequest = () => {
     if (isPending) return;
 
+    setHasRequestedBorrow(false);
     setActiveAction("cancel_borrow");
     startTransition(async () => {
       const res = await cancelBorrowRequest({
@@ -423,10 +603,10 @@ export default function ItemDetailClient({
       setActiveAction(null);
 
       if (res.success) {
-        setHasRequestedBorrow(false);
         showFeedback("success", res.message);
         router.refresh();
       } else {
+        setHasRequestedBorrow(true);
         showFeedback("error", res.error);
       }
     });
@@ -490,15 +670,15 @@ export default function ItemDetailClient({
           {/* High-Res Garment Image Container */}
           <div className="relative mt-4 overflow-hidden rounded-[26px] border border-hairline bg-surface shadow-card">
             <div className="relative aspect-[4/5] w-full bg-surface-subtle">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <GarmentImage
                 src={item.imageUrl}
                 alt={item.title}
-                className="h-full w-full object-cover"
+                variant="hero"
+                priority
               />
 
               {/* Category & Detected Color badge */}
-              <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-xl bg-ink/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white shadow-2xs backdrop-blur-xs">
+              <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-xl bg-ink/90 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white shadow-2xs">
                 <Shirt size={11} />
                 <span>{item.category}</span>
                 {item.detectedColor && (
@@ -514,24 +694,24 @@ export default function ItemDetailClient({
               <div className="absolute top-3 right-3">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[10px] font-bold shadow-card backdrop-blur-xs",
-                    item.status === "Available" &&
-                      "border-sage bg-sage/92 text-white",
-                    item.status === "Lent Out" &&
-                      "border-accent bg-accent/92 text-white",
-                    item.status === "In Laundry" &&
-                      "border-amber-400 bg-amber-500/92 text-white"
+                    "inline-flex items-center gap-1 rounded-full border px-3 py-1 font-mono text-[10px] font-bold shadow-card",
+                    savedStatus === "Available" &&
+                      "border-sage bg-sage text-white",
+                    savedStatus === "Lent Out" &&
+                      "border-accent bg-accent text-white",
+                    savedStatus === "In Laundry" &&
+                      "border-amber-400 bg-amber-500 text-white"
                   )}
                 >
-                  {item.status === "Available" && (
+                  {savedStatus === "Available" && (
                     <Check size={11} strokeWidth={3} />
                   )}
-                  {item.status === "Lent Out" && <Users size={11} />}
-                  {item.status === "In Laundry" && <Clock size={11} />}
+                  {savedStatus === "Lent Out" && <Users size={11} />}
+                  {savedStatus === "In Laundry" && <Clock size={11} />}
                   <span>
-                    {item.status === "Lent Out" && item.borrowerName
-                      ? `Lent to ${item.borrowerName.split(" ")[0]}`
-                      : item.status}
+                    {savedStatus === "Lent Out" && savedBorrowerName
+                      ? `Lent to ${savedBorrowerName.split(" ")[0]}`
+                      : savedStatus}
                   </span>
                 </span>
               </div>
@@ -644,7 +824,7 @@ export default function ItemDetailClient({
                   )}
 
                   {/* LENDER CONTROLS: 'Ask for it back' OR 'Mark Returned & Resolve Drama' when item is Lent Out */}
-                  {item.status === "Lent Out" && (
+                  {savedStatus === "Lent Out" && (
                     <div className="border-t border-hairline pt-2.5">
                       <div className="space-y-3 rounded-2xl border border-accent/35 bg-accent-soft/65 p-3.5">
                         <div className="flex items-center justify-between gap-2">
@@ -653,11 +833,11 @@ export default function ItemDetailClient({
                               On Loan • Lender Controls
                             </p>
                             <p className="mt-0.5 truncate text-xs font-bold text-ink-primary">
-                              With {item.borrowerName || "a friend"} right now
+                              With {savedBorrowerName || "a friend"} right now
                             </p>
                           </div>
 
-                          {item.borrowedBy && (
+                          {savedBorrowerId && (
                             <button
                               type="button"
                               disabled={isPending}
@@ -777,15 +957,15 @@ export default function ItemDetailClient({
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between rounded-xl border border-hairline bg-surface-subtle p-3">
                     <span className="text-xs font-bold text-ink-primary">
-                      {item.status}
+                      {savedStatus}
                     </span>
                     <span className="text-[11px] font-medium text-ink-muted">
                       Owner: {item.ownerName}
                     </span>
                   </div>
 
-                  {item.status === "Lent Out" &&
-                    item.borrowedBy === currentUserId && (
+                  {savedStatus === "Lent Out" &&
+                    savedBorrowerId === currentUserId && (
                       <button
                         type="button"
                         disabled={
@@ -962,6 +1142,7 @@ export default function ItemDetailClient({
                         <Link
                           key={circle.id}
                           href={`/sharedrobe/${circle.id}`}
+                          prefetch={true}
                           className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-hairline bg-surface-subtle px-3 py-1 text-xs font-semibold text-ink-primary transition hover:border-accent hover:bg-accent-soft/50"
                         >
                           <Users size={12} className="text-accent" />
@@ -1110,121 +1291,11 @@ export default function ItemDetailClient({
             )}
 
             {/* SECTION 4: GARMENT PASSPORT (90-DAY VERTICAL TIMELINE) */}
-            <section className="mt-2 rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
-              <div className="flex items-center justify-between border-b border-hairline pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-2xs">
-                    <History size={14} />
-                  </span>
-                  <div>
-                    <h3 className="font-display text-sm font-bold text-ink-primary">
-                      Garment Passport • 90-Day History
-                    </h3>
-                    <p className="text-[11px] text-ink-muted">
-                      Verified handoffs, circle loans &amp; closet drama
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full border border-hairline bg-accent-soft px-2.5 py-0.5 font-mono text-[10px] font-bold text-accent">
-                  {initialTimelineEvents.length}{" "}
-                  {initialTimelineEvents.length === 1 ? "stamp" : "stamps"}
-                </span>
-              </div>
-
-              <div className="mt-4">
-                {initialTimelineEvents.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sage-soft text-sage shadow-2xs">
-                      <ShieldCheck size={20} />
-                    </div>
-                    <p className="mt-2.5 font-display text-sm font-bold text-ink-primary">
-                      Passport Clean ✨
-                    </p>
-                    <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-ink-muted">
-                      No loans or drama recorded in the last 90 days. Every
-                      in-person handoff scanned with QR gets stamped here
-                      permanently!
-                    </p>
-                  </div>
-                ) : (
-                  <div className="relative space-y-3.5 pl-7 before:absolute before:top-2 before:bottom-2 before:left-2.5 before:w-0.5 before:bg-hairline-strong">
-                    {initialTimelineEvents.map((event) => (
-                      <div key={event.event_id} className="group relative">
-                        {/* Timeline node marker */}
-                        <span
-                          className={cn(
-                            "absolute top-1.5 -left-7 flex h-5 w-5 items-center justify-center rounded-full border shadow-card transition",
-                            event.is_qr_verified
-                              ? "border-sage bg-sage text-white"
-                              : "border-ink bg-ink text-white"
-                          )}
-                        >
-                          {event.is_qr_verified ? (
-                            <ShieldCheck size={11} strokeWidth={2.5} />
-                          ) : (
-                            <Sparkles size={9} />
-                          )}
-                        </span>
-
-                        <div className="rounded-2xl border border-hairline bg-surface-subtle/60 p-3.5 transition hover:border-accent/40">
-                          {/* Event Header with Date & Circle Pill */}
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[10px] font-medium text-ink-muted">
-                              {new Date(event.created_at).toLocaleDateString(
-                                undefined,
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                }
-                              )}
-                            </span>
-
-                            <span className="rounded-lg border border-hairline bg-surface px-2 py-0.5 font-mono text-[9px] font-bold text-accent">
-                              {event.circle_name}
-                            </span>
-                          </div>
-
-                          {/* Distinct Badge for QR-Verified Handoffs */}
-                          {event.is_qr_verified && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sage/30 bg-sage-soft px-2.5 py-1 text-[10px] font-extrabold text-sage shadow-2xs">
-                              <ShieldCheck
-                                size={12}
-                                className="shrink-0 text-sage"
-                              />
-                              <span>🤝 QR-Verified In-Person Handoff</span>
-                            </div>
-                          )}
-
-                          {/* Event message / text */}
-                          <p className="mt-2 text-xs leading-snug font-semibold text-ink-primary">
-                            {event.message ||
-                              (event.event_type === "qr_handoff_verified"
-                                ? `🤝 In-person QR handoff verified with ${
-                                    event.actor_name || "a circle bestie"
-                                  }`
-                                : `Activity logged by ${
-                                    event.actor_name || "a friend"
-                                  }`)}
-                          </p>
-
-                          {event.actor_name && (
-                            <div className="mt-2 flex items-center gap-1.5 border-t border-hairline pt-1.5">
-                              <span className="font-mono text-[9px] text-ink-muted">
-                                Stamper:
-                              </span>
-                              <span className="font-mono text-[9px] font-bold text-ink-primary">
-                                {event.actor_name}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
+            {passportSlot ?? (
+              <GarmentPassportSection
+                initialTimelineEvents={initialTimelineEvents}
+              />
+            )}
           </div>
         </div>
 
@@ -1233,7 +1304,7 @@ export default function ItemDetailClient({
       </main>
 
       {/* BORROW REQUEST MODAL (Non-owner viewing item from a circle) */}
-      {borrowCircle && (
+      {isBorrowModalOpen && borrowCircle && (
         <BorrowRequestModal
           isOpen={isBorrowModalOpen}
           onClose={() => setIsBorrowModalOpen(false)}
@@ -1478,7 +1549,7 @@ export default function ItemDetailClient({
       )}
 
       {/* Lender 24-Hour Handoff QR Modal */}
-      {generatedQrToken && selectedBorrowRequestForQr && (
+      {isQrModalOpen && generatedQrToken && selectedBorrowRequestForQr && (
         <HandoffQrModal
           isOpen={isQrModalOpen}
           onClose={() => setIsQrModalOpen(false)}
@@ -1493,24 +1564,26 @@ export default function ItemDetailClient({
       )}
 
       {/* Borrower Contextual QR Scanner Modal */}
-      <QRScannerModal
-        isOpen={isBorrowerScannerOpen}
-        onClose={() => setIsBorrowerScannerOpen(false)}
-        contextTitle={`Scan QR for "${item.title}"`}
-        onSuccess={() => {
-          setHasRequestedBorrow(false);
-          showFeedback(
-            "success",
-            "🤝 In-person handoff verified! Garment stamped to your closet."
-          );
-          startTransition(() => {
-            router.refresh();
-          });
-        }}
-      />
+      {isBorrowerScannerOpen && (
+        <QRScannerModal
+          isOpen={isBorrowerScannerOpen}
+          onClose={() => setIsBorrowerScannerOpen(false)}
+          contextTitle={`Scan QR for "${item.title}"`}
+          onSuccess={() => {
+            setHasRequestedBorrow(false);
+            showFeedback(
+              "success",
+              "🤝 In-person handoff verified! Garment stamped to your closet."
+            );
+            startTransition(() => {
+              router.refresh();
+            });
+          }}
+        />
+      )}
 
       {/* Owner Share Garment to Circles Modal */}
-      {isOwner && (
+      {isOwner && isShareModalOpen && (
         <ShareItemModal
           item={{
             id: item.id,

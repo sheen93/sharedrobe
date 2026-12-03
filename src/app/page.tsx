@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import {
+  getCachedServerClient,
+  getCurrentUser,
+  getCurrentUserSizes,
+} from "@/utils/supabase/cached";
 import MyDrobeClient, { type WardrobeItem } from "./MyDrobeClient";
 import { getWishlistItems, getOverdueLentItems } from "@/app/sharedrobe/actions";
 
@@ -21,10 +25,10 @@ interface DbItemWithShares {
 }
 
 export default async function MyDrobePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");
@@ -32,7 +36,7 @@ export default async function MyDrobePage() {
 
   const [
     { data: rawItems, error },
-    { data: profileSizes },
+    profileSizes,
     wishlistRes,
     overdueRes,
   ] = await Promise.all([
@@ -60,11 +64,7 @@ export default async function MyDrobePage() {
       `)
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("profiles")
-      .select("top_size, bottom_size, shoe_size")
-      .eq("id", user.id)
-      .maybeSingle(),
+    getCurrentUserSizes(user.id),
     getWishlistItems(),
     getOverdueLentItems(),
   ]);
@@ -94,7 +94,7 @@ export default async function MyDrobePage() {
     <MyDrobeClient
       initialItems={initialItems}
       userId={user.id}
-      userSizes={profileSizes || null}
+      userSizes={profileSizes}
       initialWishlistItems={
         wishlistRes.success && wishlistRes.data ? wishlistRes.data : []
       }

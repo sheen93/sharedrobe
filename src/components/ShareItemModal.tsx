@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   X,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import FormMessage from "@/components/ui/FormMessage";
+import GarmentImage from "@/components/GarmentImage";
 import { cn } from "@/utils/cn";
 import {
   getUserApprovedCirclesForItem,
@@ -142,12 +142,10 @@ export default function ShareItemModal({
           {/* Item Preview Card */}
           <div className="flex items-center gap-3.5 rounded-[20px] border border-hairline bg-surface p-3 shadow-card">
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
-              <Image
+              <GarmentImage
                 src={item.image_url}
                 alt={item.title}
-                fill
-                unoptimized
-                className="object-cover"
+                variant="avatar"
               />
             </div>
             <div className="min-w-0 flex-1">

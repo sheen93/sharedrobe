@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -22,8 +23,16 @@ import {
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import BottomNav from "@/components/BottomNav";
-import CreateCircleModal from "@/components/CreateCircleModal";
-import AddFriendsToCircleModal from "@/components/AddFriendsToCircleModal";
+import GarmentImage from "@/components/GarmentImage";
+
+const CreateCircleModal = dynamic(
+  () => import("@/components/CreateCircleModal"),
+  { ssr: false }
+);
+const AddFriendsToCircleModal = dynamic(
+  () => import("@/components/AddFriendsToCircleModal"),
+  { ssr: false }
+);
 import { cn } from "@/utils/cn";
 import {
   sendFriendRequest,
@@ -620,7 +629,7 @@ export default function SharedrobeClient({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {approvedCircles.map((circle) => {
+                  {approvedCircles.map((circle, circleIdx) => {
                     const isExpanded = expandedCircleId === circle.id;
                     const circleMembers = circle.members || [];
                     const circleItems = circle.items || [];
@@ -738,14 +747,14 @@ export default function SharedrobeClient({
                                 {previewItems.map((preview) => (
                                   <div
                                     key={preview.id}
-                                    className="h-8 w-8 overflow-hidden rounded-lg border border-hairline bg-surface-subtle"
+                                    className="relative h-8 w-8 overflow-hidden rounded-lg border border-hairline bg-surface-subtle"
                                     title={preview.title}
                                   >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
+                                    <GarmentImage
                                       src={preview.image_url}
                                       alt={preview.title}
-                                      className="h-full w-full object-cover"
+                                      variant="avatar"
+                                      priority={circleIdx < 2}
                                     />
                                   </div>
                                 ))}
@@ -759,6 +768,7 @@ export default function SharedrobeClient({
 
                             <Link
                               href={`/sharedrobe/${circle.id}`}
+                              prefetch={true}
                               className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
                             >
                               <span>Open →</span>
@@ -1289,41 +1299,45 @@ export default function SharedrobeClient({
       </main>
 
       {/* Create Circle Modal */}
-      <CreateCircleModal
-        isOpen={isCreateModalOpen}
-        friends={initialFriends}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={(circleName, addedCount) => {
-          setIsCreateModalOpen(false);
-          showFeedback(
-            "success",
-            addedCount && addedCount > 0
-              ? `Circle "${circleName || "New Circle"}" created with ${addedCount} ${
-                  addedCount === 1 ? "friend" : "friends"
-                }! ✨`
-              : `Circle "${circleName || "New circle"}" created successfully!`
-          );
-          router.refresh();
-        }}
-      />
+      {isCreateModalOpen && (
+        <CreateCircleModal
+          isOpen={isCreateModalOpen}
+          friends={initialFriends}
+          onClose={() => setIsCreateModalOpen(false)}
+          onSuccess={(circleName, addedCount) => {
+            setIsCreateModalOpen(false);
+            showFeedback(
+              "success",
+              addedCount && addedCount > 0
+                ? `Circle "${circleName || "New Circle"}" created with ${addedCount} ${
+                    addedCount === 1 ? "friend" : "friends"
+                  }! ✨`
+                : `Circle "${circleName || "New circle"}" created successfully!`
+            );
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* Add Friends to Circle Modal */}
-      <AddFriendsToCircleModal
-        circle={addFriendsModalCircle}
-        friends={initialFriends}
-        isOpen={Boolean(addFriendsModalCircle)}
-        onClose={() => setAddFriendsModalCircle(null)}
-        onSuccess={(addedCount, circleName) => {
-          showFeedback(
-            "success",
-            `Successfully added ${addedCount} ${
-              addedCount === 1 ? "friend" : "friends"
-            } to "${circleName}"!`
-          );
-          router.refresh();
-        }}
-        onSwitchToSearch={() => setActiveTab("search")}
-      />
+      {addFriendsModalCircle && (
+        <AddFriendsToCircleModal
+          circle={addFriendsModalCircle}
+          friends={initialFriends}
+          isOpen={Boolean(addFriendsModalCircle)}
+          onClose={() => setAddFriendsModalCircle(null)}
+          onSuccess={(addedCount, circleName) => {
+            showFeedback(
+              "success",
+              `Successfully added ${addedCount} ${
+                addedCount === 1 ? "friend" : "friends"
+              } to "${circleName}"!`
+            );
+            router.refresh();
+          }}
+          onSwitchToSearch={() => setActiveTab("search")}
+        />
+      )}
     </div>
   );
 }

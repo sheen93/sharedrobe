@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, {
+  useState,
+  useTransition,
+  useMemo,
+  useCallback,
+  useDeferredValue,
+} from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -35,12 +42,21 @@ import {
   Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
-import AddFriendsToCircleModal from "@/components/AddFriendsToCircleModal";
-import BorrowRequestModal, {
-  type BorrowModalItem,
-} from "@/components/BorrowRequestModal";
-import QRScannerModal from "@/components/QRScannerModal";
+import GarmentImage from "@/components/GarmentImage";
+import type { BorrowModalItem } from "@/components/BorrowRequestModal";
 import IconInput from "@/components/ui/IconInput";
+
+const AddFriendsToCircleModal = dynamic(
+  () => import("@/components/AddFriendsToCircleModal"),
+  { ssr: false }
+);
+const BorrowRequestModal = dynamic(
+  () => import("@/components/BorrowRequestModal"),
+  { ssr: false }
+);
+const QRScannerModal = dynamic(() => import("@/components/QRScannerModal"), {
+  ssr: false,
+});
 import { shareViaNativeApi } from "@/utils/share";
 import {
   approveBorrowRequest,
@@ -195,6 +211,7 @@ interface CircleDetailClientProps {
   analyticsData?: CircleAnalyticsData | null;
   currentUserSizes?: UserSizes | null;
   initialWishlistIds?: string[];
+  insightsSlot?: React.ReactNode;
 }
 
 function formatRelativeTime(isoDate: string): string {
@@ -210,6 +227,407 @@ function formatRelativeTime(isoDate: string): string {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+interface CircleGarmentCardProps {
+  item: CircleGarmentItem;
+  idx: number;
+  circleId: string;
+  circleName: string;
+  currentUserId: string;
+  circleGridCols: GridColumns;
+  isOwner: boolean;
+  isAvailable: boolean;
+  isWishlisted: boolean;
+  hasPendingDibs: boolean;
+  isPending: boolean;
+  activeActionId: string | null;
+  onCardClick: (item: CircleGarmentItem) => void;
+  onToggleWishlist: (itemId: string) => void;
+  onShare: (item: CircleGarmentItem) => void;
+  onResolveDrama: (params: {
+    itemId?: string | null;
+    activityId?: string | null;
+    actionKey: string;
+  }) => void;
+  onCancelBorrow: (itemId: string) => void;
+  onOpenBorrow: (item: CircleGarmentItem) => void;
+}
+
+const CircleGarmentCard = React.memo(function CircleGarmentCard({
+  item,
+  idx,
+  circleId,
+  currentUserId,
+  circleGridCols,
+  isOwner,
+  isAvailable,
+  isWishlisted,
+  hasPendingDibs,
+  isPending,
+  activeActionId,
+  onCardClick,
+  onToggleWishlist: handleToggleWishlist,
+  onShare,
+  onResolveDrama,
+  onCancelBorrow,
+  onOpenBorrow,
+}: CircleGarmentCardProps) {
+  return (
+    <div
+      onClick={() => onCardClick(item)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onCardClick(item);
+        }
+      }}
+      className={cn(
+        circleGridCols === 3 ? "garment-card-cv-compact" : "garment-card-cv",
+        "group relative flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-hairline bg-surface shadow-card transition hover:-translate-y-0.5 hover:border-ink/40 hover:shadow-editorial focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      )}
+    >
+      {/* Garment Image */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
+        <GarmentImage
+          src={item.image_url}
+          alt={item.title}
+          variant={circleGridCols === 3 ? "grid3" : "grid2"}
+          priority={idx < 4}
+          className="transition duration-300 group-hover:scale-105"
+        />
+
+        {/* Status Badge Top-Left */}
+        <div
+          className={cn(
+            "absolute z-10 flex flex-col gap-1",
+            circleGridCols === 3 ? "left-1.5 top-1.5" : "left-2 top-2"
+          )}
+        >
+          {item.status !== "Available" ? (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg font-mono font-bold shadow-card",
+                circleGridCols === 3
+                  ? "px-1.5 py-0.5 text-[8px]"
+                  : "px-2 py-0.5 text-[9px]",
+                item.status === "Lent Out"
+                  ? "bg-accent/95 text-white"
+                  : "bg-amber-500/95 text-white"
+              )}
+            >
+              {item.status === "Lent Out"
+                ? circleGridCols === 3
+                  ? "Lent Out"
+                  : item.borrowerName
+                  ? `Lent to ${item.borrowerName.split(" ")[0]}`
+                  : "Lent Out"
+                : circleGridCols === 3
+                ? "Laundry"
+                : "In Laundry"}
+            </span>
+          ) : hasPendingDibs ? (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg bg-ink/90 font-mono font-bold text-white shadow-card",
+                circleGridCols === 3
+                  ? "px-1.5 py-0.5 text-[8px]"
+                  : "px-2 py-0.5 text-[9px]"
+              )}
+            >
+              <Clock
+                className={cn(
+                  "shrink-0",
+                  circleGridCols === 3 ? "h-2 w-2" : "h-2.5 w-2.5"
+                )}
+              />
+              <span>{circleGridCols === 3 ? "Dibs" : "Dibs Pending"}</span>
+            </span>
+          ) : (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg bg-sage/95 font-mono font-bold text-white shadow-card",
+                circleGridCols === 3
+                  ? "px-1.5 py-0.5 text-[8px]"
+                  : "px-2 py-0.5 text-[9px]"
+              )}
+            >
+              <Sparkles
+                className={cn(
+                  "shrink-0",
+                  circleGridCols === 3 ? "h-2 w-2" : "h-2.5 w-2.5"
+                )}
+              />
+              <span>Available</span>
+            </span>
+          )}
+        </div>
+
+        {/* Top-Right Action Overlay: Favorite / Wishlist Button, Share & Direct Item Link */}
+        <div
+          className={cn(
+            "absolute z-10 flex items-center gap-1",
+            circleGridCols === 3 ? "right-1.5 top-1.5" : "right-2 top-2"
+          )}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              handleToggleWishlist(item.id);
+            }}
+            aria-label={
+              isWishlisted
+                ? `Remove ${item.title} from wishlist`
+                : `Save ${item.title} to wishlist`
+            }
+            title={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            className={cn(
+              "flex items-center justify-center rounded-full bg-surface/95 shadow-card transition active:scale-90",
+              isWishlisted
+                ? "text-rose-500 hover:bg-coral-soft"
+                : "text-ink hover:text-rose-500 hover:bg-surface",
+              circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
+            )}
+          >
+            <Heart
+              className={cn(
+                circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5",
+                isWishlisted ? "fill-rose-500 text-rose-500" : "text-ink"
+              )}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onShare(item);
+            }}
+            aria-label={`Share ${item.title}`}
+            title="Share via..."
+            className={cn(
+              "flex items-center justify-center rounded-full bg-surface/95 text-ink shadow-card transition hover:bg-ink hover:text-white active:scale-95",
+              circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
+            )}
+          >
+            <Share2
+              className={cn(circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5")}
+            />
+          </button>
+
+          <Link
+            href={`/items/${item.id}?from=/sharedrobe/${circleId}`}
+            prefetch={false}
+            onClick={(e) => e.stopPropagation()}
+            className={cn(
+              "flex items-center justify-center rounded-full bg-surface/95 text-ink shadow-card transition hover:bg-ink hover:text-white active:scale-95",
+              circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
+            )}
+            title="Inspect item page"
+          >
+            <ExternalLink
+              className={cn(circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5")}
+            />
+          </Link>
+        </div>
+
+        {/* Category Pill Bottom-Right */}
+        <span
+          className={cn(
+            "absolute rounded-md bg-ink/85 font-mono font-bold text-white",
+            circleGridCols === 3
+              ? "bottom-1.5 right-1.5 px-1.5 py-0.5 text-[8px]"
+              : "bottom-2 right-2 px-2 py-0.5 text-[9px]"
+          )}
+        >
+          {item.category}
+        </span>
+      </div>
+
+      {/* Card Footer */}
+      <div
+        className={cn(
+          "flex flex-1 flex-col justify-between",
+          circleGridCols === 3 ? "p-2" : "p-3"
+        )}
+      >
+        <div>
+          <h3
+            className={cn(
+              "truncate font-extrabold text-ink group-hover:text-accent transition-colors",
+              circleGridCols === 3 ? "text-[11px]" : "text-xs"
+            )}
+          >
+            {item.title}
+          </h3>
+          <p
+            className={cn(
+              "mt-0.5 truncate text-ink-muted",
+              circleGridCols === 3 ? "text-[9px]" : "text-[10px]"
+            )}
+          >
+            {isOwner
+              ? circleGridCols === 3
+                ? "Your Piece"
+                : "Your Closet Piece"
+              : `${item.ownerName.split(" ")[0]}'s Closet`}
+          </p>
+        </div>
+
+        {/* Action Callout Button */}
+        <div
+          className={cn(
+            "border-t border-hairline",
+            circleGridCols === 3 ? "mt-1.5 pt-1.5" : "mt-2.5 pt-2"
+          )}
+        >
+          {item.status === "Lent Out" &&
+          (isOwner || item.borrowed_by === currentUserId) ? (
+            <button
+              type="button"
+              disabled={isPending && activeActionId === `resolve-item-${item.id}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onResolveDrama({
+                  itemId: item.id,
+                  actionKey: `resolve-item-${item.id}`,
+                });
+              }}
+              className={cn(
+                "inline-flex w-full items-center justify-center gap-1 rounded-xl bg-sage font-mono font-bold text-white shadow-card transition hover:opacity-95 active:scale-95 disabled:opacity-50",
+                circleGridCols === 3 ? "py-1.5 text-[9px]" : "min-h-[38px] py-2 text-[10px]"
+              )}
+            >
+              {isPending && activeActionId === `resolve-item-${item.id}` ? (
+                <Loader2
+                  className={cn(
+                    "animate-spin shrink-0",
+                    circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                  )}
+                />
+              ) : (
+                <Check
+                  className={cn(
+                    "stroke-[3] shrink-0",
+                    circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                  )}
+                />
+              )}
+              <span className="truncate">
+                {circleGridCols === 3 ? "Return ✨" : "Mark Returned ✨"}
+              </span>
+            </button>
+          ) : isOwner ? (
+            <span
+              className={cn(
+                "inline-flex w-full items-center justify-center rounded-xl bg-surface-subtle font-mono font-bold text-ink-muted transition",
+                circleGridCols === 3 ? "py-1.5 text-[9px]" : "min-h-[38px] py-2 text-[10px]"
+              )}
+            >
+              <span className="truncate">
+                {circleGridCols === 3 ? "Manage →" : "Manage Your Piece →"}
+              </span>
+            </span>
+          ) : hasPendingDibs ? (
+            <button
+              type="button"
+              disabled={
+                isPending && activeActionId === `cancel-borrow-${item.id}`
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                onCancelBorrow(item.id);
+              }}
+              className={cn(
+                "inline-flex w-full items-center justify-center gap-1 rounded-xl border border-coral/30 bg-coral-soft font-mono font-bold text-coral transition hover:bg-coral/15 active:scale-95 disabled:opacity-50",
+                circleGridCols === 3 ? "py-1.5 text-[9px]" : "min-h-[38px] py-2 text-[10px]"
+              )}
+            >
+              {isPending && activeActionId === `cancel-borrow-${item.id}` ? (
+                <Loader2
+                  className={cn(
+                    "animate-spin shrink-0",
+                    circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                  )}
+                />
+              ) : (
+                <X
+                  className={cn(
+                    "shrink-0",
+                    circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                  )}
+                />
+              )}
+              <span className="truncate">
+                {circleGridCols === 3 ? "Cancel" : "Cancel Request"}
+              </span>
+            </button>
+          ) : isAvailable ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenBorrow(item);
+              }}
+              className={cn(
+                "inline-flex w-full items-center justify-center gap-1 rounded-xl bg-ink font-mono font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95",
+                circleGridCols === 3 ? "py-1.5 text-[9px]" : "min-h-[38px] py-2 text-[10px]"
+              )}
+            >
+              <Sparkles
+                className={cn(
+                  "text-accent-soft shrink-0",
+                  circleGridCols === 3 ? "h-2.5 w-2.5" : "h-3 w-3"
+                )}
+              />
+              <span className="truncate">
+                {circleGridCols === 3 ? "Borrow" : "Borrow This Item"}
+              </span>
+            </button>
+          ) : (
+            <span
+              className={cn(
+                "inline-flex w-full items-center justify-center rounded-xl bg-surface-subtle font-mono font-semibold text-ink-muted",
+                circleGridCols === 3 ? "py-1.5 text-[9px]" : "min-h-[38px] py-2 text-[10px]"
+              )}
+            >
+              <span className="truncate">
+                {circleGridCols === 3 ? item.status : `Currently ${item.status}`}
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+function createOptimisticSosSuggestion(
+  sosId: string,
+  itemId: string,
+  currentUserId: string,
+  garment?: MyAvailableGarment,
+  itemTitle?: string
+): SosSuggestionItem {
+  return {
+    id: `temp-${sosId}-${itemId}`,
+    sos_id: sosId,
+    suggester_id: currentUserId,
+    suggesterName: "You",
+    item_id: itemId,
+    itemTitle: garment?.title ?? itemTitle ?? "Garment",
+    itemImageUrl: garment?.image_url ?? "",
+    itemCategory: garment?.category ?? "Tops",
+    itemStatus: garment?.status ?? "Available",
+    itemOwnerId: currentUserId,
+    status: "suggested",
+    created_at: new Date().toISOString(),
+  };
+}
+
 export default function CircleDetailClient({
   circle,
   currentUserId,
@@ -221,18 +639,19 @@ export default function CircleDetailClient({
   sosRequests = [],
   myAvailableItems = [],
   analyticsData = null,
-  currentUserSizes: initialUserSizes = null,
-  initialWishlistIds = [],
+  currentUserSizes: initialUserSizes,
+  initialWishlistIds,
+  insightsSlot,
 }: CircleDetailClientProps) {
   const router = useRouter();
 
   // Wishlist state for optimistic favoriting in circle views
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(
-    () => new Set(initialWishlistIds)
+    () => new Set(initialWishlistIds ?? [])
   );
 
   React.useEffect(() => {
-    if (initialWishlistIds.length === 0) {
+    if (initialWishlistIds === undefined) {
       getUserWishlistIds().then((res) => {
         if (res.success && res.data) {
           setWishlistIds(new Set(res.data));
@@ -243,19 +662,33 @@ export default function CircleDetailClient({
 
   // Search state (Fuzzy title and tags search)
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
+  // Optimistic client overlays (avoids useEffect state sync & ensures 0ms UI feedback)
+  const [optimisticVotes, setOptimisticVotes] = useState<
+    Record<
+      string,
+      { myVote: OutfitVoteType | null; yayCount: number; nayCount: number }
+    >
+  >({});
+  const [optimisticSosSuggestions, setOptimisticSosSuggestions] = useState<
+    Record<string, SosSuggestionItem[]>
+  >({});
 
   // User sizes state (hydrated from SSR or fetched on client)
-  const [userSizes, setUserSizes] = useState<UserSizes | null>(initialUserSizes);
+  const [userSizes, setUserSizes] = useState<UserSizes | null>(
+    initialUserSizes ?? null
+  );
 
   React.useEffect(() => {
-    if (!userSizes) {
+    if (initialUserSizes === undefined) {
       getUserSizes().then((res) => {
         if (res.success && res.data) {
           setUserSizes(res.data);
         }
       });
     }
-  }, [userSizes]);
+  }, [initialUserSizes]);
 
   // SOS state
   const [isSosModalOpen, setIsSosModalOpen] = useState(false);
@@ -386,30 +819,51 @@ export default function CircleDetailClient({
   const [isPending, startTransition] = useTransition();
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
 
-  const showFeedback = (tone: "success" | "error", text: string) => {
+  const showFeedback = useCallback((tone: "success" | "error", text: string) => {
     setFeedback({ tone, text });
     setTimeout(() => {
       setFeedback((prev) => (prev?.text === text ? null : prev));
     }, 4500);
-  };
+  }, []);
 
-  const handleToggleWishlist = async (itemId: string) => {
-    const isCurrentlyWishlisted = wishlistIds.has(itemId);
-    // Optimistic toggle
-    setWishlistIds((prev) => {
-      const next = new Set(prev);
-      if (isCurrentlyWishlisted) {
-        next.delete(itemId);
-      } else {
-        next.add(itemId);
-      }
-      return next;
-    });
+  const handleToggleWishlist = useCallback(
+    async (itemId: string) => {
+      const isCurrentlyWishlisted = wishlistIds.has(itemId);
+      // Optimistic toggle
+      setWishlistIds((prev) => {
+        const next = new Set(prev);
+        if (isCurrentlyWishlisted) {
+          next.delete(itemId);
+        } else {
+          next.add(itemId);
+        }
+        return next;
+      });
 
-    try {
-      const res = await toggleWishlistItem(itemId);
-      if (!res.success) {
-        // Rollback on failure
+      try {
+        const res = await toggleWishlistItem(itemId);
+        if (!res.success) {
+          // Rollback on failure
+          setWishlistIds((prev) => {
+            const next = new Set(prev);
+            if (isCurrentlyWishlisted) {
+              next.add(itemId);
+            } else {
+              next.delete(itemId);
+            }
+            return next;
+          });
+          showFeedback("error", res.error || "Failed to update wishlist.");
+        } else {
+          showFeedback(
+            "success",
+            res.data?.isWishlisted
+              ? "Saved to wishlist! ✨"
+              : "Removed from wishlist."
+          );
+        }
+      } catch {
+        // Rollback on exception
         setWishlistIds((prev) => {
           const next = new Set(prev);
           if (isCurrentlyWishlisted) {
@@ -419,29 +873,11 @@ export default function CircleDetailClient({
           }
           return next;
         });
-        showFeedback("error", res.error || "Failed to update wishlist.");
-      } else {
-        showFeedback(
-          "success",
-          res.data?.isWishlisted
-            ? "Saved to wishlist! ✨"
-            : "Removed from wishlist."
-        );
+        showFeedback("error", "Failed to update wishlist.");
       }
-    } catch {
-      // Rollback on exception
-      setWishlistIds((prev) => {
-        const next = new Set(prev);
-        if (isCurrentlyWishlisted) {
-          next.add(itemId);
-        } else {
-          next.delete(itemId);
-        }
-        return next;
-      });
-      showFeedback("error", "Failed to update wishlist.");
-    }
-  };
+    },
+    [wishlistIds, showFeedback]
+  );
 
   const handleCreateSos = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -480,12 +916,30 @@ export default function CircleDetailClient({
   };
 
   const handleSuggestItem = async (itemId: string, itemTitle?: string) => {
-    if (!selectedSosForSuggest) return;
+    const targetSos = selectedSosForSuggest;
+    if (!targetSos) return;
+
+    const garment = myAvailableItems.find((g) => g.id === itemId);
+    const optimisticEntry = createOptimisticSosSuggestion(
+      targetSos.id,
+      itemId,
+      currentUserId,
+      garment,
+      itemTitle
+    );
+    const tempId = optimisticEntry.id;
+
+    // Apply optimistic suggestion & close modal immediately
+    setOptimisticSosSuggestions((prev) => ({
+      ...prev,
+      [targetSos.id]: [...(prev[targetSos.id] ?? []), optimisticEntry],
+    }));
+    setSelectedSosForSuggest(null);
     setIsSuggestingItemId(itemId);
+
     try {
-      const res = await suggestItemForSos(selectedSosForSuggest.id, itemId);
+      const res = await suggestItemForSos(targetSos.id, itemId);
       if (res.success) {
-        setSelectedSosForSuggest(null);
         showFeedback(
           "success",
           res.message ||
@@ -493,9 +947,21 @@ export default function CircleDetailClient({
         );
         router.refresh();
       } else {
+        setOptimisticSosSuggestions((prev) => ({
+          ...prev,
+          [targetSos.id]: (prev[targetSos.id] ?? []).filter(
+            (s) => s.id !== tempId
+          ),
+        }));
         showFeedback("error", res.error);
       }
     } catch {
+      setOptimisticSosSuggestions((prev) => ({
+        ...prev,
+        [targetSos.id]: (prev[targetSos.id] ?? []).filter(
+          (s) => s.id !== tempId
+        ),
+      }));
       showFeedback("error", "Failed to suggest garment.");
     } finally {
       setIsSuggestingItemId(null);
@@ -535,15 +1001,23 @@ export default function CircleDetailClient({
     useState<GarmentFilterState>(DEFAULT_GARMENT_FILTERS);
 
   // Filtered & sorted garments by selected member drawer and comprehensive filters
-  const drawerFiltered = selectedOwnerId
-    ? items.filter((item) => item.owner_id === selectedOwnerId)
-    : items;
+  const drawerFiltered = useMemo(
+    () =>
+      selectedOwnerId
+        ? items.filter((item) => item.owner_id === selectedOwnerId)
+        : items,
+    [items, selectedOwnerId]
+  );
 
-  const filteredItems = filterAndSortGarments(
-    drawerFiltered,
-    circleFilters,
-    userSizes,
-    searchQuery
+  const filteredItems = useMemo(
+    () =>
+      filterAndSortGarments(
+        drawerFiltered,
+        circleFilters,
+        userSizes,
+        deferredSearchQuery
+      ),
+    [drawerFiltered, circleFilters, userSizes, deferredSearchQuery]
   );
 
   const selectedMember = selectedOwnerId
@@ -551,25 +1025,38 @@ export default function CircleDetailClient({
     : null;
 
   // Requests targeting items owned by the current user
-  const incomingOwnerRequests = pendingBorrowRequests.filter(
-    (req) => req.itemOwnerId === currentUserId && req.status === "pending"
+  const incomingOwnerRequests = useMemo(
+    () =>
+      pendingBorrowRequests.filter(
+        (req) => req.itemOwnerId === currentUserId && req.status === "pending"
+      ),
+    [pendingBorrowRequests, currentUserId]
   );
 
   // Set of item IDs where the current user already has a pending borrow request
-  const myPendingRequestedItemIds = new Set<string>([
-    ...pendingBorrowRequests
-      .filter(
-        (req) => req.requester_id === currentUserId && req.status === "pending"
-      )
-      .map((req) => req.item_id),
-    ...localRequestedItemIds,
-  ]);
+  const myPendingRequestedItemIds = useMemo(
+    () =>
+      new Set<string>([
+        ...pendingBorrowRequests
+          .filter(
+            (req) =>
+              req.requester_id === currentUserId && req.status === "pending"
+          )
+          .map((req) => req.item_id),
+        ...localRequestedItemIds,
+      ]),
+    [pendingBorrowRequests, currentUserId, localRequestedItemIds]
+  );
 
   // Count how many items each member has shared into this circle
-  const memberItemCounts = items.reduce<Record<string, number>>((acc, item) => {
-    acc[item.owner_id] = (acc[item.owner_id] || 0) + 1;
-    return acc;
-  }, {});
+  const memberItemCounts = useMemo(
+    () =>
+      items.reduce<Record<string, number>>((acc, item) => {
+        acc[item.owner_id] = (acc[item.owner_id] || 0) + 1;
+        return acc;
+      }, {}),
+    [items]
+  );
 
   const handleSelectMemberAvatar = (userId: string) => {
     setSelectedOwnerId((prev) => (prev === userId ? null : userId));
@@ -612,27 +1099,30 @@ export default function CircleDetailClient({
     });
   };
 
-  const handleResolveDrama = (params: {
-    itemId?: string | null;
-    activityId?: string | null;
-    actionKey: string;
-  }) => {
-    setActiveActionId(params.actionKey);
-    startTransition(async () => {
-      const res = await resolveBorrowDrama({
-        itemId: params.itemId,
-        activityId: params.activityId,
-        circleId: circle.id,
+  const handleResolveDrama = useCallback(
+    (params: {
+      itemId?: string | null;
+      activityId?: string | null;
+      actionKey: string;
+    }) => {
+      setActiveActionId(params.actionKey);
+      startTransition(async () => {
+        const res = await resolveBorrowDrama({
+          itemId: params.itemId,
+          activityId: params.activityId,
+          circleId: circle.id,
+        });
+        setActiveActionId(null);
+        if (res.success) {
+          showFeedback("success", res.message);
+          router.refresh();
+        } else {
+          showFeedback("error", res.error);
+        }
       });
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback("success", res.message);
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
-      }
-    });
-  };
+    },
+    [circle.id, router, showFeedback]
+  );
 
   const handleApproveBorrow = (requestId: string) => {
     setActiveActionId(requestId);
@@ -662,44 +1152,135 @@ export default function CircleDetailClient({
     });
   };
 
-  const handleCancelBorrow = (itemId: string) => {
-    const actionKey = `cancel-borrow-${itemId}`;
-    setActiveActionId(actionKey);
-    startTransition(async () => {
-      const res = await cancelBorrowRequest({
-        itemId,
-        circleId: circle.id,
+  const handleCancelBorrow = useCallback(
+    (itemId: string) => {
+      const actionKey = `cancel-borrow-${itemId}`;
+      setActiveActionId(actionKey);
+      startTransition(async () => {
+        const res = await cancelBorrowRequest({
+          itemId,
+          circleId: circle.id,
+        });
+        setActiveActionId(null);
+        if (res.success) {
+          setLocalRequestedItemIds((prev) =>
+            prev.filter((id) => id !== itemId)
+          );
+          showFeedback("success", res.message);
+          router.refresh();
+        } else {
+          showFeedback("error", res.error);
+        }
       });
-      setActiveActionId(null);
-      if (res.success) {
-        setLocalRequestedItemIds((prev) =>
-          prev.filter((id) => id !== itemId)
-        );
-        showFeedback("success", res.message);
-        router.refresh();
-      } else {
-        showFeedback("error", res.error);
-      }
-    });
-  };
+    },
+    [circle.id, router, showFeedback]
+  );
 
-  const handleGarmentCardClick = (item: CircleGarmentItem) => {
-    router.push(`/items/${item.id}?from=/sharedrobe/${circle.id}`);
-  };
+  const handleGarmentCardClick = useCallback(
+    (item: CircleGarmentItem) => {
+      router.push(`/items/${item.id}?from=/sharedrobe/${circle.id}`);
+    },
+    [circle.id, router]
+  );
+
+  const handleShareCircleItem = useCallback(
+    async (item: CircleGarmentItem) => {
+      const res = await shareViaNativeApi({
+        title: item.title,
+        text: `Check out "${item.title}" in ${circle.name} on ShareDrobe!`,
+        url: `/items/${item.id}`,
+      });
+      showFeedback("success", res.message);
+    },
+    [circle.name, showFeedback]
+  );
+
+  const handleOpenBorrowModal = useCallback((item: CircleGarmentItem) => {
+    setBorrowModalItem({
+      id: item.id,
+      title: item.title,
+      category: item.category,
+      image_url: item.image_url,
+      owner_id: item.owner_id,
+      ownerName: item.ownerName,
+      status: item.status,
+    });
+  }, []);
 
   const handleVoteOnLookbook = (outfitId: string, vote: OutfitVoteType) => {
+    const serverLookbook = activities.find(
+      (act) => act.targetOutfit?.id === outfitId
+    )?.targetOutfit;
+    const prevOverride = optimisticVotes[outfitId];
+    const currentLookbook = prevOverride
+      ? prevOverride
+      : serverLookbook
+      ? {
+          myVote: serverLookbook.myVote,
+          yayCount: serverLookbook.yayCount,
+          nayCount: serverLookbook.nayCount,
+        }
+      : null;
+
+    if (currentLookbook && currentLookbook.myVote !== vote) {
+      const nextYay =
+        vote === "yay"
+          ? currentLookbook.yayCount + 1
+          : currentLookbook.myVote === "yay"
+          ? Math.max(0, currentLookbook.yayCount - 1)
+          : currentLookbook.yayCount;
+      const nextNay =
+        vote === "nay"
+          ? currentLookbook.nayCount + 1
+          : currentLookbook.myVote === "nay"
+          ? Math.max(0, currentLookbook.nayCount - 1)
+          : currentLookbook.nayCount;
+
+      setOptimisticVotes((prev) => ({
+        ...prev,
+        [outfitId]: {
+          myVote: vote,
+          yayCount: nextYay,
+          nayCount: nextNay,
+        },
+      }));
+    }
+
     setActiveActionId(`${outfitId}-${vote}`);
     startTransition(async () => {
-      const res = await castOutfitVote(outfitId, vote);
-      setActiveActionId(null);
-      if (res.success) {
-        showFeedback(
-          "success",
-          res.message ?? `Voted ${vote === "yay" ? "👍 Yay" : "👎 Nay"}!`
-        );
-        router.refresh();
-      } else {
-        showFeedback("error", res.error ?? "Could not record vote.");
+      try {
+        const res = await castOutfitVote(outfitId, vote);
+        setActiveActionId(null);
+        if (res.success) {
+          showFeedback(
+            "success",
+            res.message ?? `Voted ${vote === "yay" ? "👍 Yay" : "👎 Nay"}!`
+          );
+          router.refresh();
+        } else {
+          setOptimisticVotes((prev) => {
+            const next = { ...prev };
+            if (prevOverride) {
+              next[outfitId] = prevOverride;
+            } else {
+              delete next[outfitId];
+            }
+            return next;
+          });
+          showFeedback("error", res.error ?? "Could not record vote.");
+        }
+      } catch {
+        setActiveActionId(null);
+        setOptimisticVotes((prev) => {
+          const next = { ...prev };
+          if (prevOverride) {
+            next[outfitId] = prevOverride;
+          } else {
+            delete next[outfitId];
+          }
+          return next;
+        });
+        showFeedback("error", "Could not record vote.");
       }
     });
   };
@@ -712,6 +1293,7 @@ export default function CircleDetailClient({
           <div className="flex items-center justify-between gap-2">
             <Link
               href="/sharedrobe"
+              prefetch={true}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-hairline bg-surface px-3.5 py-2 text-xs font-bold text-ink shadow-card transition hover:border-ink active:scale-95"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -804,6 +1386,7 @@ export default function CircleDetailClient({
 
                 <Link
                   href={`/outfits/builder?circleId=${circle.id}&from=/sharedrobe/${circle.id}`}
+                  prefetch={true}
                   className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-accent px-3 text-[11px] sm:text-xs font-bold text-white shadow-card transition hover:opacity-95 active:scale-95"
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -1135,12 +1718,11 @@ export default function CircleDetailClient({
                         className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface p-3 shadow-card"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
+                          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
+                            <GarmentImage
                               src={req.itemImageUrl}
                               alt={req.itemTitle}
-                              className="h-full w-full object-cover"
+                              variant="avatar"
                             />
                           </div>
                           <div className="min-w-0">
@@ -1332,429 +1914,29 @@ export default function CircleDetailClient({
                         : "grid-cols-2 gap-3"
                     )}
                   >
-                    {filteredItems.map((item) => {
-                      const isOwner = item.owner_id === currentUserId;
-                      const isAvailable = item.status === "Available";
-                      const hasPendingDibs = myPendingRequestedItemIds.has(
-                        item.id
-                      );
-
-                      return (
-                        <div
-                          key={item.id}
-                          onClick={() => handleGarmentCardClick(item)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              handleGarmentCardClick(item);
-                            }
-                          }}
-                          className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-hairline bg-surface shadow-card transition hover:-translate-y-0.5 hover:border-ink/40 hover:shadow-editorial focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                          {/* Garment Image */}
-                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={item.image_url}
-                              alt={item.title}
-                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                            />
-
-                            {/* Status Badge Top-Left */}
-                            <div
-                              className={cn(
-                                "absolute z-10 flex flex-col gap-1",
-                                circleGridCols === 3
-                                  ? "left-1.5 top-1.5"
-                                  : "left-2 top-2"
-                              )}
-                            >
-                              {item.status !== "Available" ? (
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center gap-1 rounded-lg font-mono font-bold shadow-card backdrop-blur-xs",
-                                    circleGridCols === 3
-                                      ? "px-1.5 py-0.5 text-[8px]"
-                                      : "px-2 py-0.5 text-[9px]",
-                                    item.status === "Lent Out"
-                                      ? "bg-accent/95 text-white"
-                                      : "bg-amber-500/95 text-white"
-                                  )}
-                                >
-                                  {item.status === "Lent Out"
-                                    ? circleGridCols === 3
-                                      ? "Lent Out"
-                                      : item.borrowerName
-                                      ? `Lent to ${item.borrowerName.split(" ")[0]}`
-                                      : "Lent Out"
-                                    : circleGridCols === 3
-                                    ? "Laundry"
-                                    : "In Laundry"}
-                                </span>
-                              ) : hasPendingDibs ? (
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center gap-1 rounded-lg bg-ink/90 font-mono font-bold text-white shadow-card",
-                                    circleGridCols === 3
-                                      ? "px-1.5 py-0.5 text-[8px]"
-                                      : "px-2 py-0.5 text-[9px]"
-                                  )}
-                                >
-                                  <Clock
-                                    className={cn(
-                                      "shrink-0",
-                                      circleGridCols === 3
-                                        ? "h-2 w-2"
-                                        : "h-2.5 w-2.5"
-                                    )}
-                                  />
-                                  <span>
-                                    {circleGridCols === 3
-                                      ? "Dibs"
-                                      : "Dibs Pending"}
-                                  </span>
-                                </span>
-                              ) : (
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center gap-1 rounded-lg bg-sage/95 font-mono font-bold text-white shadow-card",
-                                    circleGridCols === 3
-                                      ? "px-1.5 py-0.5 text-[8px]"
-                                      : "px-2 py-0.5 text-[9px]"
-                                  )}
-                                >
-                                  <Sparkles
-                                    className={cn(
-                                      "shrink-0",
-                                      circleGridCols === 3
-                                        ? "h-2 w-2"
-                                        : "h-2.5 w-2.5"
-                                    )}
-                                  />
-                                  <span>Available</span>
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Top-Right Action Overlay: Favorite / Wishlist Button, Share & Direct Item Link */}
-                            <div
-                              className={cn(
-                                "absolute z-10 flex items-center gap-1",
-                                circleGridCols === 3
-                                  ? "right-1.5 top-1.5"
-                                  : "right-2 top-2"
-                              )}
-                            >
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  e.preventDefault();
-                                  handleToggleWishlist(item.id);
-                                }}
-                                aria-label={
-                                  wishlistIds.has(item.id)
-                                    ? `Remove ${item.title} from wishlist`
-                                    : `Save ${item.title} to wishlist`
-                                }
-                                title={
-                                  wishlistIds.has(item.id)
-                                    ? "Remove from wishlist"
-                                    : "Save to wishlist"
-                                }
-                                className={cn(
-                                  "flex items-center justify-center rounded-full bg-surface/95 shadow-card transition backdrop-blur-xs active:scale-90",
-                                  wishlistIds.has(item.id)
-                                    ? "text-rose-500 hover:bg-coral-soft"
-                                    : "text-ink hover:text-rose-500 hover:bg-surface",
-                                  circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
-                                )}
-                              >
-                                <Heart
-                                  className={cn(
-                                    circleGridCols === 3
-                                      ? "h-3 w-3"
-                                      : "h-3.5 w-3.5",
-                                    wishlistIds.has(item.id)
-                                      ? "fill-rose-500 text-rose-500"
-                                      : "text-ink"
-                                  )}
-                                />
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={async (e) => {
-                                  e.stopPropagation();
-                                  e.preventDefault();
-                                  const res = await shareViaNativeApi({
-                                    title: item.title,
-                                    text: `Check out "${item.title}" in ${circle.name} on ShareDrobe!`,
-                                    url: `/items/${item.id}`,
-                                  });
-                                  showFeedback("success", res.message);
-                                }}
-                                aria-label={`Share ${item.title}`}
-                                title="Share via..."
-                                className={cn(
-                                  "flex items-center justify-center rounded-full bg-surface/95 text-ink shadow-card transition hover:bg-ink hover:text-white backdrop-blur-xs active:scale-95",
-                                  circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
-                                )}
-                              >
-                                <Share2
-                                  className={cn(
-                                    circleGridCols === 3
-                                      ? "h-3 w-3"
-                                      : "h-3.5 w-3.5"
-                                  )}
-                                />
-                              </button>
-
-                              <Link
-                                href={`/items/${item.id}?from=/sharedrobe/${circle.id}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className={cn(
-                                  "flex items-center justify-center rounded-full bg-surface/95 text-ink shadow-card transition hover:bg-ink hover:text-white backdrop-blur-xs active:scale-95",
-                                  circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
-                                )}
-                                title="Inspect item page"
-                              >
-                                <ExternalLink
-                                  className={cn(
-                                    circleGridCols === 3
-                                      ? "h-3 w-3"
-                                      : "h-3.5 w-3.5"
-                                  )}
-                                />
-                              </Link>
-                            </div>
-
-                            {/* Category Pill Bottom-Right */}
-                            <span
-                              className={cn(
-                                "absolute rounded-md bg-ink/85 font-mono font-bold text-white backdrop-blur-xs",
-                                circleGridCols === 3
-                                  ? "bottom-1.5 right-1.5 px-1.5 py-0.5 text-[8px]"
-                                  : "bottom-2 right-2 px-2 py-0.5 text-[9px]"
-                              )}
-                            >
-                              {item.category}
-                            </span>
-                          </div>
-
-                          {/* Card Footer */}
-                          <div
-                            className={cn(
-                              "flex flex-1 flex-col justify-between",
-                              circleGridCols === 3 ? "p-2" : "p-3"
-                            )}
-                          >
-                            <div>
-                              <h3
-                                className={cn(
-                                  "truncate font-extrabold text-ink group-hover:text-accent transition-colors",
-                                  circleGridCols === 3
-                                    ? "text-[11px]"
-                                    : "text-xs"
-                                )}
-                              >
-                                {item.title}
-                              </h3>
-                              <p
-                                className={cn(
-                                  "mt-0.5 truncate text-ink-muted",
-                                  circleGridCols === 3
-                                    ? "text-[9px]"
-                                    : "text-[10px]"
-                                )}
-                              >
-                                {isOwner
-                                  ? circleGridCols === 3
-                                    ? "Your Piece"
-                                    : "Your Closet Piece"
-                                  : `${item.ownerName.split(" ")[0]}'s Closet`}
-                              </p>
-                            </div>
-
-                            {/* Action Callout Button */}
-                            <div
-                              className={cn(
-                                "border-t border-hairline",
-                                circleGridCols === 3
-                                  ? "mt-1.5 pt-1.5"
-                                  : "mt-2.5 pt-2"
-                              )}
-                            >
-                              {item.status === "Lent Out" &&
-                              (isOwner ||
-                                item.borrowed_by === currentUserId) ? (
-                                <button
-                                  type="button"
-                                  disabled={
-                                    isPending &&
-                                    activeActionId === `resolve-item-${item.id}`
-                                  }
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleResolveDrama({
-                                      itemId: item.id,
-                                      actionKey: `resolve-item-${item.id}`,
-                                    });
-                                  }}
-                                  className={cn(
-                                    "inline-flex w-full items-center justify-center gap-1 rounded-xl bg-sage font-mono font-bold text-white shadow-card transition hover:opacity-95 active:scale-95 disabled:opacity-50",
-                                    circleGridCols === 3
-                                      ? "py-1.5 text-[9px]"
-                                      : "min-h-[38px] py-2 text-[10px]"
-                                  )}
-                                >
-                                  {isPending &&
-                                  activeActionId ===
-                                    `resolve-item-${item.id}` ? (
-                                    <Loader2
-                                      className={cn(
-                                        "animate-spin shrink-0",
-                                        circleGridCols === 3
-                                          ? "h-2.5 w-2.5"
-                                          : "h-3 w-3"
-                                      )}
-                                    />
-                                  ) : (
-                                    <Check
-                                      className={cn(
-                                        "stroke-[3] shrink-0",
-                                        circleGridCols === 3
-                                          ? "h-2.5 w-2.5"
-                                          : "h-3 w-3"
-                                      )}
-                                    />
-                                  )}
-                                  <span className="truncate">
-                                    {circleGridCols === 3
-                                      ? "Return ✨"
-                                      : "Mark Returned ✨"}
-                                  </span>
-                                </button>
-                              ) : isOwner ? (
-                                <span
-                                  className={cn(
-                                    "inline-flex w-full items-center justify-center rounded-xl bg-surface-subtle font-mono font-bold text-ink-muted transition",
-                                    circleGridCols === 3
-                                      ? "py-1.5 text-[9px]"
-                                      : "min-h-[38px] py-2 text-[10px]"
-                                  )}
-                                >
-                                  <span className="truncate">
-                                    {circleGridCols === 3
-                                      ? "Manage →"
-                                      : "Manage Your Piece →"}
-                                  </span>
-                                </span>
-                              ) : hasPendingDibs ? (
-                                <button
-                                  type="button"
-                                  disabled={
-                                    isPending &&
-                                    activeActionId ===
-                                      `cancel-borrow-${item.id}`
-                                  }
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleCancelBorrow(item.id);
-                                  }}
-                                  className={cn(
-                                    "inline-flex w-full items-center justify-center gap-1 rounded-xl border border-coral/30 bg-coral-soft font-mono font-bold text-coral transition hover:bg-coral/15 active:scale-95 disabled:opacity-50",
-                                    circleGridCols === 3
-                                      ? "py-1.5 text-[9px]"
-                                      : "min-h-[38px] py-2 text-[10px]"
-                                  )}
-                                >
-                                  {isPending &&
-                                  activeActionId ===
-                                    `cancel-borrow-${item.id}` ? (
-                                    <Loader2
-                                      className={cn(
-                                        "animate-spin shrink-0",
-                                        circleGridCols === 3
-                                          ? "h-2.5 w-2.5"
-                                          : "h-3 w-3"
-                                      )}
-                                    />
-                                  ) : (
-                                    <X
-                                      className={cn(
-                                        "shrink-0",
-                                        circleGridCols === 3
-                                          ? "h-2.5 w-2.5"
-                                          : "h-3 w-3"
-                                      )}
-                                    />
-                                  )}
-                                  <span className="truncate">
-                                    {circleGridCols === 3
-                                      ? "Cancel"
-                                      : "Cancel Request"}
-                                  </span>
-                                </button>
-                              ) : isAvailable ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setBorrowModalItem({
-                                      id: item.id,
-                                      title: item.title,
-                                      category: item.category,
-                                      image_url: item.image_url,
-                                      owner_id: item.owner_id,
-                                      ownerName: item.ownerName,
-                                      status: item.status,
-                                    });
-                                  }}
-                                  className={cn(
-                                    "inline-flex w-full items-center justify-center gap-1 rounded-xl bg-ink font-mono font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95",
-                                    circleGridCols === 3
-                                      ? "py-1.5 text-[9px]"
-                                      : "min-h-[38px] py-2 text-[10px]"
-                                  )}
-                                >
-                                  <Sparkles
-                                    className={cn(
-                                      "text-accent-soft shrink-0",
-                                      circleGridCols === 3
-                                        ? "h-2.5 w-2.5"
-                                        : "h-3 w-3"
-                                    )}
-                                  />
-                                  <span className="truncate">
-                                    {circleGridCols === 3
-                                      ? "Borrow"
-                                      : "Borrow This Item"}
-                                  </span>
-                                </button>
-                              ) : (
-                                <span
-                                  className={cn(
-                                    "inline-flex w-full items-center justify-center rounded-xl bg-surface-subtle font-mono font-semibold text-ink-muted",
-                                    circleGridCols === 3
-                                      ? "py-1.5 text-[9px]"
-                                      : "min-h-[38px] py-2 text-[10px]"
-                                  )}
-                                >
-                                  <span className="truncate">
-                                    {circleGridCols === 3
-                                      ? item.status
-                                      : `Currently ${item.status}`}
-                                  </span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {filteredItems.map((item, idx) => (
+                      <CircleGarmentCard
+                        key={item.id}
+                        item={item}
+                        idx={idx}
+                        circleId={circle.id}
+                        circleName={circle.name}
+                        currentUserId={currentUserId}
+                        circleGridCols={circleGridCols}
+                        isOwner={item.owner_id === currentUserId}
+                        isAvailable={item.status === "Available"}
+                        isWishlisted={wishlistIds.has(item.id)}
+                        hasPendingDibs={myPendingRequestedItemIds.has(item.id)}
+                        isPending={isPending}
+                        activeActionId={activeActionId}
+                        onCardClick={handleGarmentCardClick}
+                        onToggleWishlist={handleToggleWishlist}
+                        onShare={handleShareCircleItem}
+                        onResolveDrama={handleResolveDrama}
+                        onCancelBorrow={handleCancelBorrow}
+                        onOpenBorrow={handleOpenBorrowModal}
+                      />
+                    ))}
                   </div>
                 )}
               </section>
@@ -1789,7 +1971,16 @@ export default function CircleDetailClient({
                   <div className="space-y-3">
                     {sosRequests.map((sos) => {
                       const isMySos = sos.requester_id === currentUserId;
-                      const hasAccepted = sos.suggestions.some(
+                      const existingIds = new Set(
+                        sos.suggestions.map((s) => s.item_id)
+                      );
+                      const mergedSuggestions = [
+                        ...sos.suggestions,
+                        ...(optimisticSosSuggestions[sos.id] ?? []).filter(
+                          (s) => !existingIds.has(s.item_id)
+                        ),
+                      ];
+                      const hasAccepted = mergedSuggestions.some(
                         (s) => s.status === "accepted"
                       );
 
@@ -1836,10 +2027,10 @@ export default function CircleDetailClient({
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
                               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                                Suggestions ({sos.suggestions.length})
+                                Suggestions ({mergedSuggestions.length})
                               </span>
                               {isMySos &&
-                                sos.suggestions.length > 0 &&
+                                mergedSuggestions.length > 0 &&
                                 !hasAccepted && (
                                   <span className="text-[10px] font-semibold text-accent">
                                     Accept &amp; auto-borrow
@@ -1847,13 +2038,13 @@ export default function CircleDetailClient({
                                 )}
                             </div>
 
-                            {sos.suggestions.length === 0 ? (
+                            {mergedSuggestions.length === 0 ? (
                               <p className="text-[11px] text-ink-muted italic">
                                 No suggestions yet — help a bestie out!
                               </p>
                             ) : (
                               <div className="grid grid-cols-1 gap-2">
-                                {sos.suggestions.map((sug) => {
+                                {mergedSuggestions.map((sug) => {
                                   const isAccepted = sug.status === "accepted";
                                   return (
                                     <div
@@ -1866,11 +2057,10 @@ export default function CircleDetailClient({
                                       )}
                                     >
                                       <div className="relative h-12 w-12 shrink-0 rounded-xl overflow-hidden border border-hairline bg-surface">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
+                                        <GarmentImage
                                           src={sug.itemImageUrl}
                                           alt={sug.itemTitle}
-                                          className="h-full w-full object-cover"
+                                          variant="avatar"
                                         />
                                       </div>
                                       <div className="min-w-0 flex-1">
@@ -1987,7 +2177,10 @@ export default function CircleDetailClient({
                       act.action_type === "shared_outfit" && act.targetOutfit;
 
                     if (isSharedOutfit && act.targetOutfit) {
-                      const lookbook = act.targetOutfit;
+                      const voteOverride = optimisticVotes[act.targetOutfit.id];
+                      const lookbook = voteOverride
+                        ? { ...act.targetOutfit, ...voteOverride }
+                        : act.targetOutfit;
                       const nonOwnedCount = lookbook.items.filter(
                         (i) => i.owner_id !== currentUserId
                       ).length;
@@ -2072,11 +2265,10 @@ export default function CircleDetailClient({
                                   key={piece.id}
                                   className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-accent/30 bg-surface-subtle shadow-card"
                                 >
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
+                                  <GarmentImage
                                     src={piece.image_url}
                                     alt={piece.title}
-                                    className="h-full w-full object-cover"
+                                    variant="avatar"
                                   />
                                 </div>
                               ))}
@@ -2090,7 +2282,6 @@ export default function CircleDetailClient({
                           >
                             <button
                               type="button"
-                              disabled={isPending}
                               onClick={() =>
                                 handleVoteOnLookbook(lookbook.id, "yay")
                               }
@@ -2101,17 +2292,12 @@ export default function CircleDetailClient({
                                   : "border-hairline bg-surface-subtle text-ink hover:border-sage"
                               )}
                             >
-                              {activeActionId === `${lookbook.id}-yay` ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <ThumbsUp className="h-3.5 w-3.5" />
-                              )}
+                              <ThumbsUp className="h-3.5 w-3.5" />
                               <span>👍 Yay ({lookbook.yayCount})</span>
                             </button>
 
                             <button
                               type="button"
-                              disabled={isPending}
                               onClick={() =>
                                 handleVoteOnLookbook(lookbook.id, "nay")
                               }
@@ -2122,11 +2308,7 @@ export default function CircleDetailClient({
                                   : "border-hairline bg-surface-subtle text-ink hover:border-coral"
                               )}
                             >
-                              {activeActionId === `${lookbook.id}-nay` ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <ThumbsDown className="h-3.5 w-3.5" />
-                              )}
+                              <ThumbsDown className="h-3.5 w-3.5" />
                               <span>👎 Nay ({lookbook.nayCount})</span>
                             </button>
                           </div>
@@ -2167,13 +2349,12 @@ export default function CircleDetailClient({
                                     ? `/items/${act.target_item_id}?from=/sharedrobe/${circle.id}`
                                     : "#"
                                 }
-                                className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-2 border-white/60 bg-surface shadow-card transition hover:scale-105"
+                                className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-2 border-white/60 bg-surface shadow-card transition hover:scale-105"
                               >
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
+                                <GarmentImage
                                   src={act.targetItemImageUrl}
                                   alt={act.targetItemTitle || "Garment"}
-                                  className="h-full w-full object-cover"
+                                  variant="avatar"
                                 />
                               </Link>
                             ) : (
@@ -2244,13 +2425,12 @@ export default function CircleDetailClient({
                                   ? `/items/${act.target_item_id}?from=/sharedrobe/${circle.id}`
                                   : "#"
                               }
-                              className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle"
+                              className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle"
                             >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
+                              <GarmentImage
                                 src={act.targetItemImageUrl}
                                 alt={act.targetItemTitle || "Garment"}
-                                className="h-full w-full object-cover"
+                                variant="avatar"
                               />
                             </Link>
                           ) : (
@@ -2299,295 +2479,13 @@ export default function CircleDetailClient({
           )}
 
           {/* VIEW 3: CIRCLE INSIGHTS & LEADERBOARDS */}
-          {activeViewTab === "insights" && (
-            <section
-              aria-label="Circle Insights & Leaderboard"
-              className="mt-4 space-y-4"
-            >
-              {/* Insights Overview Banner */}
-              <div className="rounded-[24px] border border-accent/30 bg-accent-soft/65 p-4 shadow-card">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white shadow-card">
-                    <Trophy className="h-4 w-4 text-amber-300" />
-                  </span>
-                  <div>
-                    <h2 className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-ink">
-                      CIRCLE REPUTATION &amp; 90-DAY STATS
-                    </h2>
-                    <p className="font-display text-sm font-bold text-ink">
-                      Squad Leaderboards
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-ink-secondary leading-relaxed">
-                  Celebrating top lenders keeping besties stylish, and top
-                  borrowers rocking circle pieces. Updated in real-time from
-                  verified closet handoffs!
-                </p>
-              </div>
-
-              {/* Leaderboard Cards */}
-              <div className="space-y-4">
-                {/* CARD 1: TOP 3 LENDERS */}
-                <div className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
-                  <div className="flex items-center justify-between border-b border-hairline pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-card">
-                        <Sparkles className="h-4 w-4 text-accent-soft" />
-                      </span>
-                      <div>
-                        <h3 className="font-display text-sm font-bold text-ink">
-                          Top Lenders 🏆
-                        </h3>
-                        <p className="font-mono text-[9px] text-ink-muted">
-                          Circle MVPs sharing pieces
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[9px] font-bold text-accent border border-accent/20">
-                      Last 90 Days
-                    </span>
-                  </div>
-
-                  <div className="mt-3">
-                    {!analyticsData ||
-                    analyticsData.topLenders.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-6 text-center">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle text-accent shadow-card">
-                          <Shirt className="h-5 w-5" />
-                        </div>
-                        <p className="mt-2.5 font-display text-sm font-bold text-ink">
-                          No Loans Stamped Yet
-                        </p>
-                        <p className="mt-1 max-w-xs text-[11px] text-ink-muted">
-                          Share your closet garments to this circle to claim
-                          the #1 MVP Lender crown!
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {analyticsData.topLenders.map((entry) => {
-                          const rankBadge =
-                            entry.rank === 1
-                              ? {
-                                  emoji: "🥇",
-                                  label: "1st",
-                                  color:
-                                    "bg-amber-100 text-amber-800 border-amber-300",
-                                }
-                              : entry.rank === 2
-                              ? {
-                                  emoji: "🥈",
-                                  label: "2nd",
-                                  color:
-                                    "bg-slate-200 text-slate-800 border-slate-300",
-                                }
-                              : {
-                                  emoji: "🥉",
-                                  label: "3rd",
-                                  color:
-                                    "bg-orange-100 text-orange-800 border-orange-300",
-                                };
-
-                          const initials = (
-                            entry.full_name ||
-                            entry.email ||
-                            "Bestie"
-                          )
-                            .split(" ")
-                            .map((p) => p[0])
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
-
-                          const isMe = entry.user_id === currentUserId;
-
-                          return (
-                            <div
-                              key={`lender-${entry.user_id}`}
-                              className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface-subtle/65 p-3 shadow-card transition hover:border-accent/50"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className={cn(
-                                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-extrabold shadow-card",
-                                    rankBadge.color
-                                  )}
-                                  title={`Rank #${entry.rank}`}
-                                >
-                                  {rankBadge.emoji}
-                                </span>
-
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface text-[10px] font-extrabold text-ink">
-                                  {initials}
-                                </div>
-
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold text-ink">
-                                    {entry.full_name ||
-                                      entry.email ||
-                                      "Circle Member"}
-                                    {isMe && (
-                                      <span className="ml-1 font-mono text-[9px] font-bold text-accent">
-                                        (You)
-                                      </span>
-                                    )}
-                                  </p>
-                                  <p className="font-mono text-[10px] text-ink-muted">
-                                    Rank #{entry.rank} Lender
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="shrink-0 rounded-xl bg-surface px-2.5 py-1.5 text-right border border-hairline">
-                                <p className="font-mono text-xs font-extrabold text-ink">
-                                  {entry.activity_count}
-                                </p>
-                                <p className="font-mono text-[8px] uppercase tracking-wider text-ink-muted">
-                                  {entry.activity_count === 1
-                                    ? "Piece Lent"
-                                    : "Pieces Lent"}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* CARD 2: TOP 3 BORROWERS */}
-                <div className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
-                  <div className="flex items-center justify-between border-b border-hairline pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-card">
-                        <Trophy className="h-4 w-4 text-accent-soft" />
-                      </span>
-                      <div>
-                        <h3 className="font-display text-sm font-bold text-ink">
-                          Top Borrowers 🛍️
-                        </h3>
-                        <p className="font-mono text-[9px] text-ink-muted">
-                          Fashion raiding champions
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[9px] font-bold text-accent border border-accent/20">
-                      Last 90 Days
-                    </span>
-                  </div>
-
-                  <div className="mt-3">
-                    {!analyticsData ||
-                    analyticsData.topBorrowers.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-6 text-center">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle text-accent shadow-card">
-                          <Users className="h-5 w-5" />
-                        </div>
-                        <p className="mt-2.5 font-display text-sm font-bold text-ink">
-                          No Borrows Stamped Yet
-                        </p>
-                        <p className="mt-1 max-w-xs text-[11px] text-ink-muted">
-                          Request a piece from this circle closet to earn the
-                          first borrowing badge!
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {analyticsData.topBorrowers.map((entry) => {
-                          const rankBadge =
-                            entry.rank === 1
-                              ? {
-                                  emoji: "🥇",
-                                  label: "1st",
-                                  color:
-                                    "bg-amber-100 text-amber-800 border-amber-300",
-                                }
-                              : entry.rank === 2
-                              ? {
-                                  emoji: "🥈",
-                                  label: "2nd",
-                                  color:
-                                    "bg-slate-200 text-slate-800 border-slate-300",
-                                }
-                              : {
-                                  emoji: "🥉",
-                                  label: "3rd",
-                                  color:
-                                    "bg-orange-100 text-orange-800 border-orange-300",
-                                };
-
-                          const initials = (
-                            entry.full_name ||
-                            entry.email ||
-                            "Bestie"
-                          )
-                            .split(" ")
-                            .map((p) => p[0])
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
-
-                          const isMe = entry.user_id === currentUserId;
-
-                          return (
-                            <div
-                              key={`borrower-${entry.user_id}`}
-                              className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface-subtle/65 p-3 shadow-card transition hover:border-accent/50"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className={cn(
-                                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-extrabold shadow-card",
-                                    rankBadge.color
-                                  )}
-                                  title={`Rank #${entry.rank}`}
-                                >
-                                  {rankBadge.emoji}
-                                </span>
-
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface text-[10px] font-extrabold text-ink">
-                                  {initials}
-                                </div>
-
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-bold text-ink">
-                                    {entry.full_name ||
-                                      entry.email ||
-                                      "Circle Member"}
-                                    {isMe && (
-                                      <span className="ml-1 font-mono text-[9px] font-bold text-accent">
-                                        (You)
-                                      </span>
-                                    )}
-                                  </p>
-                                  <p className="font-mono text-[10px] text-ink-muted">
-                                    Rank #{entry.rank} Borrower
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="shrink-0 rounded-xl bg-surface px-2.5 py-1.5 text-right border border-hairline">
-                                <p className="font-mono text-xs font-extrabold text-ink">
-                                  {entry.activity_count}
-                                </p>
-                                <p className="font-mono text-[8px] uppercase tracking-wider text-ink-muted">
-                                  {entry.activity_count === 1
-                                    ? "Piece Borrowed"
-                                    : "Pieces Borrowed"}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
+          {activeViewTab === "insights" &&
+            (insightsSlot ?? (
+              <CircleInsightsPanel
+                analyticsData={analyticsData}
+                currentUserId={currentUserId}
+              />
+            ))}
         </div>
 
         {/* Integrated Docked Bottom Nav */}
@@ -2595,18 +2493,20 @@ export default function CircleDetailClient({
       </main>
 
       {/* Borrow Request Modal */}
-      <BorrowRequestModal
-        isOpen={Boolean(borrowModalItem)}
-        onClose={() => setBorrowModalItem(null)}
-        item={borrowModalItem}
-        circleId={circle.id}
-        circleName={circle.name}
-        onSuccess={(message, itemId) => {
-          setLocalRequestedItemIds((prev) => [...prev, itemId]);
-          showFeedback("success", message);
-          router.refresh();
-        }}
-      />
+      {borrowModalItem && (
+        <BorrowRequestModal
+          isOpen={Boolean(borrowModalItem)}
+          onClose={() => setBorrowModalItem(null)}
+          item={borrowModalItem}
+          circleId={circle.id}
+          circleName={circle.name}
+          onSuccess={(message, itemId) => {
+            setLocalRequestedItemIds((prev) => [...prev, itemId]);
+            showFeedback("success", message);
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* Manage Circle Members Sheet */}
       {isManageMembersOpen && (
@@ -2754,32 +2654,34 @@ export default function CircleDetailClient({
       )}
 
       {/* Invite Friends Modal */}
-      <AddFriendsToCircleModal
-        isOpen={isAddFriendsOpen}
-        onClose={() => setIsAddFriendsOpen(false)}
-        circle={{
-          id: circle.id,
-          name: circle.name,
-          description: circle.description,
-          role: currentUserRole,
-          status: "approved",
-          memberCount: members.length,
-          sharedItemCount: items.length,
-          memberUserIds: members.map((m) => m.userId),
-        }}
-        friends={[]}
-        onSuccess={(addedCount, circleName) => {
-          showFeedback(
-            "success",
-            addedCount > 0
-              ? `Added ${addedCount} ${
-                  addedCount === 1 ? "friend" : "friends"
-                } to ${circleName}!`
-              : `Friends updated for ${circleName}.`
-          );
-          router.refresh();
-        }}
-      />
+      {isAddFriendsOpen && (
+        <AddFriendsToCircleModal
+          isOpen={isAddFriendsOpen}
+          onClose={() => setIsAddFriendsOpen(false)}
+          circle={{
+            id: circle.id,
+            name: circle.name,
+            description: circle.description,
+            role: currentUserRole,
+            status: "approved",
+            memberCount: members.length,
+            sharedItemCount: items.length,
+            memberUserIds: members.map((m) => m.userId),
+          }}
+          friends={[]}
+          onSuccess={(addedCount, circleName) => {
+            showFeedback(
+              "success",
+              addedCount > 0
+                ? `Added ${addedCount} ${
+                    addedCount === 1 ? "friend" : "friends"
+                  } to ${circleName}!`
+                : `Friends updated for ${circleName}.`
+            );
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* Ask the Group (SOS) Bottom Sheet */}
       {isSosModalOpen && (
@@ -2983,11 +2885,10 @@ export default function CircleDetailClient({
                         )}
                       >
                         <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <GarmentImage
                             src={garment.image_url}
                             alt={garment.title}
-                            className="h-full w-full object-cover"
+                            variant="grid2"
                           />
                           <span className="absolute top-2 left-2 rounded-lg bg-surface/95 px-2 py-0.5 font-mono text-[9px] font-bold text-ink shadow-card">
                             {garment.category}
@@ -3050,20 +2951,308 @@ export default function CircleDetailClient({
       )}
 
       {/* Contextual Circle Hub QR Scanner Modal */}
-      <QRScannerModal
-        isOpen={isCircleScannerOpen}
-        onClose={() => setIsCircleScannerOpen(false)}
-        contextTitle={`Scan QR in ${circle.name}`}
-        onSuccess={() => {
-          showFeedback(
-            "success",
-            "🤝 In-person handoff verified successfully!"
-          );
-          startTransition(() => {
-            router.refresh();
-          });
-        }}
-      />
+      {isCircleScannerOpen && (
+        <QRScannerModal
+          isOpen={isCircleScannerOpen}
+          onClose={() => setIsCircleScannerOpen(false)}
+          contextTitle={`Scan QR in ${circle.name}`}
+          onSuccess={() => {
+            showFeedback(
+              "success",
+              "🤝 In-person handoff verified successfully!"
+            );
+            startTransition(() => {
+              router.refresh();
+            });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+export function CircleInsightsPanel({
+  analyticsData,
+  currentUserId,
+}: {
+  analyticsData: CircleAnalyticsData | null;
+  currentUserId: string;
+}) {
+  return (
+    <section
+      aria-label="Circle Insights & Leaderboard"
+      className="mt-4 space-y-4"
+    >
+      {/* Insights Overview Banner */}
+      <div className="rounded-[24px] border border-accent/30 bg-accent-soft/65 p-4 shadow-card">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white shadow-card">
+            <Trophy className="h-4 w-4 text-amber-300" />
+          </span>
+          <div>
+            <h2 className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-ink">
+              CIRCLE REPUTATION &amp; 90-DAY STATS
+            </h2>
+            <p className="font-display text-sm font-bold text-ink">
+              Squad Leaderboards
+            </p>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-ink-secondary leading-relaxed">
+          Celebrating top lenders keeping besties stylish, and top
+          borrowers rocking circle pieces. Updated in real-time from
+          verified closet handoffs!
+        </p>
+      </div>
+
+      {/* Leaderboard Cards */}
+      <div className="space-y-4">
+        {/* CARD 1: TOP 3 LENDERS */}
+        <div className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
+          <div className="flex items-center justify-between border-b border-hairline pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-card">
+                <Sparkles className="h-4 w-4 text-accent-soft" />
+              </span>
+              <div>
+                <h3 className="font-display text-sm font-bold text-ink">
+                  Top Lenders 🏆
+                </h3>
+                <p className="font-mono text-[9px] text-ink-muted">
+                  Circle MVPs sharing pieces
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[9px] font-bold text-accent border border-accent/20">
+              Last 90 Days
+            </span>
+          </div>
+
+          <div className="mt-3">
+            {!analyticsData || analyticsData.topLenders.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-6 text-center">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle text-accent shadow-card">
+                  <Shirt className="h-5 w-5" />
+                </div>
+                <p className="mt-2.5 font-display text-sm font-bold text-ink">
+                  No Loans Stamped Yet
+                </p>
+                <p className="mt-1 max-w-xs text-[11px] text-ink-muted">
+                  Share your closet garments to this circle to claim
+                  the #1 MVP Lender crown!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {analyticsData.topLenders.map((entry) => {
+                  const rankBadge =
+                    entry.rank === 1
+                      ? {
+                          emoji: "🥇",
+                          label: "1st",
+                          color: "bg-amber-100 text-amber-800 border-amber-300",
+                        }
+                      : entry.rank === 2
+                      ? {
+                          emoji: "🥈",
+                          label: "2nd",
+                          color: "bg-slate-200 text-slate-800 border-slate-300",
+                        }
+                      : {
+                          emoji: "🥉",
+                          label: "3rd",
+                          color: "bg-orange-100 text-orange-800 border-orange-300",
+                        };
+
+                  const initials = (
+                    entry.full_name ||
+                    entry.email ||
+                    "Bestie"
+                  )
+                    .split(" ")
+                    .map((p) => p[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
+
+                  const isMe = entry.user_id === currentUserId;
+
+                  return (
+                    <div
+                      key={`lender-${entry.user_id}`}
+                      className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface-subtle/65 p-3 shadow-card transition hover:border-accent/50"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={cn(
+                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-extrabold shadow-card",
+                            rankBadge.color
+                          )}
+                          title={`Rank #${entry.rank}`}
+                        >
+                          {rankBadge.emoji}
+                        </span>
+
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface text-[10px] font-extrabold text-ink">
+                          {initials}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-ink">
+                            {entry.full_name || entry.email || "Circle Member"}
+                            {isMe && (
+                              <span className="ml-1 font-mono text-[9px] font-bold text-accent">
+                                (You)
+                              </span>
+                            )}
+                          </p>
+                          <p className="font-mono text-[10px] text-ink-muted">
+                            Rank #{entry.rank} Lender
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 rounded-xl bg-surface px-2.5 py-1.5 text-right border border-hairline">
+                        <p className="font-mono text-xs font-extrabold text-ink">
+                          {entry.activity_count}
+                        </p>
+                        <p className="font-mono text-[8px] uppercase tracking-wider text-ink-muted">
+                          {entry.activity_count === 1
+                            ? "Piece Lent"
+                            : "Pieces Lent"}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* CARD 2: TOP 3 BORROWERS */}
+        <div className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
+          <div className="flex items-center justify-between border-b border-hairline pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-card">
+                <Trophy className="h-4 w-4 text-accent-soft" />
+              </span>
+              <div>
+                <h3 className="font-display text-sm font-bold text-ink">
+                  Top Borrowers 🛍️
+                </h3>
+                <p className="font-mono text-[9px] text-ink-muted">
+                  Fashion raiding champions
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[9px] font-bold text-accent border border-accent/20">
+              Last 90 Days
+            </span>
+          </div>
+
+          <div className="mt-3">
+            {!analyticsData || analyticsData.topBorrowers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-6 text-center">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle text-accent shadow-card">
+                  <Users className="h-5 w-5" />
+                </div>
+                <p className="mt-2.5 font-display text-sm font-bold text-ink">
+                  No Borrows Stamped Yet
+                </p>
+                <p className="mt-1 max-w-xs text-[11px] text-ink-muted">
+                  Request a piece from this circle closet to earn the
+                  first borrowing badge!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {analyticsData.topBorrowers.map((entry) => {
+                  const rankBadge =
+                    entry.rank === 1
+                      ? {
+                          emoji: "🥇",
+                          label: "1st",
+                          color: "bg-amber-100 text-amber-800 border-amber-300",
+                        }
+                      : entry.rank === 2
+                      ? {
+                          emoji: "🥈",
+                          label: "2nd",
+                          color: "bg-slate-200 text-slate-800 border-slate-300",
+                        }
+                      : {
+                          emoji: "🥉",
+                          label: "3rd",
+                          color: "bg-orange-100 text-orange-800 border-orange-300",
+                        };
+
+                  const initials = (
+                    entry.full_name ||
+                    entry.email ||
+                    "Bestie"
+                  )
+                    .split(" ")
+                    .map((p) => p[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
+
+                  const isMe = entry.user_id === currentUserId;
+
+                  return (
+                    <div
+                      key={`borrower-${entry.user_id}`}
+                      className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface-subtle/65 p-3 shadow-card transition hover:border-accent/50"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={cn(
+                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border font-mono text-xs font-extrabold shadow-card",
+                            rankBadge.color
+                          )}
+                          title={`Rank #${entry.rank}`}
+                        >
+                          {rankBadge.emoji}
+                        </span>
+
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface text-[10px] font-extrabold text-ink">
+                          {initials}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-ink">
+                            {entry.full_name || entry.email || "Circle Member"}
+                            {isMe && (
+                              <span className="ml-1 font-mono text-[9px] font-bold text-accent">
+                                (You)
+                              </span>
+                            )}
+                          </p>
+                          <p className="font-mono text-[10px] text-ink-muted">
+                            Rank #{entry.rank} Borrower
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 rounded-xl bg-surface px-2.5 py-1.5 text-right border border-hairline">
+                        <p className="font-mono text-xs font-extrabold text-ink">
+                          {entry.activity_count}
+                        </p>
+                        <p className="font-mono text-[8px] uppercase tracking-wider text-ink-muted">
+                          {entry.activity_count === 1
+                            ? "Piece Borrowed"
+                            : "Pieces Borrowed"}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

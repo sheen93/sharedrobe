@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Grid2X2,
   Grid3X3,
@@ -85,7 +85,7 @@ export interface FeedControlsProps {
   className?: string;
 }
 
-export default function FeedControls({
+function FeedControls({
   storageKey,
   gridCols,
   onGridChange,
@@ -132,17 +132,20 @@ export default function FeedControls({
     .filter(Boolean)
     .join(" • ");
 
-  const handleMySizeToggle = (nextVal: boolean) => {
-    if (onFiltersChange && unifiedFilters) {
-      onFiltersChange({ ...unifiedFilters, mySizeOnly: nextVal });
-    }
-    if (onMySizeOnlyChange) {
-      onMySizeOnlyChange(nextVal);
-    }
-    try {
-      localStorage.setItem(`${storageKey}_my_size`, String(nextVal));
-    } catch {}
-  };
+  const handleMySizeToggle = useCallback(
+    (nextVal: boolean) => {
+      if (onFiltersChange && unifiedFilters) {
+        onFiltersChange({ ...unifiedFilters, mySizeOnly: nextVal });
+      }
+      if (onMySizeOnlyChange) {
+        onMySizeOnlyChange(nextVal);
+      }
+      try {
+        localStorage.setItem(`${storageKey}_my_size`, String(nextVal));
+      } catch {}
+    },
+    [onFiltersChange, unifiedFilters, onMySizeOnlyChange, storageKey]
+  );
 
   // Hydrate preferences from localStorage
   useEffect(() => {
@@ -204,44 +207,59 @@ export default function FeedControls({
     }
   };
 
-  const updateFilters = (next: Partial<GarmentFilterState>) => {
-    if (onFiltersChange && unifiedFilters) {
-      onFiltersChange({ ...unifiedFilters, ...next });
-    }
-    if (next.mySizeOnly !== undefined) {
-      if (onMySizeOnlyChange) onMySizeOnlyChange(next.mySizeOnly);
-      try {
-        localStorage.setItem(`${storageKey}_my_size`, String(next.mySizeOnly));
-      } catch {}
-    }
-    if (next.sortBy) {
-      if (onSortChange) onSortChange(next.sortBy);
-      try {
-        localStorage.setItem(`${storageKey}_sort`, next.sortBy);
-      } catch {}
-    }
-    if (next.category !== undefined && onCategoryFilterChange) {
-      onCategoryFilterChange(next.category);
-    }
-    if (next.color !== undefined && onColorFilterChange) {
-      onColorFilterChange(next.color);
-    }
-    if (next.occasion !== undefined && onOccasionFilterChange) {
-      onOccasionFilterChange(next.occasion);
-    }
-    if (next.season !== undefined && onSeasonFilterChange) {
-      onSeasonFilterChange(next.season);
-    }
-    if (next.tag !== undefined && onTagFilterChange) {
-      onTagFilterChange(next.tag);
-    }
-    if (next.status !== undefined) {
-      if (onStatusFilterChange) onStatusFilterChange(next.status);
-      try {
-        localStorage.setItem(`${storageKey}_status`, next.status);
-      } catch {}
-    }
-  };
+  const updateFilters = useCallback(
+    (next: Partial<GarmentFilterState>) => {
+      if (onFiltersChange && unifiedFilters) {
+        onFiltersChange({ ...unifiedFilters, ...next });
+      }
+      if (next.mySizeOnly !== undefined) {
+        if (onMySizeOnlyChange) onMySizeOnlyChange(next.mySizeOnly);
+        try {
+          localStorage.setItem(`${storageKey}_my_size`, String(next.mySizeOnly));
+        } catch {}
+      }
+      if (next.sortBy) {
+        if (onSortChange) onSortChange(next.sortBy);
+        try {
+          localStorage.setItem(`${storageKey}_sort`, next.sortBy);
+        } catch {}
+      }
+      if (next.category !== undefined && onCategoryFilterChange) {
+        onCategoryFilterChange(next.category);
+      }
+      if (next.color !== undefined && onColorFilterChange) {
+        onColorFilterChange(next.color);
+      }
+      if (next.occasion !== undefined && onOccasionFilterChange) {
+        onOccasionFilterChange(next.occasion);
+      }
+      if (next.season !== undefined && onSeasonFilterChange) {
+        onSeasonFilterChange(next.season);
+      }
+      if (next.tag !== undefined && onTagFilterChange) {
+        onTagFilterChange(next.tag);
+      }
+      if (next.status !== undefined) {
+        if (onStatusFilterChange) onStatusFilterChange(next.status);
+        try {
+          localStorage.setItem(`${storageKey}_status`, next.status);
+        } catch {}
+      }
+    },
+    [
+      onFiltersChange,
+      unifiedFilters,
+      onMySizeOnlyChange,
+      storageKey,
+      onSortChange,
+      onCategoryFilterChange,
+      onColorFilterChange,
+      onOccasionFilterChange,
+      onSeasonFilterChange,
+      onTagFilterChange,
+      onStatusFilterChange,
+    ]
+  );
 
   const handleResetAll = () => {
     if (onFiltersChange) {
@@ -266,59 +284,77 @@ export default function FeedControls({
   };
 
   // Count active non-default filters
-  const activeFilterList: { label: string; onClear: () => void }[] = [];
+  const activeFilterList = useMemo(() => {
+    const list: { label: string; onClear: () => void }[] = [];
 
-  if (activeCategory !== "all") {
-    activeFilterList.push({
-      label: `Type: ${activeCategory}`,
-      onClear: () => updateFilters({ category: "all" }),
-    });
-  }
-  if (activeColor !== "all") {
-    const colObj = COLOR_OPTIONS.find((c) => c.value === activeColor);
-    activeFilterList.push({
-      label: `Color: ${colObj?.label.split("/")[0].trim() || activeColor}`,
-      onClear: () => updateFilters({ color: "all" }),
-    });
-  }
-  if (activeOccasion !== "all") {
-    const occObj = OCCASION_OPTIONS.find((o) => o.value === activeOccasion);
-    activeFilterList.push({
-      label: `Occasion: ${occObj?.label || activeOccasion}`,
-      onClear: () => updateFilters({ occasion: "all" }),
-    });
-  }
-  if (activeSeason !== "all") {
-    const seaObj = SEASON_OPTIONS.find((s) => s.value === activeSeason);
-    activeFilterList.push({
-      label: `Season: ${seaObj?.label || activeSeason}`,
-      onClear: () => updateFilters({ season: "all" }),
-    });
-  }
-  if (activeTag !== "all") {
-    activeFilterList.push({
-      label: `#${activeTag}`,
-      onClear: () => updateFilters({ tag: "all" }),
-    });
-  }
-  if (activeStatus !== "all") {
-    activeFilterList.push({
-      label: activeStatus === "available" ? "Available" : "Lent Out",
-      onClear: () => updateFilters({ status: "all" }),
-    });
-  }
-  if (activeMySizeOnly) {
-    activeFilterList.push({
-      label: userSizesSummary ? `My Size (${userSizesSummary})` : "My Size Only",
-      onClear: () => handleMySizeToggle(false),
-    });
-  }
-  if (activeSort !== "recent") {
-    activeFilterList.unshift({
-      label: `Sort: ${SORT_LABELS[activeSort] || activeSort}`,
-      onClear: () => updateFilters({ sortBy: "recent" }),
-    });
-  }
+    if (activeCategory !== "all") {
+      list.push({
+        label: `Type: ${activeCategory}`,
+        onClear: () => updateFilters({ category: "all" }),
+      });
+    }
+    if (activeColor !== "all") {
+      const colObj = COLOR_OPTIONS.find((c) => c.value === activeColor);
+      list.push({
+        label: `Color: ${colObj?.label.split("/")[0].trim() || activeColor}`,
+        onClear: () => updateFilters({ color: "all" }),
+      });
+    }
+    if (activeOccasion !== "all") {
+      const occObj = OCCASION_OPTIONS.find((o) => o.value === activeOccasion);
+      list.push({
+        label: `Occasion: ${occObj?.label || activeOccasion}`,
+        onClear: () => updateFilters({ occasion: "all" }),
+      });
+    }
+    if (activeSeason !== "all") {
+      const seaObj = SEASON_OPTIONS.find((s) => s.value === activeSeason);
+      list.push({
+        label: `Season: ${seaObj?.label || activeSeason}`,
+        onClear: () => updateFilters({ season: "all" }),
+      });
+    }
+    if (activeTag !== "all") {
+      list.push({
+        label: `#${activeTag}`,
+        onClear: () => updateFilters({ tag: "all" }),
+      });
+    }
+    if (activeStatus !== "all") {
+      list.push({
+        label: activeStatus === "available" ? "Available" : "Lent Out",
+        onClear: () => updateFilters({ status: "all" }),
+      });
+    }
+    if (activeMySizeOnly) {
+      list.push({
+        label: userSizesSummary
+          ? `My Size (${userSizesSummary})`
+          : "My Size Only",
+        onClear: () => handleMySizeToggle(false),
+      });
+    }
+    if (activeSort !== "recent") {
+      list.unshift({
+        label: `Sort: ${SORT_LABELS[activeSort] || activeSort}`,
+        onClear: () => updateFilters({ sortBy: "recent" }),
+      });
+    }
+
+    return list;
+  }, [
+    activeCategory,
+    activeColor,
+    activeOccasion,
+    activeSeason,
+    activeTag,
+    activeStatus,
+    activeMySizeOnly,
+    userSizesSummary,
+    activeSort,
+    updateFilters,
+    handleMySizeToggle,
+  ]);
 
   const activeFilterCount = activeFilterList.length;
   const hasActiveFilters = activeFilterCount > 0;
@@ -852,3 +888,5 @@ export default function FeedControls({
     </div>
   );
 }
+
+export default React.memo(FeedControls);

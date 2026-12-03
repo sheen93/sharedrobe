@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useTransition } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,6 +23,7 @@ import {
   Share2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import GarmentImage from "@/components/GarmentImage";
 import { shareViaNativeApi } from "@/utils/share";
 import {
   castOutfitVote,
@@ -565,7 +565,6 @@ export default function OutfitDetailClient({
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    disabled={isPending}
                     onClick={() => handleVote("yay")}
                     className={cn(
                       "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-xs font-extrabold transition active:scale-95",
@@ -580,7 +579,6 @@ export default function OutfitDetailClient({
 
                   <button
                     type="button"
-                    disabled={isPending}
                     onClick={() => handleVote("nay")}
                     className={cn(
                       "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-xs font-extrabold transition active:scale-95",
@@ -662,7 +660,7 @@ export default function OutfitDetailClient({
             </div>
 
             <div className="mt-3.5 grid grid-cols-2 gap-3">
-              {outfit.items.map((item) => {
+              {outfit.items.map((item, idx) => {
                 const isMine =
                   item.owner_id?.trim().toLowerCase() ===
                   normalizedCurrentUserId;
@@ -678,15 +676,16 @@ export default function OutfitDetailClient({
                   >
                     <Link
                       href={`/items/${item.id}?from=/outfits/${outfit.id}`}
+                      prefetch={false}
                       className="block"
                     >
                       <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
-                        <Image
+                        <GarmentImage
                           src={item.image_url}
                           alt={item.title}
-                          fill
-                          unoptimized
-                          className="object-cover transition duration-300 group-hover:scale-105"
+                          variant="grid2"
+                          priority={idx < 4}
+                          className="transition duration-300 group-hover:scale-105"
                         />
 
                         <span
@@ -742,7 +741,7 @@ export default function OutfitDetailClient({
                           e.stopPropagation();
                           handleRemovePiece(item.id, item.title);
                         }}
-                        className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface/95 text-ink-secondary shadow-card backdrop-blur-xs transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-90"
+                        className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface/95 text-ink-secondary shadow-card transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-90"
                         title="Remove piece from fit"
                         aria-label={`Remove ${item.title} from fit`}
                       >
@@ -907,12 +906,10 @@ export default function OutfitDetailClient({
                           )}
                         >
                           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-subtle">
-                            <Image
+                            <GarmentImage
                               src={candidate.image_url}
                               alt={candidate.title}
-                              fill
-                              unoptimized
-                              className="object-cover"
+                              variant="grid2"
                             />
                             {isSelected && (
                               <div className="absolute inset-0 flex items-center justify-center bg-ink/35">
@@ -1102,12 +1099,10 @@ export default function OutfitDetailClient({
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-hairline bg-surface">
-                        <Image
+                        <GarmentImage
                           src={piece.image_url}
                           alt={piece.title}
-                          fill
-                          unoptimized
-                          className="object-cover"
+                          variant="avatar"
                         />
                       </div>
                       <p className="truncate text-xs font-bold text-ink">

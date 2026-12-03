@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedServerClient, getCurrentUser } from "@/utils/supabase/cached";
 import { isValidUuid } from "@/app/items/constants";
 import ItemDetailClient, {
+  GarmentPassportSection,
   type ItemDetailData,
   type FriendOption,
   type OwnerPendingBorrowRequest,
@@ -15,12 +17,55 @@ interface ItemPageProps {
   searchParams?: Promise<{ from?: string }>;
 }
 
+function GarmentPassportSkeleton() {
+  return (
+    <section className="mt-2 rounded-[24px] border border-hairline bg-surface p-4 shadow-card">
+      <div className="flex items-center justify-between border-b border-hairline pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 animate-pulse rounded-xl bg-surface-subtle" />
+          <div className="space-y-1.5">
+            <div className="h-4 w-44 animate-pulse rounded bg-surface-subtle" />
+            <div className="h-3 w-36 animate-pulse rounded bg-surface-subtle" />
+          </div>
+        </div>
+        <div className="h-5 w-14 animate-pulse rounded-full bg-surface-subtle" />
+      </div>
+      <div className="mt-4 space-y-3">
+        <div className="h-20 w-full animate-pulse rounded-2xl bg-surface-subtle" />
+        <div className="h-20 w-full animate-pulse rounded-2xl bg-surface-subtle" />
+      </div>
+    </section>
+  );
+}
+
+async function ItemPassportStream({ itemId }: { itemId: string }) {
+  const supabase = await getCachedServerClient();
+  const { data: timelineData } = await supabase
+    .from("item_history_timeline")
+    .select(
+      "event_id, item_id, circle_id, circle_name, event_source, event_type, actor_id, actor_name, actor_email, actor_avatar_url, message, is_qr_verified, created_at"
+    )
+    .eq("item_id", itemId)
+    .order("created_at", { ascending: false });
+
+  const initialTimelineEvents = (timelineData ?? []) as ItemHistoryEvent[];
+
+  return (
+    <GarmentPassportSection initialTimelineEvents={initialTimelineEvents} />
+  );
+}
+
 export default async function ItemDetailPage({
   params,
   searchParams,
 }: ItemPageProps) {
-  const { id } = await params;
-  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const [{ id }, resolvedSearchParams, supabase, user] = await Promise.all([
+    params,
+    searchParams ? searchParams : Promise.resolve(undefined),
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
+
   const rawFrom = resolvedSearchParams?.from || "";
   const backHref =
     rawFrom.startsWith("/") && !rawFrom.startsWith("//") ? rawFrom : "/";
@@ -29,16 +74,11 @@ export default async function ItemDetailPage({
     notFound();
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
     redirect("/login");
   }
 
-  // 1. Fetch item with borrower profile
+  // Hop 1: Fetch item with borrower profile
   const { data: itemData, error: itemErr } = await supabase
     .from("items")
     .select(`
@@ -71,31 +111,7 @@ export default async function ItemDetailPage({
 
   const isOwner = user.id === itemData.owner_id;
 
-  // 2. Fetch owner profile
   let ownerName = "Drobe Member";
-  if (itemData.owner_id) {
-    if (isOwner) {
-      ownerName =
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        user.email ||
-        "You";
-    } else {
-      const { data: ownerProfile } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .eq("id", itemData.owner_id)
-        .maybeSingle();
-
-      if (ownerProfile) {
-        ownerName =
-          ownerProfile.full_name || ownerProfile.email || "Drobe Member";
-      }
-    }
-  }
-
-  // 3. If owner, fetch connected friends to populate the "Lent Out" borrower dropdown.
-  //    If non-owner, fetch shared circle context and any pending borrow request for the Borrow Request button.
   const friendsList: FriendOption[] = [];
   let borrowCircle: { id: string; name: string } | null = null;
   let initialPendingBorrowRequest: {
@@ -105,7 +121,14 @@ export default async function ItemDetailPage({
   const ownerPendingBorrowRequests: OwnerPendingBorrowRequest[] = [];
   const currentSharedCircles: { id: string; name: string }[] = [];
 
+  // Hop 2: Run role-specific + owner profile queries completely in parallel
   if (isOwner) {
+    ownerName =
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email ||
+      "You";
+
     const [
       { data: friendshipsData },
       { data: pendingRequestsData },
@@ -211,20 +234,35 @@ export default async function ItemDetailPage({
       circle: { id: string; name: string } | null;
     }
 
-    const [{ data: sharedCirclesData }, { data: pendingReqData }] =
-      await Promise.all([
-        supabase
-          .from("circle_items")
-          .select("circle_id, circle:circle_id (id, name)")
-          .eq("item_id", id),
-        supabase
-          .from("borrow_requests")
-          .select("id, circle_id, duration_intent, status")
-          .eq("item_id", id)
-          .eq("requester_id", user.id)
-          .eq("status", "pending")
-          .maybeSingle(),
-      ]);
+    const [
+      { data: ownerProfile },
+      { data: sharedCirclesData },
+      { data: pendingReqData },
+    ] = await Promise.all([
+      itemData.owner_id
+        ? supabase
+            .from("profiles")
+            .select("id, full_name, email")
+            .eq("id", itemData.owner_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from("circle_items")
+        .select("circle_id, circle:circle_id (id, name)")
+        .eq("item_id", id),
+      supabase
+        .from("borrow_requests")
+        .select("id, circle_id, duration_intent, status")
+        .eq("item_id", id)
+        .eq("requester_id", user.id)
+        .eq("status", "pending")
+        .maybeSingle(),
+    ]);
+
+    if (ownerProfile) {
+      ownerName =
+        ownerProfile.full_name || ownerProfile.email || "Drobe Member";
+    }
 
     const sharedCircleRows =
       (sharedCirclesData as unknown as DbSharedCircleRow[]) || [];
@@ -277,15 +315,6 @@ export default async function ItemDetailPage({
     detectedColor: itemData.detected_color || null,
   };
 
-  // 4. Fetch 90-day unified Garment Passport history
-  const { data: timelineData } = await supabase
-    .from("item_history_timeline")
-    .select("*")
-    .eq("item_id", id)
-    .order("created_at", { ascending: false });
-
-  const initialTimelineEvents = (timelineData ?? []) as ItemHistoryEvent[];
-
   return (
     <ItemDetailClient
       item={item}
@@ -296,8 +325,12 @@ export default async function ItemDetailPage({
       borrowCircle={borrowCircle}
       initialPendingBorrowRequest={initialPendingBorrowRequest}
       ownerPendingBorrowRequests={ownerPendingBorrowRequests}
-      initialTimelineEvents={initialTimelineEvents}
       currentSharedCircles={currentSharedCircles}
+      passportSlot={
+        <Suspense fallback={<GarmentPassportSkeleton />}>
+          <ItemPassportStream itemId={id} />
+        </Suspense>
+      }
     />
   );
 }

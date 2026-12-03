@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition } from "react";
-import Image from "next/image";
+import React, { useState, useMemo, useTransition, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -25,6 +24,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import GarmentImage from "@/components/GarmentImage";
 import {
   createOutfit,
   toggleOutfitVisibility,
@@ -77,7 +77,8 @@ interface OutfitBuilderClientProps {
   myClosetItems: BuilderGarmentItem[];
   circleClosetItems: BuilderGarmentItem[];
   circles: BuilderCircleOption[];
-  savedOutfits: SavedOutfitSummary[];
+  savedOutfits?: SavedOutfitSummary[];
+  savedOutfitsSlot?: React.ReactNode;
   initialCircleId?: string | null;
   backHref?: string;
 }
@@ -93,12 +94,387 @@ const CATEGORIES = [
   "Accessories",
 ] as const;
 
+export function SavedOutfitsPanel({
+  savedOutfits,
+  circles,
+  onFeedback,
+}: {
+  savedOutfits: SavedOutfitSummary[];
+  circles: BuilderCircleOption[];
+  onFeedback?: (fb: { type: "success" | "error"; text: string }) => void;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [localFeedback, setLocalFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const emitFeedback = (fb: { type: "success" | "error"; text: string }) => {
+    if (onFeedback) {
+      onFeedback(fb);
+    } else {
+      setLocalFeedback(fb);
+      setTimeout(() => setLocalFeedback(null), 3500);
+    }
+  };
+
+  const handleToggleSavedVisibility = (outfit: SavedOutfitSummary) => {
+    const nextVisibility: OutfitVisibility =
+      outfit.visibility === "circle_public" ? "private" : "circle_public";
+    const fallbackCircleId = outfit.circleId ?? circles[0]?.id ?? null;
+
+    if (nextVisibility === "circle_public" && !fallbackCircleId) {
+      emitFeedback({
+        type: "error",
+        text: "Join or create a circle first to share lookbooks for Yay/Nay voting!",
+      });
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await toggleOutfitVisibility(
+        outfit.id,
+        nextVisibility,
+        fallbackCircleId
+      );
+      if (res.success) {
+        emitFeedback({
+          type: "success",
+          text: res.message ?? "Visibility updated!",
+        });
+        router.refresh();
+      } else {
+        emitFeedback({
+          type: "error",
+          text: res.error ?? "Could not update visibility.",
+        });
+      }
+    });
+  };
+
+  const handleDeleteOutfit = (outfitId: string, title: string) => {
+    if (!window.confirm(`Delete lookbook "${title}"?`)) return;
+    startTransition(async () => {
+      const res = await deleteOutfit(outfitId);
+      if (res.success) {
+        emitFeedback({
+          type: "success",
+          text: res.message ?? "Lookbook deleted.",
+        });
+        router.refresh();
+      } else {
+        emitFeedback({
+          type: "error",
+          text: res.error ?? "Could not delete lookbook.",
+        });
+      }
+    });
+  };
+
+  if (savedOutfits.length === 0) return null;
+
+  return (
+    <section
+      className="mt-6 border-t border-hairline pt-5"
+      aria-label="Your Saved Lookbooks"
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-lg font-bold tracking-tight text-ink">
+            Your Saved Lookbooks ({savedOutfits.length})
+          </h2>
+          <p className="text-[11px] text-ink-muted">
+            Tap a lookbook to open details or toggle circle polling
+          </p>
+        </div>
+      </div>
+
+      {localFeedback && (
+        <div
+          role={localFeedback.type === "error" ? "alert" : "status"}
+          className={cn(
+            "mt-3 flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold shadow-2xs",
+            localFeedback.type === "success"
+              ? "border-sage/30 bg-sage-soft text-ink"
+              : "border-coral/30 bg-coral-soft text-coral"
+          )}
+        >
+          <span>{localFeedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setLocalFeedback(null)}
+            aria-label="Dismiss notification"
+            className="flex h-8 w-8 items-center justify-center rounded-lg"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      <div className="mt-3.5 space-y-3">
+        {savedOutfits.map((outfit) => {
+          const isPublic = outfit.visibility === "circle_public";
+          return (
+            <div
+              key={outfit.id}
+              className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card transition hover:border-hairline-strong"
+            >
+              {/* Top Status Row + Delete Action */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {outfit.outfitType === "trip" ? (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1 font-mono text-[9px] font-bold uppercase text-white shadow-2xs">
+                      <Luggage className="h-3 w-3 shrink-0" />
+                      <span>Trip Packing List</span>
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-[9px] font-bold uppercase",
+                        isPublic
+                          ? "bg-accent text-white shadow-2xs"
+                          : "border border-hairline bg-surface-subtle text-ink-secondary"
+                      )}
+                    >
+                      {isPublic ? (
+                        <>
+                          <Globe className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
+                            {outfit.circleName
+                              ? `Shared in ${outfit.circleName}`
+                              : "Circle Public"}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-3 w-3 shrink-0 text-ink-muted" />
+                          <span>Private Look</span>
+                        </>
+                      )}
+                    </span>
+                  )}
+
+                  {isPublic && outfit.outfitType !== "trip" && (
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface-subtle px-2 py-1 font-mono text-[10px] font-bold text-ink">
+                      <span className="inline-flex items-center gap-1 text-sage">
+                        <ThumbsUp className="h-2.5 w-2.5" /> {outfit.yayCount}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-coral">
+                        <ThumbsDown className="h-2.5 w-2.5" /> {outfit.nayCount}
+                      </span>
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleDeleteOutfit(outfit.id, outfit.title)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink-muted transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95 disabled:opacity-50"
+                  title="Delete lookbook"
+                  aria-label={`Delete ${outfit.title}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Clickable Title & Garment Collage Strip */}
+              <Link
+                href={`/outfits/${outfit.id}?from=/outfits/builder`}
+                className="group mt-2.5 block"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="truncate font-display text-base font-bold text-ink transition group-hover:text-accent">
+                    {outfit.title}
+                  </h3>
+                  <span className="shrink-0 font-mono text-[10px] font-medium text-ink-muted">
+                    {outfit.items.length}{" "}
+                    {outfit.items.length === 1 ? "piece" : "pieces"}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+                  {outfit.items.map((piece) => (
+                    <div
+                      key={piece.id}
+                      className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle transition group-hover:border-hairline-strong"
+                    >
+                      <GarmentImage
+                        src={piece.image_url}
+                        alt={piece.title}
+                        variant="avatar"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Link>
+
+              {/* Side-by-Side Equal-Height Action Toolbar with Share via */}
+              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
+                <Link
+                  href={`/outfits/${outfit.id}?from=/outfits/builder`}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl bg-ink px-2 text-[11px] font-bold whitespace-nowrap text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                >
+                  <Eye className="h-3.5 w-3.5 shrink-0 text-accent" />
+                  <span className="truncate">
+                    {outfit.outfitType === "trip" ? "Open Trip" : "Open Fit"}
+                  </span>
+                </Link>
+
+                {outfit.outfitType === "trip" ? (
+                  <div className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-subtle px-2 text-[11px] font-bold text-ink-muted">
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                    <span className="truncate">Private</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleToggleSavedVisibility(outfit)}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-subtle px-2 text-[11px] font-bold whitespace-nowrap text-ink transition hover:border-accent/50 hover:bg-accent-soft/50 active:scale-95 disabled:opacity-50"
+                    title="Toggle Private / Circle Public"
+                  >
+                    {isPublic ? (
+                      <>
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-ink" />
+                        <span className="truncate">Private</span>
+                      </>
+                    ) : (
+                      <>
+                        <Globe className="h-3.5 w-3.5 shrink-0 text-accent" />
+                        <span className="truncate">Share Poll</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await shareViaNativeApi({
+                      title: outfit.title,
+                      text:
+                        outfit.outfitType === "trip"
+                          ? `Check out my packing list "${outfit.title}" on ShareDrobe!`
+                          : `Check out my lookbook "${outfit.title}" on ShareDrobe!`,
+                      url: `/outfits/${outfit.id}`,
+                    });
+                    emitFeedback({
+                      type: "success",
+                      text: res.message,
+                    });
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface px-2 text-[11px] font-bold whitespace-nowrap text-ink transition hover:border-hairline-strong hover:bg-surface-subtle active:scale-95"
+                  title="Share via..."
+                >
+                  <Share2 className="h-3.5 w-3.5 shrink-0 text-ink" />
+                  <span className="truncate">Share via...</span>
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+interface BuilderGarmentCardProps {
+  item: BuilderGarmentItem;
+  idx: number;
+  isSelected: boolean;
+  isMine: boolean;
+  onToggle: (item: BuilderGarmentItem) => void;
+}
+
+const BuilderGarmentCard = React.memo(function BuilderGarmentCard({
+  item,
+  idx,
+  isSelected,
+  isMine,
+  onToggle,
+}: BuilderGarmentCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(item)}
+      className={cn(
+        "garment-card-cv group relative flex flex-col overflow-hidden rounded-[22px] border text-left transition active:scale-[0.98]",
+        isSelected
+          ? "border-2 border-accent bg-accent-soft/35 shadow-editorial ring-2 ring-accent/20"
+          : "border-hairline bg-surface shadow-card hover:border-hairline-strong"
+      )}
+    >
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
+        <GarmentImage
+          src={item.image_url}
+          alt={item.title}
+          variant="grid2"
+          priority={idx < 4}
+          className="transition duration-300 group-hover:scale-105"
+        />
+
+        {/* Selection Check Badge */}
+        <div
+          className={cn(
+            "absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-card transition",
+            isSelected
+              ? "border-accent bg-accent text-white"
+              : "border-hairline-strong bg-surface/95 text-ink"
+          )}
+        >
+          {isSelected ? (
+            <Check className="h-4 w-4 stroke-[2.5]" />
+          ) : (
+            <Plus className="h-4 w-4" />
+          )}
+        </div>
+
+        {/* Owner / Circle Badge */}
+        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1">
+          <span
+            className={cn(
+              "truncate rounded-lg px-2 py-0.5 font-mono text-[9px] font-bold uppercase shadow-2xs",
+              isMine ? "bg-ink/90 text-white" : "bg-accent/95 text-white"
+            )}
+          >
+            {isMine ? "My Closet" : `${item.ownerName}'s`}
+          </span>
+          {item.status !== "Available" && (
+            <span className="rounded-lg bg-coral/95 px-1.5 py-0.5 font-mono text-[8px] font-bold text-white">
+              {item.status}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="p-2.5">
+        <div className="flex items-center justify-between gap-1">
+          <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-accent">
+            {item.category}
+          </span>
+          {item.circleName && (
+            <span className="truncate font-mono text-[9px] text-ink-muted">
+              {item.circleName}
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 truncate text-xs font-bold text-ink">
+          {item.title}
+        </p>
+      </div>
+    </button>
+  );
+});
+
 export default function OutfitBuilderClient({
   currentUserId,
   myClosetItems,
   circleClosetItems,
   circles,
-  savedOutfits,
+  savedOutfits = [],
+  savedOutfitsSlot,
   initialCircleId = null,
   backHref = "/",
 }: OutfitBuilderClientProps) {
@@ -195,28 +571,31 @@ export default function OutfitBuilderClient({
     activeCategory,
   ]);
 
-  const handleToggleCanvasItem = (item: BuilderGarmentItem) => {
-    setFeedback(null);
-    setSelectedItemIds((prev) => {
-      if (prev.includes(item.id)) {
-        return prev.filter((id) => id !== item.id);
-      }
-      if (prev.length >= maxCanvasPieces) {
-        setFeedback({
-          type: "error",
-          text: `You can add up to ${maxCanvasPieces} pieces for a ${
-            outfitType === "trip" ? "trip packing list" : "lookbook"
-          }.`,
-        });
-        return prev;
-      }
-      // If adding a circle item and targetCircleId isn't set yet, prefill with that item's circle
-      if (item.circleId && !targetCircleId) {
-        setTargetCircleId(item.circleId);
-      }
-      return [...prev, item.id];
-    });
-  };
+  const handleToggleCanvasItem = useCallback(
+    (item: BuilderGarmentItem) => {
+      setFeedback(null);
+      setSelectedItemIds((prev) => {
+        if (prev.includes(item.id)) {
+          return prev.filter((id) => id !== item.id);
+        }
+        if (prev.length >= maxCanvasPieces) {
+          setFeedback({
+            type: "error",
+            text: `You can add up to ${maxCanvasPieces} pieces for a ${
+              outfitType === "trip" ? "trip packing list" : "lookbook"
+            }.`,
+          });
+          return prev;
+        }
+        // If adding a circle item and targetCircleId isn't set yet, prefill with that item's circle
+        if (item.circleId && !targetCircleId) {
+          setTargetCircleId(item.circleId);
+        }
+        return [...prev, item.id];
+      });
+    },
+    [maxCanvasPieces, outfitType, targetCircleId]
+  );
 
   const handleOpenSaveModal = () => {
     if (selectedItemIds.length === 0) {
@@ -289,59 +668,6 @@ export default function OutfitBuilderClient({
     });
   };
 
-  const handleToggleSavedVisibility = (outfit: SavedOutfitSummary) => {
-    const nextVisibility: OutfitVisibility =
-      outfit.visibility === "circle_public" ? "private" : "circle_public";
-    const fallbackCircleId = outfit.circleId ?? circles[0]?.id ?? null;
-
-    if (nextVisibility === "circle_public" && !fallbackCircleId) {
-      setFeedback({
-        type: "error",
-        text: "Join or create a circle first to share lookbooks for Yay/Nay voting!",
-      });
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await toggleOutfitVisibility(
-        outfit.id,
-        nextVisibility,
-        fallbackCircleId
-      );
-      if (res.success) {
-        setFeedback({
-          type: "success",
-          text: res.message ?? "Visibility updated!",
-        });
-        router.refresh();
-      } else {
-        setFeedback({
-          type: "error",
-          text: res.error ?? "Could not update visibility.",
-        });
-      }
-    });
-  };
-
-  const handleDeleteOutfit = (outfitId: string, title: string) => {
-    if (!window.confirm(`Delete lookbook "${title}"?`)) return;
-    startTransition(async () => {
-      const res = await deleteOutfit(outfitId);
-      if (res.success) {
-        setFeedback({
-          type: "success",
-          text: res.message ?? "Lookbook deleted.",
-        });
-        router.refresh();
-      } else {
-        setFeedback({
-          type: "error",
-          text: res.error ?? "Could not delete lookbook.",
-        });
-      }
-    });
-  };
-
   return (
     <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
       <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
@@ -350,6 +676,7 @@ export default function OutfitBuilderClient({
           <div className="flex items-center justify-between gap-2">
             <Link
               href={backHref}
+              prefetch={true}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-hairline bg-surface px-3.5 text-xs font-bold text-ink shadow-card transition hover:border-hairline-strong active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -523,12 +850,11 @@ export default function OutfitBuilderClient({
                       className="group relative flex flex-col overflow-hidden rounded-2xl border border-hairline bg-canvas shadow-2xs"
                     >
                       <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
-                        <Image
+                        <GarmentImage
                           src={item.image_url}
                           alt={item.title}
-                          fill
-                          unoptimized
-                          className="object-cover"
+                          variant="avatar"
+                          priority
                         />
                         <button
                           type="button"
@@ -701,84 +1027,20 @@ export default function OutfitBuilderClient({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  {displayedSelectorItems.map((item) => {
+                  {displayedSelectorItems.map((item, idx) => {
                     const isSelected = selectedItemIds.includes(item.id);
                     const isMine =
                       item.owner_id?.trim().toLowerCase() ===
                       currentUserId?.trim().toLowerCase();
                     return (
-                      <button
+                      <BuilderGarmentCard
                         key={`${activeClosetTab}-${item.id}`}
-                        type="button"
-                        onClick={() => handleToggleCanvasItem(item)}
-                        className={cn(
-                          "group relative flex flex-col overflow-hidden rounded-[22px] border text-left transition active:scale-[0.98]",
-                          isSelected
-                            ? "border-2 border-accent bg-accent-soft/35 shadow-editorial ring-2 ring-accent/20"
-                            : "border-hairline bg-surface shadow-card hover:border-hairline-strong"
-                        )}
-                      >
-                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
-                          <Image
-                            src={item.image_url}
-                            alt={item.title}
-                            fill
-                            unoptimized
-                            className="object-cover transition duration-300 group-hover:scale-105"
-                          />
-
-                          {/* Selection Check Badge */}
-                          <div
-                            className={cn(
-                              "absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-card transition",
-                              isSelected
-                                ? "border-accent bg-accent text-white"
-                                : "border-hairline-strong bg-surface/95 text-ink"
-                            )}
-                          >
-                            {isSelected ? (
-                              <Check className="h-4 w-4 stroke-[2.5]" />
-                            ) : (
-                              <Plus className="h-4 w-4" />
-                            )}
-                          </div>
-
-                          {/* Owner / Circle Badge */}
-                          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1">
-                            <span
-                              className={cn(
-                                "truncate rounded-lg px-2 py-0.5 font-mono text-[9px] font-bold uppercase shadow-2xs",
-                                isMine
-                                  ? "bg-ink/90 text-white"
-                                  : "bg-accent/95 text-white"
-                              )}
-                            >
-                              {isMine ? "My Closet" : `${item.ownerName}'s`}
-                            </span>
-                            {item.status !== "Available" && (
-                              <span className="rounded-lg bg-coral/95 px-1.5 py-0.5 font-mono text-[8px] font-bold text-white">
-                                {item.status}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="p-2.5">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-accent">
-                              {item.category}
-                            </span>
-                            {item.circleName && (
-                              <span className="truncate font-mono text-[9px] text-ink-muted">
-                                {item.circleName}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 truncate text-xs font-bold text-ink">
-                            {item.title}
-                          </p>
-                        </div>
-                      </button>
+                        item={item}
+                        idx={idx}
+                        isSelected={isSelected}
+                        isMine={isMine}
+                        onToggle={handleToggleCanvasItem}
+                      />
                     );
                   })}
                 </div>
@@ -789,194 +1051,12 @@ export default function OutfitBuilderClient({
           {/* ============================================================== */}
           {/* SAVED LOOKBOOKS & TRIPS SECTION                                */}
           {/* ============================================================== */}
-          {savedOutfits.length > 0 && (
-            <section
-              className="mt-6 border-t border-hairline pt-5"
-              aria-label="Your Saved Lookbooks"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-display text-lg font-bold tracking-tight text-ink">
-                    Your Saved Lookbooks ({savedOutfits.length})
-                  </h2>
-                  <p className="text-[11px] text-ink-muted">
-                    Tap a lookbook to open details or toggle circle polling
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3.5 space-y-3">
-                {savedOutfits.map((outfit) => {
-                  const isPublic = outfit.visibility === "circle_public";
-                  return (
-                    <div
-                      key={outfit.id}
-                      className="rounded-[24px] border border-hairline bg-surface p-4 shadow-card transition hover:border-hairline-strong"
-                    >
-                      {/* Top Status Row + Delete Action */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          {outfit.outfitType === "trip" ? (
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1 font-mono text-[9px] font-bold uppercase text-white shadow-2xs">
-                              <Luggage className="h-3 w-3 shrink-0" />
-                              <span>Trip Packing List</span>
-                            </span>
-                          ) : (
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-[9px] font-bold uppercase",
-                                isPublic
-                                  ? "bg-accent text-white shadow-2xs"
-                                  : "border border-hairline bg-surface-subtle text-ink-secondary"
-                              )}
-                            >
-                              {isPublic ? (
-                                <>
-                                  <Globe className="h-3 w-3 shrink-0" />
-                                  <span className="truncate">
-                                    {outfit.circleName
-                                      ? `Shared in ${outfit.circleName}`
-                                      : "Circle Public"}
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <Lock className="h-3 w-3 shrink-0 text-ink-muted" />
-                                  <span>Private Look</span>
-                                </>
-                              )}
-                            </span>
-                          )}
-
-                          {isPublic && outfit.outfitType !== "trip" && (
-                            <span className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface-subtle px-2 py-1 font-mono text-[10px] font-bold text-ink">
-                              <span className="inline-flex items-center gap-1 text-sage">
-                                <ThumbsUp className="h-2.5 w-2.5" />{" "}
-                                {outfit.yayCount}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-coral">
-                                <ThumbsDown className="h-2.5 w-2.5" />{" "}
-                                {outfit.nayCount}
-                              </span>
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() =>
-                            handleDeleteOutfit(outfit.id, outfit.title)
-                          }
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink-muted transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral active:scale-95 disabled:opacity-50"
-                          title="Delete lookbook"
-                          aria-label={`Delete ${outfit.title}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-
-                      {/* Clickable Title & Garment Collage Strip */}
-                      <Link
-                        href={`/outfits/${outfit.id}?from=/outfits/builder`}
-                        className="group mt-2.5 block"
-                      >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="truncate font-display text-base font-bold text-ink transition group-hover:text-accent">
-                            {outfit.title}
-                          </h3>
-                          <span className="shrink-0 font-mono text-[10px] font-medium text-ink-muted">
-                            {outfit.items.length}{" "}
-                            {outfit.items.length === 1 ? "piece" : "pieces"}
-                          </span>
-                        </div>
-
-                        <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
-                          {outfit.items.map((piece) => (
-                            <div
-                              key={piece.id}
-                              className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle transition group-hover:border-hairline-strong"
-                            >
-                              <Image
-                                src={piece.image_url}
-                                alt={piece.title}
-                                fill
-                                unoptimized
-                                className="object-cover"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </Link>
-
-                      {/* Side-by-Side Equal-Height Action Toolbar with Share via */}
-                      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-hairline pt-3">
-                        <Link
-                          href={`/outfits/${outfit.id}?from=/outfits/builder`}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl bg-ink px-2 text-[11px] font-bold whitespace-nowrap text-white shadow-card transition hover:bg-ink-hover active:scale-95"
-                        >
-                          <Eye className="h-3.5 w-3.5 shrink-0 text-accent" />
-                          <span className="truncate">
-                            {outfit.outfitType === "trip" ? "Open Trip" : "Open Fit"}
-                          </span>
-                        </Link>
-
-                        {outfit.outfitType === "trip" ? (
-                          <div className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-subtle px-2 text-[11px] font-bold text-ink-muted">
-                            <Lock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                            <span className="truncate">Private</span>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => handleToggleSavedVisibility(outfit)}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface-subtle px-2 text-[11px] font-bold whitespace-nowrap text-ink transition hover:border-accent/50 hover:bg-accent-soft/50 active:scale-95 disabled:opacity-50"
-                            title="Toggle Private / Circle Public"
-                          >
-                            {isPublic ? (
-                              <>
-                                <Lock className="h-3.5 w-3.5 shrink-0 text-ink" />
-                                <span className="truncate">Private</span>
-                              </>
-                            ) : (
-                              <>
-                                <Globe className="h-3.5 w-3.5 shrink-0 text-accent" />
-                                <span className="truncate">Share Poll</span>
-                              </>
-                            )}
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await shareViaNativeApi({
-                              title: outfit.title,
-                              text:
-                                outfit.outfitType === "trip"
-                                  ? `Check out my packing list "${outfit.title}" on ShareDrobe!`
-                                  : `Check out my lookbook "${outfit.title}" on ShareDrobe!`,
-                              url: `/outfits/${outfit.id}`,
-                            });
-                            setFeedback({
-                              type: "success",
-                              text: res.message,
-                            });
-                            setTimeout(() => setFeedback(null), 3500);
-                          }}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-surface px-2 text-[11px] font-bold whitespace-nowrap text-ink transition hover:border-hairline-strong hover:bg-surface-subtle active:scale-95"
-                          title="Share via..."
-                        >
-                          <Share2 className="h-3.5 w-3.5 shrink-0 text-ink" />
-                          <span className="truncate">Share via...</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+          {savedOutfitsSlot ?? (
+            <SavedOutfitsPanel
+              savedOutfits={savedOutfits}
+              circles={circles}
+              onFeedback={setFeedback}
+            />
           )}
         </div>
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { sanitizeInternalRedirectPath } from "@/utils/auth/redirect";
-import { createClient } from "@/utils/supabase/server";
+import { getCurrentUser } from "@/utils/supabase/cached";
 import LoginClient from "./LoginClient";
 
 export const dynamic = "force-dynamic";
@@ -13,13 +13,8 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const resolved = await searchParams;
+  const [resolved, user] = await Promise.all([searchParams, getCurrentUser()]);
   const nextPath = sanitizeInternalRedirectPath(resolved?.next, "/");
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   if (user) {
     redirect(nextPath);

@@ -17,6 +17,7 @@ import {
   type BorrowDurationOption,
 } from "@/app/sharedrobe/constants";
 import { cn } from "@/utils/cn";
+import GarmentImage from "@/components/GarmentImage";
 
 export interface BorrowModalItem {
   id: string;
@@ -144,11 +145,10 @@ export default function BorrowRequestModal({
             {/* Garment Preview Card */}
             <div className="flex items-center gap-3.5 rounded-[20px] border border-hairline bg-surface p-3.5 shadow-card">
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-hairline bg-surface-subtle">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <GarmentImage
                   src={item.image_url}
                   alt={item.title}
-                  className="h-full w-full object-cover"
+                  variant="avatar"
                 />
               </div>
 

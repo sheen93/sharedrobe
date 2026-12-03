@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/utils/supabase/server";
+import { getCachedServerClient, getCurrentUser } from "@/utils/supabase/cached";
 import SharedrobeClient, {
   type UserCircleData,
   type UserFriendData,
@@ -48,172 +48,206 @@ interface DbCircleRequestRow {
 }
 
 export default async function ShareDrobePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([
+    getCachedServerClient(),
+    getCurrentUser(),
+  ]);
 
   if (!user) {
     redirect("/login");
   }
 
-  // 1. Fetch user's circles & memberships
-  const { data: userMemberships } = await supabase
-    .from("circle_members")
-    .select(`
-      id,
-      circle_id,
-      role,
-      status,
-      created_at,
-      circle:circle_id (
-        id,
-        name,
-        description,
-        created_by,
-        created_at
-      )
-    `)
-    .eq("user_id", user.id);
+  // Hop 1: Fetch user's circles/memberships & friendships concurrently
+  const [{ data: userMemberships }, { data: friendshipsData }] =
+    await Promise.all([
+      supabase
+        .from("circle_members")
+        .select(`
+          id,
+          circle_id,
+          role,
+          status,
+          created_at,
+          circle:circle_id (
+            id,
+            name,
+            description,
+            created_by,
+            created_at
+          )
+        `)
+        .eq("user_id", user.id),
+      supabase
+        .from("friendships")
+        .select(`
+          id,
+          requester_id,
+          addressee_id,
+          status,
+          created_at,
+          requester:requester_id (id, full_name, email),
+          addressee:addressee_id (id, full_name, email)
+        `)
+        .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
+    ]);
 
   const memberships = (userMemberships as unknown as DbMembershipRow[]) || [];
   const circleIds = memberships.map((m) => m.circle_id);
+  const adminCircleIds = memberships
+    .filter((m) => m.role === "admin" && m.status === "approved")
+    .map((m) => m.circle_id);
 
-  // 2. Fetch member counts, user IDs, and approved member profiles for these circles
+  // Hop 2: Fetch circle member details, circle shared items, and pending admin requests concurrently
+  const [memberRowsRes, circleItemRowsRes, memberRequestsRes] =
+    await Promise.all([
+      circleIds.length > 0
+        ? supabase
+            .from("circle_members")
+            .select(`
+              id,
+              circle_id,
+              user_id,
+              role,
+              status,
+              profile:user_id (
+                id,
+                full_name,
+                email
+              )
+            `)
+            .in("circle_id", circleIds)
+            .order("role", { ascending: true })
+            .order("created_at", { ascending: true })
+        : Promise.resolve({ data: null }),
+      circleIds.length > 0
+        ? supabase
+            .from("circle_items")
+            .select(`
+              id,
+              circle_id,
+              item_id,
+              shared_by,
+              items:item_id (
+                id,
+                title,
+                category,
+                image_url,
+                owner_id,
+                status,
+                borrowed_by,
+                borrower:borrowed_by (
+                  id,
+                  full_name,
+                  email
+                )
+              )
+            `)
+            .in("circle_id", circleIds)
+        : Promise.resolve({ data: null }),
+      adminCircleIds.length > 0
+        ? supabase
+            .from("circle_members")
+            .select(`
+              id,
+              circle_id,
+              user_id,
+              status,
+              created_at,
+              circle:circle_id (id, name),
+              profile:user_id (id, full_name, email)
+            `)
+            .in("circle_id", adminCircleIds)
+            .eq("status", "pending")
+            .neq("user_id", user.id)
+        : Promise.resolve({ data: null }),
+    ]);
+
   const memberCounts: Record<string, number> = {};
   const circleMembersMap: Record<string, string[]> = {};
   const circleMembersDetailsMap: Record<string, CircleMemberSummary[]> = {};
 
-  if (circleIds.length > 0) {
-    interface DbCircleMemberRow {
+  interface DbCircleMemberRow {
+    id: string;
+    circle_id: string;
+    user_id: string;
+    role: string;
+    status: string;
+    profile: {
       id: string;
-      circle_id: string;
-      user_id: string;
-      role: string;
-      status: string;
-      profile: {
-        id: string;
-        full_name: string | null;
-        email: string;
-      } | null;
-    }
-
-    const { data: memberRowsData } = await supabase
-      .from("circle_members")
-      .select(`
-        id,
-        circle_id,
-        user_id,
-        role,
-        status,
-        profile:user_id (
-          id,
-          full_name,
-          email
-        )
-      `)
-      .in("circle_id", circleIds)
-      .order("role", { ascending: true })
-      .order("created_at", { ascending: true });
-
-    const memberRows =
-      (memberRowsData as unknown as DbCircleMemberRow[]) || [];
-
-    memberRows.forEach((row) => {
-      if (row.status === "approved") {
-        memberCounts[row.circle_id] = (memberCounts[row.circle_id] || 0) + 1;
-        if (!circleMembersDetailsMap[row.circle_id]) {
-          circleMembersDetailsMap[row.circle_id] = [];
-        }
-        if (row.profile) {
-          circleMembersDetailsMap[row.circle_id].push({
-            membershipId: row.id,
-            userId: row.user_id,
-            fullName:
-              row.profile.full_name ||
-              row.profile.email.split("@")[0] ||
-              "Drobe Member",
-            email: row.profile.email,
-            role: row.role === "admin" ? "admin" : "member",
-            isCurrentUser: row.user_id === user.id,
-          });
-        }
-      }
-      if (!circleMembersMap[row.circle_id]) {
-        circleMembersMap[row.circle_id] = [];
-      }
-      circleMembersMap[row.circle_id].push(row.user_id);
-    });
+      full_name: string | null;
+      email: string;
+    } | null;
   }
 
-  // 3. Fetch shared items in these circles
-  let circleItemsMap: Record<string, CircleItemPreview[]> = {};
+  const memberRows =
+    (memberRowsRes.data as unknown as DbCircleMemberRow[]) || [];
 
-  if (circleIds.length > 0) {
-    const { data: circleItemRows } = await supabase
-      .from("circle_items")
-      .select(`
-        id,
-        circle_id,
-        item_id,
-        shared_by,
-        items:item_id (
-          id,
-          title,
-          category,
-          image_url,
-          owner_id,
-          status,
-          borrowed_by,
-          borrower:borrowed_by (
-            id,
-            full_name,
-            email
-          )
-        )
-      `)
-      .in("circle_id", circleIds);
-
-    interface DbItemRef {
-      id: string;
-      title: string;
-      category: string;
-      image_url: string;
-      owner_id: string;
-      status: string | null;
-      borrowed_by: string | null;
-      borrower: { id: string; full_name: string | null; email: string } | null;
+  memberRows.forEach((row) => {
+    if (row.status === "approved") {
+      memberCounts[row.circle_id] = (memberCounts[row.circle_id] || 0) + 1;
+      if (!circleMembersDetailsMap[row.circle_id]) {
+        circleMembersDetailsMap[row.circle_id] = [];
+      }
+      if (row.profile) {
+        circleMembersDetailsMap[row.circle_id].push({
+          membershipId: row.id,
+          userId: row.user_id,
+          fullName:
+            row.profile.full_name ||
+            row.profile.email.split("@")[0] ||
+            "Drobe Member",
+          email: row.profile.email,
+          role: row.role === "admin" ? "admin" : "member",
+          isCurrentUser: row.user_id === user.id,
+        });
+      }
     }
-
-    if (circleItemRows) {
-      circleItemsMap = circleItemRows.reduce<Record<string, CircleItemPreview[]>>(
-        (acc, row) => {
-          if (!acc[row.circle_id]) acc[row.circle_id] = [];
-          if (row.items && !Array.isArray(row.items)) {
-            const rawItem = row.items as unknown as DbItemRef;
-            acc[row.circle_id].push({
-              id: rawItem.id,
-              title: rawItem.title,
-              category: rawItem.category,
-              image_url: rawItem.image_url,
-              owner_id: rawItem.owner_id,
-              status: rawItem.status || "Available",
-              borrowed_by: rawItem.borrowed_by,
-              borrowerName:
-                rawItem.borrower?.full_name || rawItem.borrower?.email || null,
-            });
-          }
-          return acc;
-        },
-        {}
-      );
+    if (!circleMembersMap[row.circle_id]) {
+      circleMembersMap[row.circle_id] = [];
     }
+    circleMembersMap[row.circle_id].push(row.user_id);
+  });
+
+  interface DbItemRef {
+    id: string;
+    title: string;
+    category: string;
+    image_url: string;
+    owner_id: string;
+    status: string | null;
+    borrowed_by: string | null;
+    borrower: { id: string; full_name: string | null; email: string } | null;
   }
+
+  const circleItemsMap = (circleItemRowsRes.data ?? []).reduce<
+    Record<string, CircleItemPreview[]>
+  >((acc, row) => {
+    if (!acc[row.circle_id]) acc[row.circle_id] = [];
+    if (row.items && !Array.isArray(row.items)) {
+      const rawItem = row.items as unknown as DbItemRef;
+      acc[row.circle_id].push({
+        id: rawItem.id,
+        title: rawItem.title,
+        category: rawItem.category,
+        image_url: rawItem.image_url,
+        owner_id: rawItem.owner_id,
+        status: rawItem.status || "Available",
+        borrowed_by: rawItem.borrowed_by,
+        borrowerName:
+          rawItem.borrower?.full_name || rawItem.borrower?.email || null,
+      });
+    }
+    return acc;
+  }, {});
 
   // Format initial circles
   const initialCircles: UserCircleData[] = memberships
-    .filter((m): m is DbMembershipRow & { circle: NonNullable<DbMembershipRow["circle"]> } =>
-      Boolean(m.circle)
+    .filter(
+      (
+        m
+      ): m is DbMembershipRow & {
+        circle: NonNullable<DbMembershipRow["circle"]>;
+      } => Boolean(m.circle)
     )
     .map((m) => ({
       id: m.circle.id,
@@ -227,20 +261,6 @@ export default async function ShareDrobePage() {
       memberUserIds: circleMembersMap[m.circle.id] || [],
       members: circleMembersDetailsMap[m.circle.id] || [],
     }));
-
-  // 4. Fetch friendships
-  const { data: friendshipsData } = await supabase
-    .from("friendships")
-    .select(`
-      id,
-      requester_id,
-      addressee_id,
-      status,
-      created_at,
-      requester:requester_id (id, full_name, email),
-      addressee:addressee_id (id, full_name, email)
-    `)
-    .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
 
   const friendships = (friendshipsData as unknown as DbFriendshipRow[]) || [];
 
@@ -282,45 +302,23 @@ export default async function ShareDrobePage() {
     }
   });
 
-  // 5. Fetch incoming circle member requests (for circles where current user is an admin)
-  const adminCircleIds = memberships
-    .filter((m) => m.role === "admin" && m.status === "approved")
-    .map((m) => m.circle_id);
-
   const initialIncomingCircleRequests: PendingCircleRequestData[] = [];
-  if (adminCircleIds.length > 0) {
-    const { data: memberRequestsData } = await supabase
-      .from("circle_members")
-      .select(`
-        id,
-        circle_id,
-        user_id,
-        status,
-        created_at,
-        circle:circle_id (id, name),
-        profile:user_id (id, full_name, email)
-      `)
-      .in("circle_id", adminCircleIds)
-      .eq("status", "pending")
-      .neq("user_id", user.id);
+  const memberRequests =
+    (memberRequestsRes.data as unknown as DbCircleRequestRow[]) || [];
 
-    const memberRequests =
-      (memberRequestsData as unknown as DbCircleRequestRow[]) || [];
-
-    memberRequests.forEach((r) => {
-      if (r.circle && r.profile) {
-        initialIncomingCircleRequests.push({
-          membershipId: r.id,
-          circleId: r.circle.id,
-          circleName: r.circle.name,
-          requesterId: r.profile.id,
-          fullName: r.profile.full_name || "Drobe Member",
-          email: r.profile.email,
-          createdAt: r.created_at,
-        });
-      }
-    });
-  }
+  memberRequests.forEach((r) => {
+    if (r.circle && r.profile) {
+      initialIncomingCircleRequests.push({
+        membershipId: r.id,
+        circleId: r.circle.id,
+        circleName: r.circle.name,
+        requesterId: r.profile.id,
+        fullName: r.profile.full_name || "Drobe Member",
+        email: r.profile.email,
+        createdAt: r.created_at,
+      });
+    }
+  });
 
   return (
     <SharedrobeClient
