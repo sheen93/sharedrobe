@@ -14,30 +14,107 @@ export interface BeforeInstallPromptEvent extends Event {
 export type PwaInstallPlatform =
   | "chromium"
   | "ios"
+  | "in-app"
   | "installed"
   | "unsupported";
 
-export interface UsePwaInstallReturn {
+export interface PwaInstallState {
   platform: PwaInstallPlatform;
-  isInstalled: boolean;
+  isStandalone: boolean;
   canPromptInstall: boolean;
   isIosSafari: boolean;
+  isInAppBrowser: boolean;
   isDismissed: boolean;
   isPrompting: boolean;
+}
+
+export interface PwaUpdateState {
+  hasUpdate: boolean;
+  isOnline: boolean;
+  applyUpdate: () => void;
+}
+
+export interface UsePwaInstallReturn extends PwaInstallState, PwaUpdateState {
   promptInstall: () => Promise<"accepted" | "dismissed" | "unavailable">;
+  dismissBanner: () => void;
+  /** Backwards-compatible alias for isStandalone */
+  isInstalled: boolean;
+  /** Backwards-compatible alias for dismissBanner */
   dismissPrompt: () => void;
 }
 
-const DISMISS_STORAGE_KEY = "sharedrobe_pwa_prompt_dismissed_until";
+const DISMISS_STORAGE_KEY = "sharedrobe:pwa-banner-dismissed-at";
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const IN_APP_BROWSER_REGEX =
+  /FBAN|FBAV|Instagram|Line\/|TikTok|Bytedance|Snapchat|Twitter|WhatsApp|LinkedInApp/i;
 
 let deferredPromptEvent: BeforeInstallPromptEvent | null = null;
 let installedByEvent = false;
 let listenersInitialized = false;
+let swRegistrationStarted = false;
+let swHasUpdate = false;
+let swWaitingWorker: ServiceWorker | null = null;
+let isReloadingForUpdate = false;
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
   subscribers.forEach((cb) => cb());
+}
+
+function markWaitingWorker(worker: ServiceWorker | null) {
+  if (!worker) return;
+  swWaitingWorker = worker;
+  swHasUpdate = true;
+  notifySubscribers();
+}
+
+export async function registerShareDrobeServiceWorker(): Promise<void> {
+  if (
+    process.env.NODE_ENV !== "production" ||
+    typeof window === "undefined" ||
+    !("serviceWorker" in navigator) ||
+    swRegistrationStarted
+  ) {
+    return;
+  }
+
+  swRegistrationStarted = true;
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (swHasUpdate && !isReloadingForUpdate) {
+      isReloadingForUpdate = true;
+      swHasUpdate = false;
+      window.location.reload();
+    }
+  });
+
+  try {
+    const registration = await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
+
+    if (registration.waiting) {
+      markWaitingWorker(registration.waiting);
+    }
+
+    registration.addEventListener("updatefound", () => {
+      const nextWorker = registration.installing;
+      if (!nextWorker) return;
+      nextWorker.addEventListener("statechange", () => {
+        if (
+          nextWorker.state === "installed" &&
+          navigator.serviceWorker.controller
+        ) {
+          markWaitingWorker(registration.waiting || nextWorker);
+        }
+      });
+    });
+
+    await registration.update().catch(() => {});
+  } catch {
+    swRegistrationStarted = false;
+  }
 }
 
 function initGlobalListeners() {
@@ -56,10 +133,11 @@ function initGlobalListeners() {
     notifySubscribers();
   });
 
+  window.addEventListener("online", notifySubscribers);
+  window.addEventListener("offline", notifySubscribers);
+
   const mediaQuery = window.matchMedia?.("(display-mode: standalone)");
-  mediaQuery?.addEventListener?.("change", () => {
-    notifySubscribers();
-  });
+  mediaQuery?.addEventListener?.("change", notifySubscribers);
 }
 
 function subscribe(callback: () => void) {
@@ -68,14 +146,6 @@ function subscribe(callback: () => void) {
   return () => {
     subscribers.delete(callback);
   };
-}
-
-function getPromptEventSnapshot(): BeforeInstallPromptEvent | null {
-  return deferredPromptEvent;
-}
-
-function getServerPromptSnapshot(): BeforeInstallPromptEvent | null {
-  return null;
 }
 
 function detectStandalone(): boolean {
@@ -88,16 +158,27 @@ function detectStandalone(): boolean {
   return standaloneMedia || iosStandalone;
 }
 
+function detectInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return IN_APP_BROWSER_REGEX.test(ua);
+}
+
 function detectIosSafari(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
+  if (IN_APP_BROWSER_REGEX.test(ua)) return false;
   const isIosDevice =
     /iphone|ipad|ipod/i.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!isIosDevice) return false;
-  // iOS Chrome / Firefox / Edge also rely on Add to Home Screen via Share Sheet in Safari
-  const isCriOSOrFxiOS = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
-  return !isCriOSOrFxiOS || /Safari/i.test(ua);
+  const isAltIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+  return !isAltIosBrowser && /Safari/i.test(ua);
+}
+
+function readOnlineStatus(): boolean {
+  if (typeof navigator === "undefined") return true;
+  return navigator.onLine !== false;
 }
 
 function readDismissedCooldown(): boolean {
@@ -105,23 +186,29 @@ function readDismissedCooldown(): boolean {
   try {
     const raw = localStorage.getItem(DISMISS_STORAGE_KEY);
     if (!raw) return false;
-    const until = Number(raw);
-    if (!Number.isFinite(until)) return false;
-    return Date.now() < until;
+    const dismissedAt = Number(raw);
+    if (!Number.isFinite(dismissedAt)) return false;
+    return Date.now() - dismissedAt < DISMISS_COOLDOWN_MS;
   } catch {
     return false;
+  }
+}
+
+function writeDismissedTimestamp() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage quota or private browsing errors
   }
 }
 
 export function usePwaInstall(): UsePwaInstallReturn {
   const promptEvent = useSyncExternalStore(
     subscribe,
-    getPromptEventSnapshot,
-    getServerPromptSnapshot
+    () => deferredPromptEvent,
+    () => null
   );
-
-  const [isPrompting, setIsPrompting] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
 
   const isStandalone = useSyncExternalStore(
     subscribe,
@@ -129,9 +216,27 @@ export function usePwaInstall(): UsePwaInstallReturn {
     () => false
   );
 
-  const isIos = useSyncExternalStore(
+  const isInAppRaw = useSyncExternalStore(
+    subscribe,
+    detectInAppBrowser,
+    () => false
+  );
+
+  const isIosRaw = useSyncExternalStore(
     subscribe,
     detectIosSafari,
+    () => false
+  );
+
+  const isOnline = useSyncExternalStore(
+    subscribe,
+    readOnlineStatus,
+    () => true
+  );
+
+  const hasUpdate = useSyncExternalStore(
+    subscribe,
+    () => swHasUpdate,
     () => false
   );
 
@@ -141,19 +246,26 @@ export function usePwaInstall(): UsePwaInstallReturn {
     () => false
   );
 
+  const [isPrompting, setIsPrompting] = useState(false);
+  const [localDismissed, setLocalDismissed] = useState(false);
+
   useEffect(() => {
     initGlobalListeners();
   }, []);
 
-  const canPromptInstall = Boolean(promptEvent) && !isStandalone;
-  const isIosSafari = isIos && !isStandalone;
+  const isInAppBrowser = isInAppRaw && !isStandalone;
+  const isIosSafari = isIosRaw && !isStandalone && !isInAppBrowser;
+  const canPromptInstall =
+    Boolean(promptEvent) && !isStandalone && !isInAppBrowser && !isIosSafari;
 
   const platform: PwaInstallPlatform = isStandalone
     ? "installed"
-    : canPromptInstall
-    ? "chromium"
+    : isInAppBrowser
+    ? "in-app"
     : isIosSafari
     ? "ios"
+    : canPromptInstall
+    ? "chromium"
     : "unsupported";
 
   const promptInstall = useCallback(async (): Promise<
@@ -181,27 +293,35 @@ export function usePwaInstall(): UsePwaInstallReturn {
     }
   }, []);
 
-  const dismissPrompt = useCallback(() => {
-    setIsDismissed(true);
-    try {
-      localStorage.setItem(
-        DISMISS_STORAGE_KEY,
-        String(Date.now() + DISMISS_COOLDOWN_MS)
-      );
-      notifySubscribers();
-    } catch {
-      // Ignore storage failure
+  const dismissBanner = useCallback(() => {
+    setLocalDismissed(true);
+    writeDismissedTimestamp();
+    notifySubscribers();
+  }, []);
+
+  const applyUpdate = useCallback(() => {
+    if (swWaitingWorker) {
+      swWaitingWorker.postMessage({ type: "SKIP_WAITING" });
+      return;
     }
+    swHasUpdate = false;
+    window.location.reload();
   }, []);
 
   return {
     platform,
-    isInstalled: isStandalone,
+    isStandalone,
     canPromptInstall,
     isIosSafari,
-    isDismissed: isDismissed || persistedDismissed,
+    isInAppBrowser,
+    isDismissed: localDismissed || persistedDismissed,
     isPrompting,
+    hasUpdate,
+    isOnline,
     promptInstall,
-    dismissPrompt,
+    dismissBanner,
+    applyUpdate,
+    isInstalled: isStandalone,
+    dismissPrompt: dismissBanner,
   };
 }

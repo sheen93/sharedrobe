@@ -700,18 +700,20 @@ const resolvedDuration = isValidBorrowDuration("Until you notice it's missing")
 assert.equal(resolvedDuration, "Until you notice it's missing");
 console.log("  ✅ [PASS] 9D: acceptSosSuggestion enforces requester authorization and generates borrow payload");
 
-// 9E: PWA Manifest validation (Next.js App Router single-source manifest.ts + PNG icons)
-const manifestTsSource = fs.readFileSync("src/app/manifest.ts", "utf8");
-assert.equal(fs.existsSync("public/manifest.json"), false, "Duplicate public/manifest.json must be removed in favor of src/app/manifest.ts");
-assert.ok(manifestTsSource.includes('display: "standalone"'), "manifest.ts must configure standalone display mode");
-assert.ok(manifestTsSource.includes('theme_color: "#FAF7F2"'), "manifest.ts must configure Neon #FAF7F2 theme_color");
-assert.ok(manifestTsSource.includes('background_color: "#FAF7F2"'), "manifest.ts must configure Neon #FAF7F2 background_color");
-for (const iconFile of ["public/icon-192.png", "public/icon-512.png", "public/icon-maskable-512.png", "public/apple-touch-icon.png"]) {
+// 9E: PWA Manifest validation (Single-source public/manifest.webmanifest + public/icons/*.png)
+const manifestSource = fs.readFileSync("public/manifest.webmanifest", "utf8");
+const manifestJsonObj = JSON.parse(manifestSource);
+assert.equal(fs.existsSync("public/manifest.json"), false, "Duplicate public/manifest.json must be removed in favor of public/manifest.webmanifest");
+assert.equal(fs.existsSync("src/app/manifest.ts"), false, "Duplicate src/app/manifest.ts must be consolidated into public/manifest.webmanifest");
+assert.equal(manifestJsonObj.display, "standalone", "manifest.webmanifest must configure standalone display mode");
+assert.equal(manifestJsonObj.theme_color, "#FAF7F2", "manifest.webmanifest must configure Neon #FAF7F2 theme_color");
+assert.equal(manifestJsonObj.background_color, "#FAF7F2", "manifest.webmanifest must configure Neon #FAF7F2 background_color");
+for (const iconFile of ["public/icons/icon-192.png", "public/icons/icon-512.png", "public/icons/icon-maskable-512.png", "public/icons/apple-touch-icon.png"]) {
   assert.ok(fs.existsSync(iconFile), `PWA PNG icon missing: ${iconFile}`);
   const headerBytes = fs.readFileSync(iconFile).subarray(0, 4);
   assert.equal(headerBytes.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), true, `${iconFile} must be a valid PNG file`);
 }
-console.log("  ✅ [PASS] 9E: src/app/manifest.ts & PNG brand icons verified with standalone mode and #FAF7F2 Neon theme");
+console.log("  ✅ [PASS] 9E: public/manifest.webmanifest & public/icons PNG brand assets verified");
 
 // 9F: Layout Viewport & Apple Meta validation
 const layoutContent = fs.readFileSync("src/app/layout.tsx", "utf8");
@@ -2119,10 +2121,10 @@ console.log("==================================================");
 
 // 27A: Vercel PWA Service Worker, Cache Headers, Proxy Matcher & Layout Registration
 const swSource = fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
-assert.ok(swSource.includes("self.skipWaiting()"), "sw.js must activate promptly via skipWaiting");
+assert.ok(swSource.includes("SKIP_WAITING") && swSource.includes("self.skipWaiting()"), "sw.js must support controlled SKIP_WAITING update promotion");
 assert.ok(swSource.includes("self.clients.claim()"), "sw.js must claim clients on activation");
 assert.ok(swSource.includes("/_next/"), "sw.js must explicitly bypass /_next/ static and RSC paths");
-assert.ok(!swSource.includes("cache.addAll"), "sw.js must never stale-precache Next.js bundles");
+assert.ok(swSource.includes('"/offline"'), "sw.js must fallback to /offline on failed navigations without caching App Router HTML");
 
 const nextConfigSource = fs.readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
 assert.ok(nextConfigSource.includes("headers()"), "next.config.ts must define headers() for Vercel deployment");
@@ -2134,30 +2136,27 @@ const proxyRootSource = fs.readFileSync(new URL("../src/proxy.ts", import.meta.u
 assert.ok(proxyRootSource.includes("manifest.webmanifest"), "src/proxy.ts matcher must exclude manifest.webmanifest");
 assert.ok(proxyRootSource.includes("sw.js"), "src/proxy.ts matcher must exclude sw.js");
 
-const registrarSource = fs.readFileSync(new URL("../src/components/PwaRegistrar.tsx", import.meta.url), "utf8");
-assert.ok(registrarSource.includes('register("/sw.js"') && registrarSource.includes("updateViaCache: \"none\""), "PwaRegistrar must register /sw.js with updateViaCache: none");
+const usePwaRegSource = fs.readFileSync(new URL("../src/hooks/usePwaInstall.ts", import.meta.url), "utf8");
+assert.ok(usePwaRegSource.includes('register("/sw.js"') && usePwaRegSource.includes('updateViaCache: "none"'), "usePwaInstall must register /sw.js with updateViaCache: none");
 const layoutS9Source = fs.readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
-assert.ok(layoutS9Source.includes("<PwaRegistrar"), "layout.tsx must mount <PwaRegistrar />");
-assert.ok(layoutS9Source.includes("/apple-touch-icon.png"), "layout.tsx must reference /apple-touch-icon.png");
-console.log("  ✅ [PASS] 27A: Vercel-safe Service Worker, HTTP cache headers, proxy matcher exclusion & PwaRegistrar verified");
+assert.ok(layoutS9Source.includes("<PwaManager"), "layout.tsx must mount <PwaManager />");
+assert.ok(layoutS9Source.includes("/icons/apple-touch-icon.png"), "layout.tsx must reference /icons/apple-touch-icon.png");
+console.log("  ✅ [PASS] 27A: Vercel-safe Service Worker, HTTP cache headers, proxy matcher exclusion & PwaManager verified");
 
 // 27B: PWA Install Hook, Banner, iOS Sheet & ProfileCard Status Badge
 const usePwaSource = fs.readFileSync(new URL("../src/hooks/usePwaInstall.ts", import.meta.url), "utf8");
 assert.ok(usePwaSource.includes("beforeinstallprompt"), "usePwaInstall must capture beforeinstallprompt");
 assert.ok(usePwaSource.includes("appinstalled"), "usePwaInstall must listen for appinstalled");
 assert.ok(usePwaSource.includes("display-mode: standalone"), "usePwaInstall must detect standalone display mode");
-assert.ok(usePwaSource.includes("sharedrobe_pwa_prompt_dismissed_until"), "usePwaInstall must persist dismiss cooldown");
+assert.ok(usePwaSource.includes("sharedrobe:pwa-banner-dismissed-at"), "usePwaInstall must persist dismiss cooldown");
 
-const installPromptSource = fs.readFileSync(new URL("../src/components/InstallPwaPrompt.tsx", import.meta.url), "utf8");
-assert.ok(installPromptSource.includes("Download ShareDrobe App"), "InstallPwaPrompt must render Download ShareDrobe App card");
-assert.ok(installPromptSource.includes("App Installed"), "InstallPwaPrompt must display App Installed badge when standalone");
-assert.ok(installPromptSource.includes("Add to Home Screen"), "InstallPwaPrompt must include iOS Add to Home Screen instructions");
-
+const installSheetSource = fs.readFileSync(new URL("../src/components/InstallPwaSheet.tsx", import.meta.url), "utf8");
+const pwaManagerSource = fs.readFileSync(new URL("../src/components/PwaManager.tsx", import.meta.url), "utf8");
 const profileClientS9Source = fs.readFileSync(new URL("../src/app/profile/ProfileClient.tsx", import.meta.url), "utf8");
-assert.ok(profileClientS9Source.includes("<InstallPwaPrompt variant=\"profile-card\""), "ProfileClient must mount InstallPwaPrompt profile-card");
-const myDrobeS9Source = fs.readFileSync(new URL("../src/app/MyDrobeClient.tsx", import.meta.url), "utf8");
-assert.ok(myDrobeS9Source.includes("<InstallPwaPrompt variant=\"banner\""), "MyDrobeClient must mount InstallPwaPrompt banner");
-console.log("  ✅ [PASS] 27B: usePwaInstall hook, InstallPwaPrompt (Android/Chromium + iOS + standalone) & Profile/MyDrobe wiring verified");
+assert.ok(profileClientS9Source.includes("ShareDrobe Mobile App") && profileClientS9Source.includes("Installed on Device"), "ProfileClient must render ShareDrobe Mobile App card with Installed on Device badge");
+assert.ok(installSheetSource.includes("Add to Home Screen"), "InstallPwaSheet must include iOS Add to Home Screen instructions");
+assert.ok(pwaManagerSource.includes("Install ShareDrobe") && pwaManagerSource.includes("InstallPwaSheet"), "PwaManager must render global banner and lazy InstallPwaSheet");
+console.log("  ✅ [PASS] 27B: usePwaInstall hook, PwaManager banner, InstallPwaSheet & Profile mobile card verified");
 
 // 27C: Pure unit tests for buildHandoffDeepLink & extractHandoffToken
 const RAW_TOKEN_REGEX = /^[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}$/;

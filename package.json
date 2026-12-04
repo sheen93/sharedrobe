@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "icons": "node scripts/generatePwaIcons.mjs",
+    "prebuild": "node scripts/stampSwVersion.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/test-upload-edge-cases.mjs && node scripts/test-social-actions-edge-cases.mjs",
+    "test": "node scripts/test-upload-edge-cases.mjs && node scripts/test-social-actions-edge-cases.mjs && node scripts/test-pwa-setup.mjs",
     "validate-and-pr": "bash scripts/validate-and-pr.sh"
   },
   "dependencies": {

@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import GarmentImage from "@/components/GarmentImage";
-import InstallPwaPrompt from "@/components/InstallPwaPrompt";
 import type {
   IncomingDibsItem,
   BorrowedFromFriendItem,
@@ -969,8 +968,6 @@ export default function MyDrobeClient({
               )
             }
           />
-          {/* Smart PWA Install Banner */}
-          <InstallPwaPrompt variant="banner" />
 
           {/* Proactive Sticky Nudge Banner for Overdue Lent Items */}
           {overdueItems.length > 0 && (

@@ -4,7 +4,23 @@ import { sanitizeInternalRedirectPath } from "@/utils/auth/redirect";
 import { getSupabaseEnv } from "./env";
 
 /** Routes reachable without a session. Everything else requires auth. */
-const PUBLIC_PATH_PREFIXES = ["/login", "/auth"] as const;
+const PUBLIC_PATH_PREFIXES = [
+  "/login",
+  "/auth",
+  "/offline",
+  "/sw.js",
+  "/manifest.webmanifest",
+  "/icons",
+  "/favicon.ico",
+] as const;
+
+const PWA_BYPASS_PREFIXES = [
+  "/offline",
+  "/sw.js",
+  "/manifest.webmanifest",
+  "/icons",
+  "/favicon.ico",
+] as const;
 
 /** Routes a signed-in user should be bounced away from. */
 const GUEST_ONLY_PATHS = ["/login"] as const;
@@ -55,6 +71,12 @@ function redirectPreservingSession(
  * route-level access. Called from src/proxy.ts.
  */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+
+  if (matchesPrefix(pathname, PWA_BYPASS_PREFIXES)) {
+    return NextResponse.next({ request });
+  }
+
   const { url, anonKey } = getSupabaseEnv();
   let supabaseResponse = NextResponse.next({ request });
 
@@ -82,8 +104,6 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const { pathname, search } = request.nextUrl;
 
   if (!user && !matchesPrefix(pathname, PUBLIC_PATH_PREFIXES)) {
     const requestedPath = `${pathname}${search}`;

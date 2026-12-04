@@ -1,23 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import PwaRegistrar from "@/components/PwaRegistrar";
+import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ShareDrobe",
-  description: "Digitize your closet and borrow from friends.",
+  description:
+    "Digitize your wardrobe, share closets with trusted circles, and plan outfits together.",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "ShareDrobe",
+  },
+  formatDetection: {
+    telephone: false,
   },
 };
 
@@ -40,10 +45,10 @@ export default function RootLayout({
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
       </head>
       <body className="min-h-dvh bg-canvas font-sans text-ink-primary antialiased">
-        <PwaRegistrar />
+        <PwaManager />
         {children}
       </body>
     </html>

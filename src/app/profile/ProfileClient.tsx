@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   User,
@@ -20,6 +21,10 @@ import {
   Users,
   Layers,
   ArrowUpRight,
+  Smartphone,
+  Download,
+  CheckCircle2,
+  Share,
 } from "lucide-react";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import FieldCard from "@/components/ui/FieldCard";
@@ -27,10 +32,15 @@ import IconInput from "@/components/ui/IconInput";
 import SubmitButton from "@/components/ui/SubmitButton";
 import FormMessage from "@/components/ui/FormMessage";
 import BottomNav from "@/components/BottomNav";
-import InstallPwaPrompt from "@/components/InstallPwaPrompt";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { updateProfile, updatePassword, signOut, updateUserSizes } from "./actions";
 import { createInitialFormState } from "@/utils/auth/form-state";
 import { cn } from "@/utils/cn";
+
+const InstallPwaSheet = dynamic(
+  () => import("@/components/InstallPwaSheet"),
+  { ssr: false }
+);
 
 export interface ProfileClosetStats {
   totalItems: number;
@@ -69,6 +79,19 @@ export default function ProfileClient({
   initialShoeSize = "",
   closetStats,
 }: ProfileClientProps) {
+  const {
+    isStandalone,
+    canPromptInstall,
+    isIosSafari,
+    isInAppBrowser,
+    isPrompting,
+    promptInstall,
+  } = usePwaInstall();
+
+  const [installSheetMode, setInstallSheetMode] = useState<
+    "ios" | "in-app" | null
+  >(null);
+  const [installFeedback, setInstallFeedback] = useState<string | null>(null);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   // Sizing Profile State
@@ -118,6 +141,26 @@ export default function ProfileClient({
     updatePassword,
     createInitialFormState<"password" | "confirmPassword">()
   );
+
+  const handleInstallAppClick = async () => {
+    setInstallFeedback(null);
+    if (canPromptInstall) {
+      const outcome = await promptInstall();
+      if (outcome === "accepted") {
+        setInstallFeedback("ShareDrobe installed to your home screen!");
+      } else if (outcome === "dismissed") {
+        setInstallFeedback("Install cancelled — you can install anytime here.");
+      }
+      return;
+    }
+
+    if (isInAppBrowser) {
+      setInstallSheetMode("in-app");
+      return;
+    }
+
+    setInstallSheetMode("ios");
+  };
 
   const formatLastUpdated = (dateStr?: string) => {
     if (!dateStr) return "Last updated recently";
@@ -439,8 +482,101 @@ export default function ProfileClient({
               </form>
             </section>
 
-            {/* Download / Install ShareDrobe Mobile App */}
-            <InstallPwaPrompt variant="profile-card" />
+            {/* ShareDrobe Mobile App Install Card */}
+            <section
+              aria-label="ShareDrobe Mobile App"
+              className="rounded-[22px] border border-hairline bg-surface p-4 shadow-card"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                      isStandalone
+                        ? "bg-sage-soft text-sage"
+                        : "bg-accent-soft text-accent"
+                    )}
+                  >
+                    {isStandalone ? (
+                      <CheckCircle2 className="h-5 w-5" />
+                    ) : (
+                      <Smartphone className="h-5 w-5" />
+                    )}
+                  </span>
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                      ShareDrobe Mobile App
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-ink-muted">
+                      {isStandalone
+                        ? "Running natively in Standalone Mode"
+                        : canPromptInstall
+                        ? "1-tap Home Screen install ready"
+                        : isInAppBrowser
+                        ? "Open in Safari or Chrome to install"
+                        : isIosSafari
+                        ? "Add to iPhone or iPad Home Screen"
+                        : "Install on Android or iOS for instant access"}
+                    </p>
+                  </div>
+                </div>
+
+                {isStandalone ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sage/25 bg-sage-soft px-2.5 py-1 font-mono text-[10px] font-bold text-sage">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>Installed on Device</span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-[10px] font-bold text-ink-secondary">
+                    PWA
+                  </span>
+                )}
+              </div>
+
+              {installFeedback && (
+                <p className="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-[11px] font-semibold text-ink">
+                  {installFeedback}
+                </p>
+              )}
+
+              {!isStandalone &&
+                (canPromptInstall || isIosSafari || isInAppBrowser) && (
+                  <div className="mt-3.5">
+                    <button
+                      type="button"
+                      disabled={isPrompting}
+                      onClick={handleInstallAppClick}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-60"
+                    >
+                      {isPrompting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Opening Installer...</span>
+                        </>
+                      ) : canPromptInstall ? (
+                        <>
+                          <Download className="h-4 w-4 text-accent" />
+                          <span>Install ShareDrobe App</span>
+                        </>
+                      ) : (
+                        <>
+                          <Share className="h-4 w-4 text-accent" />
+                          <span>Add to Home Screen</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+
+              {!isStandalone &&
+                !canPromptInstall &&
+                !isIosSafari &&
+                !isInAppBrowser && (
+                  <p className="mt-3 rounded-xl border border-hairline bg-surface-subtle px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
+                    Chrome ⋮ → Install app · Safari Share → Add to Home Screen
+                  </p>
+                )}
+            </section>
 
             {/* Password & Security Card */}
             <section className="rounded-[22px] border border-hairline bg-surface p-4 shadow-card">
@@ -566,6 +702,14 @@ export default function ProfileClient({
         {/* Persistent Bottom Nav */}
         <BottomNav />
       </main>
+
+      {installSheetMode && (
+        <InstallPwaSheet
+          isOpen={true}
+          mode={installSheetMode}
+          onClose={() => setInstallSheetMode(null)}
+        />
+      )}
     </div>
   );
 }
