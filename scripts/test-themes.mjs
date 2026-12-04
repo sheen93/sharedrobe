@@ -51,6 +51,8 @@ const expectedThemes = [
     primaryFg: "#FFFFFF",
     accentSoft: "#FCECE6",
     accentFg: "#9E4120",
+    success: "#256F4F",
+    successSoft: "#E7F4EE",
   },
   {
     id: "espresso",
@@ -61,6 +63,8 @@ const expectedThemes = [
     primaryFg: "#FFFFFF",
     accentSoft: "#FDECEF",
     accentFg: "#A63346",
+    success: "#2F6B4C",
+    successSoft: "#E8F3EC",
   },
   {
     id: "amalfi",
@@ -71,6 +75,8 @@ const expectedThemes = [
     primaryFg: "#FFFFFF",
     accentSoft: "#FDEEE9",
     accentFg: "#B04425",
+    success: "#206E5D",
+    successSoft: "#E6F4F0",
   },
   {
     id: "matcha",
@@ -81,6 +87,8 @@ const expectedThemes = [
     primaryFg: "#FFFFFF",
     accentSoft: "#FDEFE8",
     accentFg: "#A84D2B",
+    success: "#2E6D44",
+    successSoft: "#E8F4EC",
   },
   {
     id: "riviera",
@@ -91,6 +99,8 @@ const expectedThemes = [
     primaryFg: "#FFFFFF",
     accentSoft: "#FDF0EA",
     accentFg: "#AB421F",
+    success: "#246D52",
+    successSoft: "#E7F4EF",
   },
 ];
 
@@ -113,10 +123,16 @@ for (const t of expectedThemes) {
   const mutedRatio = contrastRatio(t.inkMuted, t.canvas);
   const primaryRatio = contrastRatio(t.primaryFg, t.primary);
   const accentRatio = contrastRatio(t.accentFg, t.accentSoft);
+  const successRatio = contrastRatio(t.success, t.successSoft);
+  const accentCanvasRatio = contrastRatio(t.accentFg, t.canvas);
+  const whiteOnAccentFgRatio = contrastRatio("#FFFFFF", t.accentFg);
   assert.ok(inkRatio >= 4.5, `${t.id} ink/canvas contrast too low: ${inkRatio.toFixed(2)}`);
   assert.ok(mutedRatio >= 4.5, `${t.id} inkMuted/canvas contrast too low: ${mutedRatio.toFixed(2)}`);
   assert.ok(primaryRatio >= 4.5, `${t.id} primaryFg/primary contrast too low: ${primaryRatio.toFixed(2)}`);
   assert.ok(accentRatio >= 4.5, `${t.id} accentFg/accentSoft contrast too low: ${accentRatio.toFixed(2)}`);
+  assert.ok(successRatio >= 4.5, `${t.id} success/successSoft contrast too low: ${successRatio.toFixed(2)}`);
+  assert.ok(accentCanvasRatio >= 4.5, `${t.id} accentFg/canvas contrast too low: ${accentCanvasRatio.toFixed(2)}`);
+  assert.ok(whiteOnAccentFgRatio >= 4.5, `${t.id} white/accentFg contrast too low: ${whiteOnAccentFgRatio.toFixed(2)}`);
 }
 console.log("  ✅ [PASS] 2: WCAG AA (>= 4.5:1) contrast verified across all 5 themes");
 

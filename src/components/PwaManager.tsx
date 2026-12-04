@@ -125,7 +125,7 @@ export default function PwaManager() {
             <button
               type="button"
               onClick={applyUpdate}
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-sd-accent px-3 py-1.5 text-[11px] font-bold text-sd-primary-fg shadow-2xs transition hover:brightness-95 active:scale-95"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-sd-accent-fg px-3 py-1.5 text-[11px] font-bold text-sd-primary-fg shadow-2xs transition hover:brightness-95 active:scale-95"
             >
               <RotateCw className="h-3 w-3" />
               <span>Refresh</span>

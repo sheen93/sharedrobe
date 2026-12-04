@@ -14,7 +14,7 @@ export default function OfflinePage() {
           <WifiOff className="h-7 w-7 text-sd-accent" />
         </div>
 
-        <p className="mt-5 font-mono text-[10px] font-extrabold uppercase tracking-widest text-sd-accent">
+        <p className="mt-5 font-mono text-[10px] font-extrabold uppercase tracking-widest text-sd-accent-fg">
           Connection Paused
         </p>
 

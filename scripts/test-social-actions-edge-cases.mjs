@@ -1445,7 +1445,7 @@ assert.ok(!part17_itemDetailSource.includes("LENDER CONTROLS // ON LOAN"), "Item
 assert.ok(part17_itemDetailSource.includes("Garment Details"), "ItemDetailClient must use 'Garment Details'");
 
 const part17_screenHeaderSource = fs.readFileSync(new URL("../src/components/ui/ScreenHeader.tsx", import.meta.url), "utf8");
-assert.ok(part17_screenHeaderSource.includes("text-[11px] font-extrabold uppercase tracking-widest text-sd-accent"), "ScreenHeader must use elegant sans-serif styling");
+assert.ok(part17_screenHeaderSource.includes("text-[11px] font-extrabold uppercase tracking-widest text-sd-accent-fg"), "ScreenHeader must use elegant sans-serif styling");
 assert.ok(!part17_screenHeaderSource.includes("font-mono"), "ScreenHeader must not use font-mono");
 console.log("  ✅ [PASS] 17D: Verification of database artifact removal across MyDrobe, Sharedrobe, Circles, and ScreenHeader verified");
 

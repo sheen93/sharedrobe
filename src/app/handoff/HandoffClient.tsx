@@ -322,7 +322,7 @@ export default function HandoffClient({ state }: HandoffClientProps) {
                 )}
 
                 <div className="rounded-[26px] border border-sd-accent/35 bg-sd-surface p-5 shadow-editorial">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sd-accent-soft px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-sd-accent">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sd-accent-soft px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-sd-accent-fg">
                     <QrCode className="h-3 w-3" />
                     Lender Handoff Link
                   </span>

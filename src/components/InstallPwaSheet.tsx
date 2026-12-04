@@ -56,7 +56,7 @@ export default function InstallPwaSheet({
 
         <div className="flex items-start justify-between gap-3 border-b border-sd-border pb-3.5">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-widest text-sd-accent">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-sd-accent-fg">
               {mode === "in-app"
                 ? "Open In Browser"
                 : "iOS Home Screen App"}
@@ -83,7 +83,7 @@ export default function InstallPwaSheet({
         {mode === "ios" ? (
           <ol className="mt-4 space-y-2.5 text-xs">
             <li className="flex items-center gap-3 rounded-2xl border border-sd-border bg-sd-surface p-3 shadow-card">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft font-mono text-xs font-extrabold text-sd-accent">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft font-mono text-xs font-extrabold text-sd-accent-fg">
                 1
               </span>
               <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export default function InstallPwaSheet({
               </div>
             </li>
             <li className="flex items-center gap-3 rounded-2xl border border-sd-border bg-sd-surface p-3 shadow-card">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft font-mono text-xs font-extrabold text-sd-accent">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft font-mono text-xs font-extrabold text-sd-accent-fg">
                 2
               </span>
               <div className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export default function InstallPwaSheet({
           <div className="mt-4 space-y-3 text-xs">
             <ol className="space-y-2.5">
               <li className="flex items-center gap-3 rounded-2xl border border-sd-border bg-sd-surface p-3 shadow-card">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft font-mono text-xs font-extrabold text-sd-accent">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft font-mono text-xs font-extrabold text-sd-accent-fg">
                   1
                 </span>
                 <div className="min-w-0 flex-1">

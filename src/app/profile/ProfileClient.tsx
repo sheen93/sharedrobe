@@ -281,7 +281,7 @@ export default function ProfileClient({
 
           {/* Identity Hero Card */}
           <section className="mt-4 flex items-center gap-3.5 rounded-[22px] border border-sd-border bg-sd-primary p-4 text-sd-primary-fg shadow-editorial">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sd-accent font-display text-lg font-bold text-white shadow-sm">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sd-accent-fg font-display text-lg font-bold text-white shadow-sm">
               {displayInitials}
             </div>
             <div className="min-w-0 flex-1">

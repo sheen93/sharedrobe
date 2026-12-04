@@ -83,7 +83,7 @@ export default function BottomNav({
           {pendingBadgeCount > 0 && (
             <span
               aria-label={`${pendingBadgeCount} pending social requests`}
-              className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sd-accent px-1 font-mono text-[9px] font-extrabold text-sd-primary-fg shadow-xs"
+              className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sd-accent-fg px-1 font-mono text-[9px] font-extrabold text-sd-primary-fg shadow-xs"
             >
               {pendingBadgeCount > 9 ? "9+" : pendingBadgeCount}
             </span>

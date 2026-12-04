@@ -22,7 +22,7 @@
   --sd-accent-soft: #FCECE6;
   --sd-accent-fg: #9E4120;
   --sd-spark: #D99B38;
-  --sd-success: #2E7D5B;
+  --sd-success: #256F4F;
   --sd-success-soft: #E7F4EE;
   --sd-shadow-rgb: 24 44 38;
 }
@@ -43,7 +43,7 @@
   --sd-accent-soft: #FDECEF;
   --sd-accent-fg: #A63346;
   --sd-spark: #E59556;
-  --sd-success: #3D7A5A;
+  --sd-success: #2F6B4C;
   --sd-success-soft: #E8F3EC;
   --sd-shadow-rgb: 42 27 22;
 }
@@ -64,7 +64,7 @@
   --sd-accent-soft: #FDEEE9;
   --sd-accent-fg: #B04425;
   --sd-spark: #E2A83B;
-  --sd-success: #2A7E6B;
+  --sd-success: #206E5D;
   --sd-success-soft: #E6F4F0;
   --sd-shadow-rgb: 17 47 56;
 }
@@ -85,7 +85,7 @@
   --sd-accent-soft: #FDEFE8;
   --sd-accent-fg: #A84D2B;
   --sd-spark: #D9A438;
-  --sd-success: #3C7D53;
+  --sd-success: #2E6D44;
   --sd-success-soft: #E8F4EC;
   --sd-shadow-rgb: 34 48 30;
 }
@@ -106,7 +106,7 @@
   --sd-accent-soft: #FDF0EA;
   --sd-accent-fg: #AB421F;
   --sd-spark: #DCA035;
-  --sd-success: #2E7D60;
+  --sd-success: #246D52;
   --sd-success-soft: #E7F4EF;
   --sd-shadow-rgb: 20 32 56;
 }
@@ -152,7 +152,7 @@
 
   --color-accent: var(--sd-accent);
   --color-accent-soft: var(--sd-accent-soft);
-  --color-coral: var(--sd-accent);
+  --color-coral: var(--sd-accent-fg);
   --color-coral-soft: var(--sd-accent-soft);
   --color-sage: var(--sd-success);
   --color-sage-soft: var(--sd-success-soft);
