@@ -32,6 +32,7 @@ import IconInput from "@/components/ui/IconInput";
 import SubmitButton from "@/components/ui/SubmitButton";
 import FormMessage from "@/components/ui/FormMessage";
 import BottomNav from "@/components/BottomNav";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { updateProfile, updatePassword, signOut, updateUserSizes } from "./actions";
 import { createInitialFormState } from "@/utils/auth/form-state";
@@ -197,14 +198,14 @@ export default function ProfileClient({
       count: stats.circlesCount,
       href: "/sharedrobe",
       icon: Users,
-      badgeClass: "bg-accent-soft text-accent",
+      badgeClass: "bg-sd-accent-soft text-sd-accent-fg",
     },
     {
       label: "Lookbooks",
       count: stats.outfitsCount,
       href: "/outfits/builder",
       icon: Layers,
-      badgeClass: "bg-sage-soft text-sage",
+      badgeClass: "bg-sd-success-soft text-sd-success",
     },
     {
       label: "Lent Out",
@@ -260,9 +261,9 @@ export default function ProfileClient({
       .join("") || "SD";
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
       {/* Responsive App Shell */}
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* App Header */}
           <ScreenHeader
@@ -279,17 +280,17 @@ export default function ProfileClient({
           />
 
           {/* Identity Hero Card */}
-          <section className="mt-4 flex items-center gap-3.5 rounded-[22px] border border-hairline bg-ink p-4 text-white shadow-editorial">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent font-display text-lg font-bold text-white shadow-sm">
+          <section className="mt-4 flex items-center gap-3.5 rounded-[22px] border border-sd-border bg-sd-primary p-4 text-sd-primary-fg shadow-editorial">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sd-accent font-display text-lg font-bold text-white shadow-sm">
               {displayInitials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-lg font-bold tracking-tight text-white">
+              <p className="truncate font-display text-lg font-bold tracking-tight text-sd-primary-fg">
                 {initialFullName || "ShareDrobe Member"}
               </p>
-              <p className="truncate text-xs font-medium text-white/75">{email}</p>
+              <p className="truncate text-xs font-medium text-sd-primary-fg/75">{email}</p>
             </div>
-            <span className="shrink-0 rounded-full bg-sage/20 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+            <span className="shrink-0 rounded-full bg-sd-success-soft px-2.5 py-1 font-mono text-[10px] font-bold text-sd-success">
               Verified
             </span>
           </section>
@@ -381,6 +382,9 @@ export default function ProfileClient({
               </SubmitButton>
             </form>
 
+            {/* App Theme & Outlook Switcher */}
+            <ThemeSwitcher variant="cards" />
+
             {/* Sizing & Fit Preferences Card */}
             <section className="rounded-[22px] border border-hairline bg-surface p-4 shadow-card">
               <div className="flex items-center justify-between border-b border-hairline pb-3">
@@ -397,7 +401,7 @@ export default function ProfileClient({
                     </p>
                   </div>
                 </div>
-                <span className="rounded-lg bg-surface-subtle px-2 py-1 font-mono text-[10px] font-bold text-accent">
+                <span className="rounded-lg bg-sd-accent-soft px-2 py-1 font-mono text-[10px] font-bold text-sd-accent-fg">
                   Smart Fit
                 </span>
               </div>
@@ -448,8 +452,8 @@ export default function ProfileClient({
                             className={cn(
                               "min-h-[32px] rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition active:scale-95 disabled:opacity-50",
                               isActive
-                                ? "border-ink bg-ink text-white shadow-2xs"
-                                : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink"
+                                ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-2xs"
+                                : "border-sd-border bg-sd-subtle text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                             )}
                           >
                             {preset}
@@ -464,7 +468,7 @@ export default function ProfileClient({
                   <button
                     type="submit"
                     disabled={isSavingSizes}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-card transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-60"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-sd-primary px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-[0.985] disabled:opacity-60"
                   >
                     {isSavingSizes ? (
                       <>
@@ -546,7 +550,7 @@ export default function ProfileClient({
                       type="button"
                       disabled={isPrompting}
                       onClick={handleInstallAppClick}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-60"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-sd-primary px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-[0.985] disabled:opacity-60"
                     >
                       {isPrompting ? (
                         <>

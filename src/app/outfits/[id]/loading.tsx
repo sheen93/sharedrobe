@@ -1,7 +1,7 @@
 export default function OutfitDetailLoading() {
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Top nav */}
           <div className="flex items-center justify-between">

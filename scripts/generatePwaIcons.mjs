@@ -6,11 +6,11 @@ import zlib from "node:zlib";
 
 const OUT_DIR = path.resolve(process.cwd(), "public/icons");
 
-// Neon Atelier Palette from src/app/globals.css
-const INK = [0x17, 0x14, 0x1a]; // Obsidian Plum-Black
-const INK_SOFT = [0x2c, 0x26, 0x33]; // Elevated Obsidian highlight
-const VIOLET = [0x7c, 0x5c, 0xfa]; // Atelier Violet accent
-const VIOLET_SOFT = [0xef, 0xea, 0xfe]; // Soft Atelier Violet tint
+// Botanical Atelier Default Palette from src/utils/themes.ts (zero black, zero purple)
+const INK = [0x1f, 0x40, 0x37]; // Deep Pine Primary
+const INK_SOFT = [0x17, 0x32, 0x2b]; // Deep Pine Hover elevation
+const VIOLET = [0xc8, 0x5a, 0x32]; // Warm Terracotta Accent
+const VIOLET_SOFT = [0xfc, 0xec, 0xe6]; // Soft Terracotta Tint
 const IVORY = [0xfa, 0xf7, 0xf2]; // Warm Silk Ivory
 
 // Build CRC32 lookup table for valid PNG chunks

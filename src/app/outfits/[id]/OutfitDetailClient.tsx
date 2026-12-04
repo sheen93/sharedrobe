@@ -381,8 +381,8 @@ export default function OutfitDetailClient({
   }, [candidateItems, candidateSearchQuery]);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* ============================================================== */}
           {/* TOP NAVIGATION BAR: Clean editorial mobile header              */}
@@ -531,8 +531,8 @@ export default function OutfitDetailClient({
             <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-accent-soft blur-2xl" />
             <div className="relative flex items-start justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-accent">
-                  <Sparkles className="h-3.5 w-3.5 text-accent" />
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-sd-accent-fg">
+                  <Sparkles className="h-3.5 w-3.5 text-sd-accent" />
                   Curated Lookbook • {outfit.items.length}{" "}
                   {outfit.items.length === 1 ? "Piece" : "Pieces"}
                 </span>
@@ -646,7 +646,7 @@ export default function OutfitDetailClient({
                   type="button"
                   onClick={handleOpenAddModal}
                   disabled={outfit.items.length >= 8 || isPending}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl bg-ink px-4 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl bg-sd-primary px-4 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                   title={
                     outfit.items.length >= 8
                       ? "Maximum 8 pieces per lookbook"
@@ -767,7 +767,7 @@ export default function OutfitDetailClient({
               className="mt-6 rounded-[24px] border border-hairline bg-surface p-4 shadow-editorial"
             >
               <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-2xs">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sd-accent-soft text-sd-accent-fg shadow-2xs">
                   <Shirt className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -794,17 +794,17 @@ export default function OutfitDetailClient({
                     setModalError(null);
                     setIsBatchBorrowModalOpen(true);
                   }}
-                  className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-3 text-xs font-extrabold tracking-wide text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-50"
+                  className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-sd-primary px-4 py-3 text-xs font-extrabold tracking-wide text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-[0.985] disabled:opacity-50"
                 >
-                  <Sparkles className="h-4 w-4 text-accent" />
+                  <Sparkles className="h-4 w-4 text-sd-accent" />
                   <span>
                     Batch Borrow Remaining Items (
                     {borrowableRemainingItems.length})
                   </span>
                 </button>
               ) : (
-                <div className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-accent/25 bg-accent-soft px-4 py-2.5 text-xs font-bold text-ink">
-                  <Clock className="h-4 w-4 text-accent" />
+                <div className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-sd-accent/25 bg-sd-accent-soft px-4 py-2.5 text-xs font-bold text-sd-accent-fg">
+                  <Clock className="h-4 w-4 text-sd-accent" />
                   <span>All Borrowable Pieces Requested ✨</span>
                 </div>
               )}
@@ -828,7 +828,7 @@ export default function OutfitDetailClient({
 
               <div className="flex items-start justify-between gap-2 border-b border-hairline pb-3.5">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-accent">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-sd-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-sd-accent-fg">
                     <Plus className="h-3 w-3 stroke-[2.5]" />
                     Add Pieces • Fit Builder
                   </span>
@@ -957,7 +957,7 @@ export default function OutfitDetailClient({
                     type="button"
                     disabled={selectedCandidateIds.length === 0 || isPending}
                     onClick={handleAddPiecesSubmit}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-sd-primary px-4 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                   >
                     {isPending ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1068,7 +1068,7 @@ export default function OutfitDetailClient({
 
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-accent">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-sd-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-sd-accent-fg">
                     <Sparkles className="h-3 w-3" />
                     Borrow Pieces • {borrowableRemainingItems.length}{" "}
                     {borrowableRemainingItems.length === 1 ? "Piece" : "Pieces"}
@@ -1163,9 +1163,9 @@ export default function OutfitDetailClient({
                   <button
                     type="submit"
                     disabled={isPending || !selectedDuration}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-sd-primary px-5 py-2.5 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-accent" />
+                    <Sparkles className="h-3.5 w-3.5 text-sd-accent" />
                     <span>
                       {isPending
                         ? "Sending Requests..."

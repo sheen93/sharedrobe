@@ -597,7 +597,7 @@ export default function AddItemModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sd-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={handleClose}
     >
       <div
@@ -605,20 +605,20 @@ export default function AddItemModal({
         aria-modal="true"
         aria-labelledby="add-item-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6 sm:zoom-in-95"
+        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-[30px] border border-sd-border bg-sd-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgb(var(--sd-shadow-rgb)/0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6 sm:zoom-in-95"
       >
         {/* Mobile Drag Handle Pill */}
-        <div className="mx-auto mb-2.5 h-1.5 w-12 shrink-0 rounded-full bg-hairline-strong sm:hidden" />
+        <div className="mx-auto mb-2.5 h-1.5 w-12 shrink-0 rounded-full bg-sd-border-strong sm:hidden" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-hairline pb-4">
+        <div className="flex items-center justify-between border-b border-sd-border pb-4">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-widest text-accent">
+            <span className="text-[11px] font-extrabold uppercase tracking-widest text-sd-accent">
               Add to Wardrobe
             </span>
             <h2
               id="add-item-modal-title"
-              className="mt-0.5 font-display text-xl font-bold tracking-tight text-ink-primary"
+              className="mt-0.5 font-display text-xl font-bold tracking-tight text-sd-ink"
             >
               {drafts.length > 1
                 ? `Add ${drafts.length} Garments`
@@ -629,7 +629,7 @@ export default function AddItemModal({
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink-primary active:scale-95 disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-sd-border bg-sd-surface text-sd-ink-muted transition-colors hover:bg-sd-subtle hover:text-sd-ink active:scale-95 disabled:opacity-50"
             aria-label="Close modal"
           >
             <X size={18} />
@@ -638,8 +638,8 @@ export default function AddItemModal({
 
         {/* Error Boundary Notification */}
         {formError && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-coral/35 bg-coral-soft p-3.5 text-xs text-coral shadow-2xs">
-            <AlertCircle size={16} className="mt-0.5 shrink-0 text-coral" />
+          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-sd-accent/35 bg-sd-accent-soft p-3.5 text-xs text-sd-accent-fg shadow-2xs">
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-sd-accent" />
             <div className="flex-1">
               <p className="font-semibold">{formError.message}</p>
             </div>
@@ -664,29 +664,29 @@ export default function AddItemModal({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isCompressing}
-              className="flex w-full flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card transition-colors hover:border-accent hover:bg-accent-soft/20 active:scale-98"
+              className="flex w-full flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-sd-border-strong bg-sd-surface p-8 text-center shadow-card transition-colors hover:border-sd-accent hover:bg-sd-accent-soft/20 active:scale-98"
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-2xs">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sd-accent-soft text-sd-accent shadow-2xs">
                 {isCompressing ? (
                   <Loader2 size={24} className="animate-spin" />
                 ) : (
                   <Camera size={26} />
                 )}
               </div>
-              <p className="mt-4 font-display text-base font-bold text-ink-primary">
+              <p className="mt-4 font-display text-base font-bold text-sd-ink">
                 {isCompressing
                   ? "Optimizing photos..."
                   : "Tap to select photos"}
               </p>
-              <p className="mt-1 max-w-xs text-xs text-ink-muted">
+              <p className="mt-1 max-w-xs text-xs text-sd-ink-muted">
                 Select one or multiple photos from your camera roll. Everything
                 stays safely in memory until you hit submit.
               </p>
             </button>
 
             {defaultTags.length > 0 && (
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
-                <Sparkles size={12} className="text-accent" />
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-sd-ink-muted">
+                <Sparkles size={12} className="text-sd-accent" />
                 <span>Sticky defaults active ({defaultCategory})</span>
               </div>
             )}
@@ -695,12 +695,12 @@ export default function AddItemModal({
           /* STATE 2: Swipeable Multi-Item Editor */
           <div className="flex flex-col gap-4 py-4">
             {/* Top Navigation & Thumbnail Strip */}
-            <div className="flex items-center justify-between border-b border-hairline pb-3">
+            <div className="flex items-center justify-between border-b border-sd-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-bold text-ink-primary">
+                <span className="font-mono text-xs font-bold text-sd-ink">
                   Item {activeIndex + 1} of {drafts.length}
                 </span>
-                <span className="rounded-lg bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
+                <span className="rounded-lg bg-sd-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-sd-accent-fg">
                   {currentDraft?.category}
                 </span>
               </div>
@@ -709,7 +709,7 @@ export default function AddItemModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex min-h-[36px] items-center gap-1 rounded-xl border border-hairline bg-surface px-3 py-1.5 text-xs font-bold text-ink-primary shadow-2xs transition hover:border-hairline-strong hover:bg-surface-subtle active:scale-95"
+                  className="flex min-h-[36px] items-center gap-1 rounded-xl border border-sd-border bg-sd-surface px-3 py-1.5 text-xs font-bold text-sd-ink shadow-2xs transition hover:border-sd-border-strong hover:bg-sd-subtle active:scale-95"
                 >
                   <Plus size={12} />
                   <span>Add More</span>
@@ -717,7 +717,7 @@ export default function AddItemModal({
                 <button
                   type="button"
                   onClick={() => handleRemoveDraft(activeIndex)}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-coral/30 bg-coral-soft text-coral transition hover:bg-coral/15 active:scale-95"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sd-accent/30 bg-sd-accent-soft text-sd-accent transition hover:bg-sd-accent/15 active:scale-95"
                   title="Remove this draft"
                   aria-label="Remove this draft"
                 >
@@ -736,8 +736,8 @@ export default function AddItemModal({
                     onClick={() => setActiveIndex(idx)}
                     className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                       idx === activeIndex
-                        ? "scale-105 border-accent shadow-card"
-                        : "border-hairline opacity-65 hover:opacity-100"
+                        ? "scale-105 border-sd-accent shadow-card"
+                        : "border-sd-border opacity-65 hover:opacity-100"
                     }`}
                   >
                     <Image
@@ -756,7 +756,7 @@ export default function AddItemModal({
             <div
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative flex flex-col gap-4 rounded-[22px] border border-hairline bg-surface p-4 shadow-card"
+              className="relative flex flex-col gap-4 rounded-[22px] border border-sd-border bg-sd-surface p-4 shadow-card"
             >
               {/* Desktop / Prev / Next Chevrons */}
               {drafts.length > 1 && (
@@ -765,7 +765,7 @@ export default function AddItemModal({
                     type="button"
                     disabled={activeIndex === 0}
                     onClick={() => setActiveIndex(activeIndex - 1)}
-                    className="pointer-events-auto absolute top-28 left-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/80 text-white shadow-editorial backdrop-blur-xs transition hover:bg-ink disabled:opacity-0"
+                    className="pointer-events-auto absolute top-28 left-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-sd-ink/80 text-white shadow-editorial backdrop-blur-xs transition hover:bg-sd-ink disabled:opacity-0"
                     aria-label="Previous garment"
                   >
                     <ChevronLeft size={16} />
@@ -774,7 +774,7 @@ export default function AddItemModal({
                     type="button"
                     disabled={activeIndex === drafts.length - 1}
                     onClick={() => setActiveIndex(activeIndex + 1)}
-                    className="pointer-events-auto absolute top-28 right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/80 text-white shadow-editorial backdrop-blur-xs transition hover:bg-ink disabled:opacity-0"
+                    className="pointer-events-auto absolute top-28 right-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-sd-ink/80 text-white shadow-editorial backdrop-blur-xs transition hover:bg-sd-ink disabled:opacity-0"
                     aria-label="Next garment"
                   >
                     <ChevronRight size={16} />
@@ -783,7 +783,7 @@ export default function AddItemModal({
               )}
 
               {/* Image Preview Container */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-hairline bg-surface-subtle">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sd-border bg-sd-subtle">
                 {currentDraft?.previewUrl && (
                   <Image
                     src={currentDraft.previewUrl}
@@ -794,7 +794,7 @@ export default function AddItemModal({
                   />
                 )}
                 {currentDraft?.existingImageUrl && (
-                  <span className="absolute bottom-2 left-2 rounded-lg bg-ink/85 px-2.5 py-1 font-mono text-[9px] font-bold text-white backdrop-blur-xs">
+                  <span className="absolute bottom-2 left-2 rounded-lg bg-sd-ink/85 px-2.5 py-1 font-mono text-[9px] font-bold text-white backdrop-blur-xs">
                     Existing Photo
                   </span>
                 )}
@@ -803,8 +803,8 @@ export default function AddItemModal({
               {/* Garment Title Input + Auto-Title Suggestion */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    Item Title <span className="text-coral">*</span>
+                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-sd-ink-muted">
+                    Item Title <span className="text-sd-accent">*</span>
                   </label>
                   {autoTitleSuggestion && (
                     <button
@@ -813,7 +813,7 @@ export default function AddItemModal({
                       onClick={() =>
                         updateCurrentDraft({ title: autoTitleSuggestion })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-accent/35 bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent transition hover:bg-accent/15 active:scale-95"
+                      className="inline-flex items-center gap-1 rounded-lg border border-sd-accent/35 bg-sd-accent-soft px-2 py-0.5 text-[10px] font-bold text-sd-accent-fg transition hover:bg-sd-accent/15 active:scale-95"
                     >
                       <Sparkles size={10} />
                       <span>Use &ldquo;{autoTitleSuggestion}&rdquo;</span>
@@ -827,7 +827,7 @@ export default function AddItemModal({
                     updateCurrentDraft({ title: e.target.value })
                   }
                   placeholder="e.g., Oversized Linen Blazer"
-                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-sd-border-strong bg-sd-subtle px-3.5 py-2.5 text-sm font-semibold text-sd-ink placeholder:text-sd-ink-muted/60 focus:border-sd-primary focus:bg-sd-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
               </div>
@@ -835,11 +835,11 @@ export default function AddItemModal({
               {/* Visual Category Pills */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    Category <span className="text-coral">*</span>
+                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-sd-ink-muted">
+                    Category <span className="text-sd-accent">*</span>
                   </label>
                   {activeCategoryHint && (
-                    <span className="truncate text-[10px] font-medium text-ink-muted">
+                    <span className="truncate text-[10px] font-medium text-sd-ink-muted">
                       {activeCategoryHint}
                     </span>
                   )}
@@ -859,8 +859,8 @@ export default function AddItemModal({
                         className={cn(
                           "min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50",
                           isSelected
-                            ? "border-ink bg-ink text-white shadow-card"
-                            : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-subtle text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         {opt.label}
@@ -873,10 +873,10 @@ export default function AddItemModal({
               {/* Garment Size Input (Optional) */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Size
                   </label>
-                  <span className="text-[10px] font-medium text-ink-muted">
+                  <span className="text-[10px] font-medium text-sd-ink-muted">
                     Optional
                   </span>
                 </div>
@@ -891,8 +891,8 @@ export default function AddItemModal({
                       className={cn(
                         "inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition active:scale-95",
                         currentDraft?.size === suggestedUserSize
-                          ? "border-accent bg-accent text-white shadow-2xs"
-                          : "border-accent/40 bg-accent-soft text-accent hover:bg-accent/15"
+                          ? "border-sd-accent bg-sd-accent text-white shadow-2xs"
+                          : "border-sd-accent/40 bg-sd-accent-soft text-sd-accent-fg hover:bg-sd-accent/15"
                       )}
                     >
                       <Sparkles size={10} />
@@ -912,8 +912,8 @@ export default function AddItemModal({
                         className={cn(
                           "min-h-[30px] rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink text-white shadow-2xs"
-                            : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-2xs"
+                            : "border-sd-border bg-sd-subtle text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         {sz}
@@ -928,14 +928,14 @@ export default function AddItemModal({
                     updateCurrentDraft({ size: e.target.value })
                   }
                   placeholder="e.g., S, M, L, 28, US 8"
-                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-sd-border-strong bg-sd-subtle px-3.5 py-2.5 text-sm font-semibold text-sd-ink placeholder:text-sd-ink-muted/60 focus:border-sd-primary focus:bg-sd-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
               </div>
 
               {/* Tags Input & Quick Vibe Tag Chips */}
               <div className="space-y-1.5">
-                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-sd-ink-muted">
                   Tags &amp; Vibe
                 </label>
                 <div className="flex flex-wrap gap-1.5 pb-1">
@@ -954,8 +954,8 @@ export default function AddItemModal({
                         className={cn(
                           "min-h-[30px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink font-bold text-white shadow-2xs"
-                            : "border-hairline bg-surface-subtle text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-2xs"
+                            : "border-sd-border bg-sd-subtle text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         #{vibe}
@@ -969,7 +969,7 @@ export default function AddItemModal({
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleKeyDownTag}
                   placeholder="Custom tag (Press Enter or comma)"
-                  className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface-subtle px-3.5 py-2.5 text-sm font-semibold text-ink-primary placeholder:text-ink-muted/60 focus:border-ink focus:bg-surface focus:outline-hidden"
+                  className="min-h-[44px] w-full rounded-xl border border-sd-border-strong bg-sd-subtle px-3.5 py-2.5 text-sm font-semibold text-sd-ink placeholder:text-sd-ink-muted/60 focus:border-sd-primary focus:bg-sd-surface focus:outline-hidden"
                   disabled={isSubmitting}
                 />
                 {currentDraft?.tags && currentDraft.tags.length > 0 && (
@@ -977,13 +977,13 @@ export default function AddItemModal({
                     {currentDraft.tags.map((t) => (
                       <span
                         key={t}
-                        className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface-subtle px-2.5 py-1 text-[11px] font-bold text-ink-primary"
+                        className="inline-flex items-center gap-1 rounded-lg border border-sd-border bg-sd-subtle px-2.5 py-1 text-[11px] font-bold text-sd-ink"
                       >
                         #{t}
                         <button
                           type="button"
                           onClick={() => removeTagFromCurrentDraft(t)}
-                          className="text-ink-muted transition hover:text-coral"
+                          className="text-sd-ink-muted transition hover:text-sd-accent"
                           aria-label={`Remove tag ${t}`}
                         >
                           <X size={11} />
@@ -995,20 +995,20 @@ export default function AddItemModal({
 
                 {/* Auto-extracted Color Swatch */}
                 {currentDraft?.detectedColor && (
-                  <div className="mt-2 flex items-center justify-between rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 shadow-2xs">
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-sd-accent/30 bg-sd-accent-soft px-3 py-2 shadow-2xs">
                     <div className="flex items-center gap-2">
                       <span
-                        className="h-4 w-4 rounded-full border border-ink/20 shadow-xs"
+                        className="h-4 w-4 rounded-full border border-sd-ink/20 shadow-xs"
                         style={{ backgroundColor: currentDraft.detectedColor }}
                       />
-                      <span className="text-[11px] font-bold text-ink-primary">
+                      <span className="text-[11px] font-bold text-sd-ink">
                         Color Auto-Detected:{" "}
-                        <span className="font-extrabold capitalize text-accent">
+                        <span className="font-extrabold capitalize text-sd-accent">
                           {currentDraft.colorFamily || "Custom"}
                         </span>
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] font-medium text-ink-muted">
+                    <span className="font-mono text-[10px] font-medium text-sd-ink-muted">
                       {currentDraft.detectedColor}
                     </span>
                   </div>
@@ -1016,12 +1016,12 @@ export default function AddItemModal({
               </div>
 
               {/* Shareable in Circles Toggle */}
-              <label className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface-subtle p-3.5">
+              <label className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-sd-border bg-sd-subtle p-3.5">
                 <div>
-                  <p className="text-xs font-bold text-ink-primary">
+                  <p className="text-xs font-bold text-sd-ink">
                     Shareable in Circles
                   </p>
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-[11px] text-sd-ink-muted">
                     Allow circle besties to discover and borrow this piece
                   </p>
                 </div>
@@ -1031,20 +1031,20 @@ export default function AddItemModal({
                   onChange={(e) =>
                     updateCurrentDraft({ isSharable: e.target.checked })
                   }
-                  className="h-4 w-4 rounded accent-accent"
+                  className="h-4 w-4 rounded accent-sd-accent"
                   disabled={isSubmitting}
                 />
               </label>
 
               {/* Optional Direct Circle Drop Selector */}
               {circles && circles.length > 0 && (
-                <div className="space-y-1.5 rounded-2xl border border-hairline bg-surface-subtle/75 p-3.5">
+                <div className="space-y-1.5 rounded-2xl border border-sd-border bg-sd-subtle/75 p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-primary">
-                      <Users size={12} className="text-accent" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink">
+                      <Users size={12} className="text-sd-accent" />
                       Drop directly to circles
                     </span>
-                    <span className="text-[10px] font-medium text-ink-muted">
+                    <span className="text-[10px] font-medium text-sd-ink-muted">
                       {selectedCircleIds.length > 0
                         ? `${selectedCircleIds.length} selected`
                         : "Optional"}
@@ -1062,8 +1062,8 @@ export default function AddItemModal({
                           className={cn(
                             "inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold transition active:scale-95",
                             isSelected
-                              ? "border-accent bg-accent text-white shadow-2xs"
-                              : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                              ? "border-sd-accent bg-sd-accent text-white shadow-2xs"
+                              : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                           )}
                         >
                           {isSelected && <Check size={12} strokeWidth={3} />}
@@ -1082,7 +1082,7 @@ export default function AddItemModal({
                 type="button"
                 onClick={handleUploadAll}
                 disabled={isSubmitting}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-ink py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-sd-primary py-3.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <>

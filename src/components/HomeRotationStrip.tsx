@@ -206,15 +206,15 @@ export default function HomeRotationStrip({
       className="mt-3.5 space-y-2"
     >
       {visibleIncomingRequests.length > 0 && (
-        <div className="rounded-[20px] border border-accent/35 bg-surface p-3 shadow-card">
+        <div className="rounded-[20px] border border-sd-accent/35 bg-sd-surface p-3 shadow-card">
           <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-accent">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-sd-accent">
               <Sparkles className="h-3 w-3" />
               Incoming Dibs ({visibleIncomingRequests.length})
             </span>
             <Link
               href="/sharedrobe"
-              className="text-[10px] font-bold text-ink-muted transition hover:text-ink-primary"
+              className="text-[10px] font-bold text-sd-ink-muted transition hover:text-sd-ink"
             >
               Circles →
             </Link>
@@ -228,14 +228,14 @@ export default function HomeRotationStrip({
               return (
                 <div
                   key={req.id}
-                  className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface-subtle/60 p-2"
+                  className="flex items-center justify-between gap-2.5 rounded-2xl border border-sd-border bg-sd-subtle/60 p-2"
                 >
                   <Link
                     href={`/items/${req.itemId}?from=/`}
                     prefetch={false}
                     className="flex min-w-0 flex-1 items-center gap-2.5"
                   >
-                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-sd-border bg-sd-surface">
                       <GarmentImage
                         src={req.itemImageUrl}
                         alt={req.itemTitle}
@@ -243,11 +243,11 @@ export default function HomeRotationStrip({
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-ink-primary">
-                        <span className="text-accent">{req.requesterName}</span>{" "}
+                      <p className="truncate text-xs font-bold text-sd-ink">
+                        <span className="text-sd-accent">{req.requesterName}</span>{" "}
                         wants {req.itemTitle}
                       </p>
-                      <p className="truncate font-mono text-[10px] text-ink-muted">
+                      <p className="truncate font-mono text-[10px] text-sd-ink-muted">
                         {req.circleName} • &ldquo;{req.durationIntent}&rdquo;
                       </p>
                     </div>
@@ -258,9 +258,9 @@ export default function HomeRotationStrip({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleApproveDibs(req)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-ink px-2.5 py-1 text-[11px] font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-sd-primary px-2.5 py-1 text-[11px] font-bold text-sd-primary-fg shadow-2xs transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                     >
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-sd-primary-fg" />
                       <span>Approve</span>
                     </button>
                     <button
@@ -268,7 +268,7 @@ export default function HomeRotationStrip({
                       disabled={isBusy}
                       onClick={() => handleDeclineDibs(req)}
                       aria-label={`Decline ${req.requesterName}'s request`}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-coral/35 bg-coral-soft px-2.5 py-1 text-[11px] font-bold text-coral transition hover:bg-coral/15 active:scale-95 disabled:opacity-50"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-sd-accent/35 bg-sd-accent-soft px-2.5 py-1 text-[11px] font-bold text-sd-accent-fg transition hover:bg-sd-accent/15 active:scale-95 disabled:opacity-50"
                     >
                       <X className="h-3 w-3" />
                       <span>Decline</span>
@@ -282,13 +282,13 @@ export default function HomeRotationStrip({
       )}
 
       {visibleBorrowedItems.length > 0 && (
-        <div className="rounded-[20px] border border-hairline bg-surface p-3 shadow-card">
+        <div className="rounded-[20px] border border-sd-border bg-sd-surface p-3 shadow-card">
           <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-ink-primary">
-              <Shirt className="h-3 w-3 text-accent" />
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-sd-ink">
+              <Shirt className="h-3 w-3 text-sd-accent" />
               In Your Rotation ({visibleBorrowedItems.length})
             </span>
-            <span className="text-[10px] font-medium text-ink-muted">
+            <span className="text-[10px] font-medium text-sd-ink-muted">
               Borrowed pieces
             </span>
           </div>
@@ -297,14 +297,14 @@ export default function HomeRotationStrip({
             {visibleBorrowedItems.map((borrowed) => (
               <div
                 key={borrowed.id}
-                className="flex items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-surface-subtle/60 p-2"
+                className="flex items-center justify-between gap-2.5 rounded-2xl border border-sd-border bg-sd-subtle/60 p-2"
               >
                 <Link
                   href={`/items/${borrowed.id}?from=/`}
                   prefetch={false}
                   className="flex min-w-0 flex-1 items-center gap-2.5"
                 >
-                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface">
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-sd-border bg-sd-surface">
                     <GarmentImage
                       src={borrowed.imageUrl}
                       alt={borrowed.title}
@@ -312,10 +312,10 @@ export default function HomeRotationStrip({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-ink-primary">
+                    <p className="truncate text-xs font-bold text-sd-ink">
                       {borrowed.title}
                     </p>
-                    <p className="truncate font-mono text-[10px] text-ink-muted">
+                    <p className="truncate font-mono text-[10px] text-sd-ink-muted">
                       From {borrowed.ownerName} • {borrowed.category}
                     </p>
                   </div>
@@ -325,7 +325,7 @@ export default function HomeRotationStrip({
                   type="button"
                   disabled={activeReturnId === borrowed.id}
                   onClick={() => handleReturnBorrowed(borrowed)}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl bg-sage px-2.5 py-1 text-[11px] font-bold text-white shadow-2xs transition hover:brightness-95 active:scale-95 disabled:opacity-50"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl bg-sd-success px-2.5 py-1 text-[11px] font-bold text-white shadow-2xs transition hover:brightness-95 active:scale-95 disabled:opacity-50"
                 >
                   <span>Return ✨</span>
                 </button>

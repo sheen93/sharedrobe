@@ -459,9 +459,9 @@ export default function SharedrobeClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
       {/* Responsive App Shell: Full-width on mobile devices, centered card on desktops */}
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Editorial Screen Header */}
           <ScreenHeader
@@ -471,7 +471,7 @@ export default function SharedrobeClient({
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sd-primary text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                 title="Create new circle"
                 aria-label="Create new circle"
               >
@@ -779,16 +779,16 @@ export default function SharedrobeClient({
                           className="w-full flex items-center justify-between p-4 text-left"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-hairline bg-surface-subtle text-ink transition group-hover:bg-ink group-hover:text-white">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sd-border bg-sd-subtle text-sd-ink transition group-hover:bg-sd-primary group-hover:text-sd-primary-fg">
                               <FolderArchive className="h-5 w-5" />
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <h4 className="font-display text-base font-bold text-ink truncate">
+                                <h4 className="font-display text-base font-bold text-sd-ink truncate">
                                   {circle.name}
                                 </h4>
                                 {isCircleAdmin && (
-                                  <span className="inline-flex items-center gap-0.5 rounded-md border border-accent/25 bg-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-bold text-accent">
+                                  <span className="inline-flex items-center gap-0.5 rounded-md border border-sd-accent/25 bg-sd-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-bold text-sd-accent-fg">
                                     <Shield size={9} /> ADMIN
                                   </span>
                                 )}
@@ -826,8 +826,8 @@ export default function SharedrobeClient({
                                     className={cn(
                                       "inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-surface text-[9px] font-extrabold uppercase",
                                       m.isCurrentUser
-                                        ? "bg-ink text-white"
-                                        : "bg-accent-soft text-ink"
+                                        ? "bg-sd-primary text-sd-primary-fg"
+                                        : "bg-sd-accent-soft text-sd-accent-fg"
                                     )}
                                   >
                                     {(
@@ -898,7 +898,7 @@ export default function SharedrobeClient({
                             <Link
                               href={`/sharedrobe/${circle.id}`}
                               prefetch={true}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-[11px] font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-sd-primary px-3 py-1.5 text-[11px] font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                             >
                               <span>Open →</span>
                             </Link>

@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/test-upload-edge-cases.mjs && node scripts/test-social-actions-edge-cases.mjs && node scripts/test-pwa-setup.mjs",
+    "test": "node scripts/test-upload-edge-cases.mjs && node scripts/test-social-actions-edge-cases.mjs && node scripts/test-pwa-setup.mjs && node scripts/test-themes.mjs",
     "validate-and-pr": "bash scripts/validate-and-pr.sh"
   },
   "dependencies": {

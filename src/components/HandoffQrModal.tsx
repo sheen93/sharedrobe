@@ -105,32 +105,32 @@ export default function HandoffQrModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sd-ink/60 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-modal-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md rounded-t-[30px] border border-hairline bg-canvas p-5 pb-safe shadow-2xl sm:rounded-[30px] animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-t-[30px] border border-sd-border bg-sd-canvas p-5 pb-safe shadow-2xl sm:rounded-[30px] animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-hairline-strong sm:hidden" />
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-sd-border-strong sm:hidden" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-hairline pb-3.5">
+        <div className="flex items-center justify-between border-b border-sd-border pb-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink text-white shadow-card">
-              <QrCode size={18} className="text-accent" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sd-primary text-sd-primary-fg shadow-card">
+              <QrCode size={18} className="text-sd-accent" />
             </span>
             <div>
               <h3
                 id="qr-modal-title"
-                className="font-display text-base font-bold text-ink"
+                className="font-display text-base font-bold text-sd-ink"
               >
                 Handoff QR Code
               </h3>
-              <p className="font-mono text-[10px] font-semibold text-ink-muted">
+              <p className="font-mono text-[10px] font-semibold text-sd-ink-muted">
                 24-Hour Verified Deep Link
               </p>
             </div>
@@ -138,7 +138,7 @@ export default function HandoffQrModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sd-border bg-sd-surface text-sd-ink-muted transition hover:text-sd-ink"
             aria-label="Close QR Modal"
           >
             <X size={16} />
@@ -146,8 +146,8 @@ export default function HandoffQrModal({
         </div>
 
         {/* Garment & Borrower Context */}
-        <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-hairline bg-surface p-3 shadow-card">
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
+        <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-sd-border bg-sd-surface p-3 shadow-card">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-sd-border bg-sd-subtle">
             {itemImageUrl ? (
               <GarmentImage
                 src={itemImageUrl}
@@ -155,20 +155,20 @@ export default function HandoffQrModal({
                 variant="avatar"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-surface-subtle text-accent">
+              <div className="flex h-full w-full items-center justify-center bg-sd-subtle text-sd-accent">
                 <Sparkles size={16} />
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="truncate text-xs font-bold text-ink">
+            <h4 className="truncate text-xs font-bold text-sd-ink">
               {itemTitle}
             </h4>
-            <p className="truncate text-[11px] font-semibold text-accent">
-              Borrower: <span className="font-bold text-ink">{borrowerName}</span>
+            <p className="truncate text-[11px] font-semibold text-sd-accent">
+              Borrower: <span className="font-bold text-sd-ink">{borrowerName}</span>
             </p>
             {durationIntent && (
-              <p className="truncate font-mono text-[10px] text-ink-muted">
+              <p className="truncate font-mono text-[10px] text-sd-ink-muted">
                 Duration: {durationIntent}
                 {circleName ? ` • ${circleName}` : ""}
               </p>
@@ -177,38 +177,38 @@ export default function HandoffQrModal({
         </div>
 
         {/* QR Code Container (Universal HTTPS Deep-Link Payload) */}
-        <div className="mt-4 flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-hairline-strong bg-surface-subtle p-4 shadow-inner">
-          <div className="rounded-2xl border border-hairline bg-white p-3.5 shadow-card">
+        <div className="mt-4 flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-sd-border-strong bg-sd-subtle p-4 shadow-inner">
+          <div className="rounded-2xl border border-sd-border bg-white p-3.5 shadow-card">
             <QRCode
               value={handoffUrl}
               size={180}
               bgColor="#FFFFFF"
-              fgColor="#17141A"
+              fgColor="#182C26"
               level="M"
             />
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 font-mono text-[10px] font-bold text-ink">
-              <Clock size={12} className="text-accent" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-sd-accent/30 bg-sd-accent-soft px-3 py-1 font-mono text-[10px] font-bold text-sd-ink">
+              <Clock size={12} className="text-sd-accent" />
               <span>{countdownLabel}</span>
             </span>
-            <span className="font-mono text-[10px] text-ink-muted">
+            <span className="font-mono text-[10px] text-sd-ink-muted">
               Valid until {formattedExpiry}
             </span>
           </div>
         </div>
 
         {/* Instructional micro-copy */}
-        <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-hairline bg-surface p-3 text-left">
-          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sage" />
-          <p className="text-[11px] leading-snug text-ink-secondary">
-            <strong className="text-ink">{borrowerName}</strong> can point their phone camera directly at this QR code or scan inside ShareDrobe to verify handoff.
+        <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-sd-border bg-sd-surface p-3 text-left">
+          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sd-success" />
+          <p className="text-[11px] leading-snug text-sd-ink-muted">
+            <strong className="text-sd-ink">{borrowerName}</strong> can point their phone camera directly at this QR code or scan inside ShareDrobe to verify handoff.
           </p>
         </div>
 
         {shareNote && (
-          <p className="mt-2.5 rounded-xl bg-accent-soft px-3 py-2 text-center text-[11px] font-semibold text-ink">
+          <p className="mt-2.5 rounded-xl bg-sd-accent-soft px-3 py-2 text-center text-[11px] font-semibold text-sd-ink">
             {shareNote}
           </p>
         )}
@@ -218,16 +218,16 @@ export default function HandoffQrModal({
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-surface py-2.5 text-xs font-bold text-ink transition hover:bg-surface-subtle active:scale-95"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-sd-border bg-sd-surface py-2.5 text-xs font-bold text-sd-ink transition hover:bg-sd-subtle active:scale-95"
           >
             {copied ? (
               <>
-                <Check size={14} className="text-sage" />
-                <span className="text-sage">Link Copied!</span>
+                <Check size={14} className="text-sd-success" />
+                <span className="text-sd-success">Link Copied!</span>
               </>
             ) : (
               <>
-                <Copy size={14} className="text-accent" />
+                <Copy size={14} className="text-sd-accent" />
                 <span>Copy Handoff Link</span>
               </>
             )}
@@ -236,9 +236,9 @@ export default function HandoffQrModal({
           <button
             type="button"
             onClick={handleShareLink}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-surface-subtle py-2.5 text-xs font-bold text-ink transition hover:bg-surface active:scale-95"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-sd-border bg-sd-subtle py-2.5 text-xs font-bold text-sd-ink transition hover:bg-sd-surface active:scale-95"
           >
-            <Share2 size={14} className="text-accent" />
+            <Share2 size={14} className="text-sd-accent" />
             <span>Share Link</span>
           </button>
         </div>
@@ -246,7 +246,7 @@ export default function HandoffQrModal({
         <button
           type="button"
           onClick={onClose}
-          className="mt-2.5 min-h-[46px] w-full rounded-2xl bg-ink py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985]"
+          className="mt-2.5 min-h-[46px] w-full rounded-2xl bg-sd-primary py-2.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-[0.985]"
         >
           Done
         </button>

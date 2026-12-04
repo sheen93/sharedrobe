@@ -1445,7 +1445,7 @@ assert.ok(!part17_itemDetailSource.includes("LENDER CONTROLS // ON LOAN"), "Item
 assert.ok(part17_itemDetailSource.includes("Garment Details"), "ItemDetailClient must use 'Garment Details'");
 
 const part17_screenHeaderSource = fs.readFileSync(new URL("../src/components/ui/ScreenHeader.tsx", import.meta.url), "utf8");
-assert.ok(part17_screenHeaderSource.includes("text-[11px] font-extrabold uppercase tracking-widest text-dusty-lilac"), "ScreenHeader must use elegant sans-serif styling");
+assert.ok(part17_screenHeaderSource.includes("text-[11px] font-extrabold uppercase tracking-widest text-sd-accent"), "ScreenHeader must use elegant sans-serif styling");
 assert.ok(!part17_screenHeaderSource.includes("font-mono"), "ScreenHeader must not use font-mono");
 console.log("  ✅ [PASS] 17D: Verification of database artifact removal across MyDrobe, Sharedrobe, Circles, and ScreenHeader verified");
 
@@ -1759,7 +1759,7 @@ assert.ok(circleDetailS7Part4.includes("initialWishlistIds?: string[];"), "Circl
 assert.ok(circleDetailS7Part4.includes("toggleWishlistItem(itemId)"), "CircleDetailClient must call toggleWishlistItem on click");
 assert.ok(circleDetailS7Part4.includes("handleToggleWishlist(item.id)"), "CircleDetailClient must invoke handleToggleWishlist with item.id");
 assert.ok(circleDetailS7Part4.includes("wishlistIds.has(item.id)"), "CircleDetailClient must track wishlisted state by item ID");
-assert.ok(circleDetailS7Part4.includes("fill-rose-500"), "CircleDetailClient must style active favorite heart with filled rose");
+assert.ok(circleDetailS7Part4.includes("fill-sd-accent"), "CircleDetailClient must style active favorite heart with theme accent");
 assert.ok(circlePageS7Part4.includes('.from("wishlists")'), "Circle page.tsx must query wishlists for authenticated user");
 assert.ok(circlePageS7Part4.includes("initialWishlistIds="), "Circle page.tsx must pass initialWishlistIds to CircleDetailClient");
 console.log("  ✅ [PASS] 22C: CircleDetailClient favorite button and optimistic toggleWishlistItem verified");

@@ -362,11 +362,11 @@ function FeedControls({
   return (
     <div className={cn("space-y-2", className)}>
       {/* Primary Bar */}
-      <div className="flex items-center justify-between gap-1 rounded-2xl border border-hairline bg-surface-subtle/85 p-1.5 shadow-2xs sm:gap-2 sm:p-2">
+      <div className="flex items-center justify-between gap-1 rounded-2xl border border-sd-border bg-sd-subtle/85 p-1.5 shadow-2xs sm:gap-2 sm:p-2">
         {/* Left: Item count & active sort indicator on tablet/desktop */}
         <div className="flex min-w-0 items-center gap-1.5">
           {typeof totalCount === "number" && (
-            <span className="shrink-0 truncate rounded-xl border border-hairline bg-surface px-2 py-1.5 font-mono text-[10px] font-bold whitespace-nowrap text-ink-primary shadow-2xs sm:px-2.5 sm:text-[11px]">
+            <span className="shrink-0 truncate rounded-xl border border-sd-border bg-sd-surface px-2 py-1.5 font-mono text-[10px] font-bold whitespace-nowrap text-sd-ink shadow-2xs sm:px-2.5 sm:text-[11px]">
               {typeof filteredCount === "number" && filteredCount !== totalCount
                 ? `${filteredCount}/${totalCount} pieces`
                 : `${totalCount} ${totalCount === 1 ? "piece" : "pieces"}`}
@@ -374,7 +374,7 @@ function FeedControls({
           )}
 
           {/* Desktop/tablet current sort helper */}
-          <span className="hidden truncate text-xs font-semibold text-ink-muted sm:inline-flex">
+          <span className="hidden truncate text-xs font-semibold text-sd-ink-muted sm:inline-flex">
             {SORT_LABELS[activeSort] || "Recently Added"}
           </span>
         </div>
@@ -390,8 +390,8 @@ function FeedControls({
             className={cn(
               "flex min-h-[34px] items-center gap-1 rounded-xl border px-1.5 py-1 text-xs font-bold shadow-2xs transition active:scale-95 sm:gap-1.5 sm:px-2.5",
               activeMySizeOnly
-                ? "border-accent/50 bg-accent-soft font-extrabold text-ink-primary"
-                : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                ? "border-sd-accent/50 bg-sd-accent-soft font-extrabold text-sd-ink"
+                : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
             )}
             title={
               userSizesSummary
@@ -403,7 +403,7 @@ function FeedControls({
               size={11}
               className={cn(
                 "hidden transition-colors min-[375px]:inline",
-                activeMySizeOnly ? "text-accent" : "text-ink-muted"
+                activeMySizeOnly ? "text-sd-accent" : "text-sd-ink-muted"
               )}
             />
             <span className="text-[10px] whitespace-nowrap sm:text-[11px]">
@@ -412,7 +412,7 @@ function FeedControls({
             <span
               className={cn(
                 "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out",
-                activeMySizeOnly ? "bg-accent" : "bg-hairline-strong"
+                activeMySizeOnly ? "bg-sd-accent" : "bg-sd-border-strong"
               )}
             >
               <span
@@ -431,15 +431,15 @@ function FeedControls({
             className={cn(
               "flex min-h-[34px] items-center gap-1 rounded-xl border px-2 py-1 text-xs font-bold shadow-2xs transition active:scale-95 sm:gap-1.5 sm:px-2.5",
               hasActiveFilters
-                ? "border-accent/50 bg-accent-soft font-extrabold text-ink-primary"
-                : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                ? "border-sd-accent/50 bg-sd-accent-soft font-extrabold text-sd-ink"
+                : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
             )}
             title="Sort and filter items"
           >
-            <SlidersHorizontal size={12} className="text-accent" />
+            <SlidersHorizontal size={12} className="text-sd-accent" />
             <span className="text-[11px]">Filter</span>
             {hasActiveFilters && (
-              <span className="rounded-md bg-ink px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+              <span className="rounded-md bg-sd-primary px-1.5 py-0.5 font-mono text-[9px] font-bold text-sd-primary-fg">
                 {activeFilterCount}
               </span>
             )}
@@ -447,7 +447,7 @@ function FeedControls({
 
           {/* 2-grid / 3-grid icon toggle */}
           <div
-            className="flex items-center rounded-xl border border-hairline bg-surface p-0.5 shadow-2xs"
+            className="flex items-center rounded-xl border border-sd-border bg-sd-surface p-0.5 shadow-2xs"
             role="group"
             aria-label="Grid layout toggle"
           >
@@ -459,8 +459,8 @@ function FeedControls({
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-lg transition active:scale-95",
                 gridCols === 2
-                  ? "bg-ink text-white shadow-2xs"
-                  : "text-ink-muted hover:text-ink-primary"
+                  ? "bg-sd-primary text-sd-primary-fg shadow-2xs"
+                  : "text-sd-ink-muted hover:text-sd-ink"
               )}
             >
               <Grid2X2 size={14} strokeWidth={2.5} />
@@ -473,8 +473,8 @@ function FeedControls({
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-lg transition active:scale-95",
                 gridCols === 3
-                  ? "bg-ink text-white shadow-2xs"
-                  : "text-ink-muted hover:text-ink-primary"
+                  ? "bg-sd-primary text-sd-primary-fg shadow-2xs"
+                  : "text-sd-ink-muted hover:text-sd-ink"
               )}
             >
               <Grid3X3 size={14} strokeWidth={2.5} />
@@ -491,17 +491,17 @@ function FeedControls({
               key={idx}
               type="button"
               onClick={chip.onClear}
-              className="inline-flex min-h-[28px] items-center gap-1 rounded-xl border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-ink-primary transition hover:border-accent hover:bg-accent/20 active:scale-95"
+              className="inline-flex min-h-[28px] items-center gap-1 rounded-xl border border-sd-accent/35 bg-sd-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-sd-ink transition hover:border-sd-accent hover:bg-sd-accent/20 active:scale-95"
               title="Click to remove filter"
             >
               <span>{chip.label}</span>
-              <X size={11} className="text-accent" />
+              <X size={11} className="text-sd-accent" />
             </button>
           ))}
           <button
             type="button"
             onClick={handleResetAll}
-            className="ml-1 px-1 py-0.5 font-mono text-[10px] font-bold text-ink-muted underline hover:text-ink-primary"
+            className="ml-1 px-1 py-0.5 font-mono text-[10px] font-bold text-sd-ink-muted underline hover:text-sd-ink"
           >
             Clear all
           </button>
@@ -511,28 +511,28 @@ function FeedControls({
       {/* Sort & Filter Mobile Bottom-Sheet Drawer */}
       {isDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-ink/50 backdrop-blur-xs transition-opacity duration-200"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-sd-ink/50 backdrop-blur-xs transition-opacity duration-200"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sort-filter-title"
           onClick={() => setIsDrawerOpen(false)}
         >
           <div
-            className="mx-auto max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[30px] border-t border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:mb-4 sm:rounded-[30px] sm:border"
+            className="mx-auto max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[30px] border-t border-sd-border bg-sd-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgb(var(--sd-shadow-rgb)/0.22)] animate-in slide-in-from-bottom duration-200 sm:mb-4 sm:rounded-[30px] sm:border"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer handle */}
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-hairline-strong" />
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-sd-border-strong" />
 
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-hairline pb-3">
+            <div className="flex items-center justify-between border-b border-sd-border pb-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sd-accent-soft text-sd-accent">
                   <SlidersHorizontal size={15} />
                 </span>
                 <h3
                   id="sort-filter-title"
-                  className="font-display text-lg font-bold text-ink-primary"
+                  className="font-display text-lg font-bold text-sd-ink"
                 >
                   Sort &amp; Filter Closet
                 </h3>
@@ -542,7 +542,7 @@ function FeedControls({
                   <button
                     type="button"
                     onClick={handleResetAll}
-                    className="flex min-h-[44px] items-center gap-1 px-2 font-mono text-[11px] font-bold text-accent transition hover:text-ink-primary"
+                    className="flex min-h-[44px] items-center gap-1 px-2 font-mono text-[11px] font-bold text-sd-accent transition hover:text-sd-ink"
                   >
                     <RotateCcw size={11} />
                     <span>Reset All</span>
@@ -551,7 +551,7 @@ function FeedControls({
                 <button
                   type="button"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface text-ink-muted transition hover:bg-surface-subtle hover:text-ink-primary active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-sd-border bg-sd-surface text-sd-ink-muted transition hover:bg-sd-subtle hover:text-sd-ink active:scale-95"
                   aria-label="Close sort sheet"
                 >
                   <X size={16} />
@@ -561,17 +561,17 @@ function FeedControls({
 
             <div className="mt-4 space-y-5">
               {/* SECTION: MY SIZE ONLY TOGGLE */}
-              <div className="rounded-[20px] border border-hairline bg-surface p-3.5 shadow-card">
+              <div className="rounded-[20px] border border-sd-border bg-sd-surface p-3.5 shadow-card">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-accent-soft text-sd-accent">
                       <Sparkles size={15} />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-ink-primary">
+                      <h4 className="text-xs font-bold text-sd-ink">
                         My Size Only
                       </h4>
-                      <p className="text-[11px] text-ink-muted">
+                      <p className="text-[11px] text-sd-ink-muted">
                         {userSizesSummary
                           ? `Active sizes: ${userSizesSummary}`
                           : "Filters garments matching your Top, Bottom, or Footwear sizing"}
@@ -586,7 +586,7 @@ function FeedControls({
                     onClick={() => handleMySizeToggle(!activeMySizeOnly)}
                     className={cn(
                       "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent shadow-2xs transition-colors duration-200 ease-in-out focus:outline-none",
-                      activeMySizeOnly ? "bg-accent" : "bg-hairline-strong"
+                      activeMySizeOnly ? "bg-sd-accent" : "bg-sd-border-strong"
                     )}
                   >
                     <span
@@ -602,8 +602,8 @@ function FeedControls({
               {/* SECTION 1: SORT ORDER */}
               <div>
                 <div className="mb-2 flex items-center gap-1.5">
-                  <Sparkles size={13} className="text-accent" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <Sparkles size={13} className="text-sd-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Sort Order
                   </h4>
                 </div>
@@ -626,8 +626,8 @@ function FeedControls({
                         className={cn(
                           "flex min-h-[38px] items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition active:scale-98",
                           isSelected
-                            ? "border-ink bg-ink font-bold text-white shadow-card"
-                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         <span className="truncate">{SORT_LABELS[opt]}</span>
@@ -641,8 +641,8 @@ function FeedControls({
               {/* SECTION 2: GARMENT TYPE / CATEGORY */}
               <div>
                 <div className="mb-2 flex items-center gap-1.5">
-                  <Layers size={13} className="text-accent" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <Layers size={13} className="text-sd-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Garment Type
                   </h4>
                 </div>
@@ -668,8 +668,8 @@ function FeedControls({
                         className={cn(
                           "min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink font-bold text-white shadow-card"
-                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         {CATEGORY_LABELS[cat]}
@@ -682,8 +682,8 @@ function FeedControls({
               {/* SECTION 3: OCCASION FILTER (Formal, Casual, Official) */}
               <div>
                 <div className="mb-2 flex items-center gap-1.5">
-                  <Briefcase size={13} className="text-accent" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <Briefcase size={13} className="text-sd-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Occasion &amp; Vibe
                   </h4>
                 </div>
@@ -698,8 +698,8 @@ function FeedControls({
                         className={cn(
                           "flex min-h-[38px] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink font-bold text-white shadow-card"
-                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         <span className="text-sm">{occ.icon}</span>
@@ -713,8 +713,8 @@ function FeedControls({
               {/* SECTION 4: SEASONAL FILTER */}
               <div>
                 <div className="mb-2 flex items-center gap-1.5">
-                  <SunMedium size={13} className="text-accent" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <SunMedium size={13} className="text-sd-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Seasonal Filter
                   </h4>
                 </div>
@@ -729,8 +729,8 @@ function FeedControls({
                         className={cn(
                           "flex flex-col items-center justify-center rounded-xl border px-1 py-2 text-center font-mono text-[11px] font-bold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink text-white shadow-card"
-                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         <span className="text-base">{sea.icon}</span>
@@ -744,8 +744,8 @@ function FeedControls({
               {/* SECTION 5: COLOR FAMILY */}
               <div>
                 <div className="mb-2 flex items-center gap-1.5">
-                  <Palette size={13} className="text-accent" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <Palette size={13} className="text-sd-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Color Family
                   </h4>
                 </div>
@@ -760,8 +760,8 @@ function FeedControls({
                         className={cn(
                           "flex min-h-[36px] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink font-bold text-white shadow-card"
-                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         <span
@@ -782,8 +782,8 @@ function FeedControls({
               {/* SECTION 6: STYLE & AESTHETIC TAGS */}
               <div>
                 <div className="mb-2 flex items-center gap-1.5">
-                  <Tag size={13} className="text-accent" />
-                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                  <Tag size={13} className="text-sd-accent" />
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Aesthetic Tags
                   </h4>
                 </div>
@@ -794,8 +794,8 @@ function FeedControls({
                     className={cn(
                       "min-h-[32px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition active:scale-95",
                       activeTag === "all"
-                        ? "border-ink bg-ink font-bold text-white shadow-card"
-                        : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-card"
+                        : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                     )}
                   >
                     All Tags
@@ -810,8 +810,8 @@ function FeedControls({
                         className={cn(
                           "min-h-[32px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition active:scale-95",
                           isSelected
-                            ? "border-ink bg-ink font-bold text-white shadow-card"
-                            : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                            ? "border-sd-primary bg-sd-primary font-bold text-sd-primary-fg shadow-card"
+                            : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                         )}
                       >
                         #{t}
@@ -823,8 +823,8 @@ function FeedControls({
 
               {/* SECTION 7: AVAILABILITY STATUS */}
               {(onStatusFilterChange || onFiltersChange) && (
-                <div className="border-t border-hairline pt-3">
-                  <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                <div className="border-t border-sd-border pt-3">
+                  <h4 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                     Garment Availability
                   </h4>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -840,8 +840,8 @@ function FeedControls({
                           className={cn(
                             "min-h-[38px] rounded-xl border px-2.5 py-2 text-center font-mono text-[11px] font-bold transition active:scale-95",
                             isSelected
-                              ? "border-ink bg-ink text-white shadow-card"
-                              : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                              ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-card"
+                              : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                           )}
                         >
                           {st === "all"
@@ -858,12 +858,12 @@ function FeedControls({
             </div>
 
             {/* Apply & Close */}
-            <div className="mt-6 flex gap-2 border-t border-hairline pt-3.5 pb-1">
+            <div className="mt-6 flex gap-2 border-t border-sd-border pt-3.5 pb-1">
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={handleResetAll}
-                  className="min-h-[44px] rounded-2xl border border-hairline bg-surface px-4 py-2.5 text-xs font-bold text-ink-muted transition hover:border-hairline-strong hover:text-ink-primary"
+                  className="min-h-[44px] rounded-2xl border border-sd-border bg-sd-surface px-4 py-2.5 text-xs font-bold text-sd-ink-muted transition hover:border-sd-border-strong hover:text-sd-ink"
                 >
                   Reset
                 </button>
@@ -871,9 +871,9 @@ function FeedControls({
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl bg-ink py-2.5 text-xs font-bold text-white shadow-editorial transition hover:bg-ink-hover active:scale-98"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl bg-sd-primary py-2.5 text-xs font-bold text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-98"
               >
-                <Sparkles size={14} className="text-accent" />
+                <Sparkles size={14} className="text-sd-accent" />
                 <span>
                   Show{" "}
                   {typeof filteredCount === "number"

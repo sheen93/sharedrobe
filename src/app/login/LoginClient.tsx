@@ -17,6 +17,7 @@ import FieldCard from "@/components/ui/FieldCard";
 import IconInput from "@/components/ui/IconInput";
 import SubmitButton from "@/components/ui/SubmitButton";
 import FormMessage from "@/components/ui/FormMessage";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { cn } from "@/utils/cn";
 
 interface LoginClientProps {
@@ -40,39 +41,39 @@ export default function LoginClient({ nextPath, initialError }: LoginClientProps
   const isHandoffRedirect = nextPath.startsWith("/handoff");
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-backdrop sm:py-6">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-sd-subtle sm:py-6">
       {/* Responsive App Shell */}
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-center bg-canvas px-5 py-6 sm:flex-initial sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-center bg-sd-canvas px-5 pt-6 pb-24 sm:flex-initial sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         {/* Editorial Hero Card */}
-        <section className="relative overflow-hidden rounded-[26px] border border-hairline bg-ink p-5 text-white shadow-editorial">
-          <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-accent/35 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-10 -left-8 h-24 w-24 rounded-full bg-coral/25 blur-2xl" />
+        <section className="relative overflow-hidden rounded-[26px] border border-sd-border bg-sd-primary p-5 text-sd-primary-fg shadow-editorial">
+          <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-sd-accent/35 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-10 -left-8 h-24 w-24 rounded-full bg-sd-accent/25 blur-2xl" />
 
           <div className="relative flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white/90 backdrop-blur-xs">
-              <Sparkles className="h-3 w-3 text-accent" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sd-primary-fg/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-sd-primary-fg/90 backdrop-blur-xs">
+              <Sparkles className="h-3 w-3 text-sd-accent" />
               Circular Closet Network
             </span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/12 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sd-primary-fg/12 text-sd-primary-fg">
               <Shirt className="h-5 w-5" />
             </div>
           </div>
 
-          <h1 className="relative mt-4 font-display text-3xl font-bold tracking-tight text-white">
+          <h1 className="relative mt-4 font-display text-3xl font-bold tracking-tight text-sd-primary-fg">
             ShareDrobe
           </h1>
-          <p className="relative mt-1.5 text-xs leading-relaxed text-white/80">
+          <p className="relative mt-1.5 text-xs leading-relaxed text-sd-primary-fg/80">
             Digitize your personal closet, curate fits with friends, and swap pieces with live QR handoffs.
           </p>
 
           <div className="relative mt-4 flex flex-wrap gap-1.5">
-            <span className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-semibold text-white/90">
+            <span className="rounded-lg bg-sd-primary-fg/10 px-2 py-1 text-[10px] font-semibold text-sd-primary-fg/90">
               Closet Racks
             </span>
-            <span className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-semibold text-white/90">
+            <span className="rounded-lg bg-sd-primary-fg/10 px-2 py-1 text-[10px] font-semibold text-sd-primary-fg/90">
               Lookbook Studio
             </span>
-            <span className="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-semibold text-white/90">
+            <span className="rounded-lg bg-sd-primary-fg/10 px-2 py-1 text-[10px] font-semibold text-sd-primary-fg/90">
               24h QR Handoff
             </span>
           </div>
@@ -80,8 +81,8 @@ export default function LoginClient({ nextPath, initialError }: LoginClientProps
 
         {/* Contextual Banner for Scanned Handoff Links */}
         {isHandoffRedirect && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-xs font-semibold text-ink shadow-2xs">
-            <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-sd-accent/30 bg-sd-accent-soft px-3.5 py-3 text-xs font-semibold text-sd-ink shadow-2xs">
+            <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-sd-accent" />
             <span className="leading-relaxed">
               Sign in or create an account to complete your scanned garment handoff verification.
             </span>
@@ -97,15 +98,15 @@ export default function LoginClient({ nextPath, initialError }: LoginClientProps
         )}
 
         {/* Mode Segmented Switcher */}
-        <div className="mt-5 grid grid-cols-2 rounded-2xl border border-hairline bg-surface-subtle p-1">
+        <div className="mt-5 grid grid-cols-2 rounded-2xl border border-sd-border bg-sd-subtle p-1">
           <button
             type="button"
             onClick={() => setMode("signin")}
             className={cn(
               "min-h-[44px] rounded-xl text-xs font-bold tracking-tight transition-all",
               mode === "signin"
-                ? "bg-ink text-white shadow-card"
-                : "text-ink-muted hover:text-ink"
+                ? "bg-sd-primary text-sd-primary-fg shadow-card"
+                : "text-sd-ink-muted hover:text-sd-ink"
             )}
           >
             Sign In
@@ -116,8 +117,8 @@ export default function LoginClient({ nextPath, initialError }: LoginClientProps
             className={cn(
               "min-h-[44px] rounded-xl text-xs font-bold tracking-tight transition-all",
               mode === "signup"
-                ? "bg-ink text-white shadow-card"
-                : "text-ink-muted hover:text-ink"
+                ? "bg-sd-primary text-sd-primary-fg shadow-card"
+                : "text-sd-ink-muted hover:text-sd-ink"
             )}
           >
             Create Account
@@ -185,10 +186,10 @@ export default function LoginClient({ nextPath, initialError }: LoginClientProps
                 <button
                   type="button"
                   onClick={() => setMode("signup")}
-                  className="min-h-[44px] px-2 text-xs font-semibold text-ink-muted transition hover:text-ink"
+                  className="min-h-[44px] px-2 text-xs font-semibold text-sd-ink-muted transition hover:text-sd-ink"
                 >
                   New to ShareDrobe?{" "}
-                  <span className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4">
+                  <span className="font-bold text-sd-ink underline decoration-sd-accent decoration-2 underline-offset-4">
                     Create an account
                   </span>
                 </button>
@@ -275,16 +276,18 @@ export default function LoginClient({ nextPath, initialError }: LoginClientProps
                 <button
                   type="button"
                   onClick={() => setMode("signin")}
-                  className="min-h-[44px] px-2 text-xs font-semibold text-ink-muted transition hover:text-ink"
+                  className="min-h-[44px] px-2 text-xs font-semibold text-sd-ink-muted transition hover:text-sd-ink"
                 >
                   Already have an account?{" "}
-                  <span className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4">
+                  <span className="font-bold text-sd-ink underline decoration-sd-accent decoration-2 underline-offset-4">
                     Sign in
                   </span>
                 </button>
               </div>
             </form>
           )}
+
+          <ThemeSwitcher variant="compact" />
         </div>
       </main>
     </div>

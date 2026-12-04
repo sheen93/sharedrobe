@@ -39,7 +39,7 @@ export default function BottomNav({
     <nav
       aria-label="Main Navigation"
       className={cn(
-        "sticky bottom-0 z-30 mt-auto grid w-full grid-cols-4 items-center gap-1.5 border-t border-hairline/90 bg-canvas/96 px-3 pt-2 pb-safe sm:rounded-b-[35px]",
+        "sticky bottom-0 z-30 mt-auto grid w-full grid-cols-4 items-center gap-1.5 border-t border-sd-border/90 bg-sd-canvas/96 px-3 pt-2 pb-safe sm:rounded-b-[35px]",
         className
       )}
     >
@@ -51,8 +51,8 @@ export default function BottomNav({
         className={cn(
           "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isMyDrobe
-            ? "bg-ink text-white shadow-card"
-            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+            ? "bg-sd-primary text-sd-primary-fg shadow-card"
+            : "text-sd-ink-muted hover:bg-sd-subtle hover:text-sd-ink"
         )}
       >
         <Shirt className="h-4 w-4 stroke-[2.3]" />
@@ -74,8 +74,8 @@ export default function BottomNav({
         className={cn(
           "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isShareDrobe
-            ? "bg-ink text-white shadow-card"
-            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+            ? "bg-sd-primary text-sd-primary-fg shadow-card"
+            : "text-sd-ink-muted hover:bg-sd-subtle hover:text-sd-ink"
         )}
       >
         <div className="relative">
@@ -83,7 +83,7 @@ export default function BottomNav({
           {pendingBadgeCount > 0 && (
             <span
               aria-label={`${pendingBadgeCount} pending social requests`}
-              className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-coral px-1 font-mono text-[9px] font-extrabold text-white shadow-xs"
+              className="absolute -top-1.5 -right-2.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sd-accent px-1 font-mono text-[9px] font-extrabold text-sd-primary-fg shadow-xs"
             >
               {pendingBadgeCount > 9 ? "9+" : pendingBadgeCount}
             </span>
@@ -107,8 +107,8 @@ export default function BottomNav({
         className={cn(
           "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isStudio
-            ? "bg-ink text-white shadow-card"
-            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+            ? "bg-sd-primary text-sd-primary-fg shadow-card"
+            : "text-sd-ink-muted hover:bg-sd-subtle hover:text-sd-ink"
         )}
       >
         <Sparkles className="h-4 w-4 stroke-[2.3]" />
@@ -130,8 +130,8 @@ export default function BottomNav({
         className={cn(
           "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 transition-all active:scale-95",
           isProfile
-            ? "bg-ink text-white shadow-card"
-            : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+            ? "bg-sd-primary text-sd-primary-fg shadow-card"
+            : "text-sd-ink-muted hover:bg-sd-subtle hover:text-sd-ink"
         )}
       >
         <User className="h-4 w-4 stroke-[2.3]" />

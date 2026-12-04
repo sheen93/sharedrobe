@@ -154,9 +154,9 @@ export default function AddFriendsToCircleModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-friends-circle-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sd-primary/45 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-150"
     >
-      <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)] animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-sd-border bg-sd-canvas shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.28)] animate-in fade-in zoom-in-95 duration-200">
         {/* Mobile drag handle pill */}
         <div
           className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
@@ -374,7 +374,7 @@ export default function AddFriendsToCircleModal({
             type="button"
             disabled={isPending || selectedCount === 0}
             onClick={handleSubmit}
-            className="min-h-[44px] flex-[1.5] flex items-center justify-center gap-1.5 rounded-2xl bg-ink py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-40"
+            className="min-h-[44px] flex-[1.5] flex items-center justify-center gap-1.5 rounded-2xl bg-sd-primary py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-[0.985] disabled:opacity-40"
           >
             {isPending ? (
               <>

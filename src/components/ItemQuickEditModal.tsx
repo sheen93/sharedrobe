@@ -103,7 +103,7 @@ export default function ItemQuickEditModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sd-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={() => !isPending && onClose()}
     >
       <div
@@ -111,18 +111,18 @@ export default function ItemQuickEditModal({
         aria-modal="true"
         aria-labelledby="quick-edit-item-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-y-auto rounded-t-[30px] border border-hairline bg-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgba(23,20,26,0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6"
+        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-y-auto rounded-t-[30px] border border-sd-border bg-sd-canvas px-5 pt-3 pb-safe shadow-[0_-12px_40px_-10px_rgb(var(--sd-shadow-rgb)/0.22)] animate-in slide-in-from-bottom duration-200 sm:rounded-[30px] sm:p-6"
       >
-        <div className="mx-auto mb-2.5 h-1.5 w-12 shrink-0 rounded-full bg-hairline-strong sm:hidden" />
+        <div className="mx-auto mb-2.5 h-1.5 w-12 shrink-0 rounded-full bg-sd-border-strong sm:hidden" />
 
-        <div className="flex items-center justify-between border-b border-hairline pb-3.5">
+        <div className="flex items-center justify-between border-b border-sd-border pb-3.5">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-widest text-accent">
+            <span className="text-[11px] font-extrabold uppercase tracking-widest text-sd-accent">
               Garment Metadata
             </span>
             <h2
               id="quick-edit-item-title"
-              className="mt-0.5 font-display text-xl font-bold tracking-tight text-ink-primary"
+              className="mt-0.5 font-display text-xl font-bold tracking-tight text-sd-ink"
             >
               Edit Piece Details
             </h2>
@@ -132,14 +132,14 @@ export default function ItemQuickEditModal({
             disabled={isPending}
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-hairline bg-surface text-ink-muted transition hover:bg-surface-subtle hover:text-ink-primary active:scale-95 disabled:opacity-50"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-sd-border bg-sd-surface text-sd-ink-muted transition hover:bg-sd-subtle hover:text-sd-ink active:scale-95 disabled:opacity-50"
           >
             <X size={16} />
           </button>
         </div>
 
         {errorMsg && (
-          <div className="mt-3 flex items-center gap-2 rounded-2xl border border-coral/35 bg-coral-soft p-3 text-xs font-semibold text-coral">
+          <div className="mt-3 flex items-center gap-2 rounded-2xl border border-sd-accent/35 bg-sd-accent-soft p-3 text-xs font-semibold text-sd-accent-fg">
             <AlertCircle size={15} className="shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -149,7 +149,7 @@ export default function ItemQuickEditModal({
           <div className="space-y-1.5">
             <label
               htmlFor="edit-garment-title"
-              className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted"
             >
               Title
             </label>
@@ -160,12 +160,12 @@ export default function ItemQuickEditModal({
               onChange={(e) => setEditTitle(e.target.value)}
               maxLength={100}
               placeholder="Garment title"
-              className="min-h-[44px] w-full rounded-xl border border-hairline-strong bg-surface px-3 py-2 text-xs font-semibold text-ink-primary focus:border-ink focus:outline-hidden"
+              className="min-h-[44px] w-full rounded-xl border border-sd-border-strong bg-sd-surface px-3 py-2 text-xs font-semibold text-sd-ink focus:border-sd-primary focus:outline-hidden"
             />
           </div>
 
           <div className="space-y-1.5">
-            <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+            <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
               Category
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -179,8 +179,8 @@ export default function ItemQuickEditModal({
                     className={cn(
                       "min-h-[34px] rounded-xl border px-3 py-1 text-[11px] font-bold transition active:scale-95",
                       isSelected
-                        ? "border-ink bg-ink text-white shadow-2xs"
-                        : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                        ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-2xs"
+                        : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                     )}
                   >
                     {cat}
@@ -193,7 +193,7 @@ export default function ItemQuickEditModal({
           <div className="space-y-1.5">
             <label
               htmlFor="edit-garment-size"
-              className="block font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted"
+              className="block font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted"
             >
               Size
             </label>
@@ -208,8 +208,8 @@ export default function ItemQuickEditModal({
                     className={cn(
                       "min-h-[30px] rounded-lg border px-2.5 py-0.5 font-mono text-[10px] font-bold transition active:scale-95",
                       isSelected
-                        ? "border-ink bg-ink text-white shadow-2xs"
-                        : "border-hairline bg-surface text-ink-secondary hover:border-hairline-strong"
+                        ? "border-sd-primary bg-sd-primary text-sd-primary-fg shadow-2xs"
+                        : "border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong"
                     )}
                   >
                     {sz}
@@ -223,7 +223,7 @@ export default function ItemQuickEditModal({
               value={editSize}
               onChange={(e) => setEditSize(e.target.value)}
               placeholder="e.g., S, M, L, 28, US 8"
-              className="min-h-[42px] w-full rounded-xl border border-hairline-strong bg-surface px-3 py-2 text-xs font-semibold text-ink-primary focus:border-ink focus:outline-hidden"
+              className="min-h-[42px] w-full rounded-xl border border-sd-border-strong bg-sd-surface px-3 py-2 text-xs font-semibold text-sd-ink focus:border-sd-primary focus:outline-hidden"
             />
           </div>
 
@@ -232,14 +232,14 @@ export default function ItemQuickEditModal({
               type="button"
               disabled={isPending}
               onClick={onClose}
-              className="min-h-[44px] flex-1 rounded-xl border border-hairline bg-surface py-2 text-xs font-bold text-ink-secondary transition hover:text-ink-primary active:scale-95"
+              className="min-h-[44px] flex-1 rounded-xl border border-sd-border bg-sd-surface py-2 text-xs font-bold text-sd-ink-muted transition hover:text-sd-ink active:scale-95"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-sd-primary py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
             >
               {isPending ? (
                 <>

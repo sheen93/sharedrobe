@@ -65,23 +65,23 @@ export async function sendFriendRequestEmail(
   <meta charset="utf-8">
   <title>New Friend Request on Share Drobe</title>
 </head>
-<body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
-  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
-    <div style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
+<body style="margin: 0; padding: 24px 16px; background-color: #FAF7F2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #182C26;">
+  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(24, 44, 38, 0.06);">
+    <div style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
       ShareDrobe Community
     </div>
-    <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
+    <h1 style="color: #182C26; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       ${escapeHtml(fromName)} wants to connect!
     </h1>
-    <p style="color: #475467; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
+    <p style="color: #5A6B65; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
       Hi ${escapeHtml(toName)}, <strong>${escapeHtml(fromName)}</strong> has sent you a friend request on <strong>Share Drobe</strong>. Connect with them to share curated wardrobe collections and circular closet circles.
     </p>
     <div style="margin: 24px 0 16px;">
-      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
+      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
         View & Respond in Share Drobe →
       </a>
     </div>
-    <p style="color: #64748B; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #F0EFE9;">
+    <p style="color: #5A6B65; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #EFECE4;">
       Share Drobe is a circular closet network for minimalists. If you didn't expect this request, you can safely decline it in your dashboard.
     </p>
   </div>
@@ -134,23 +134,23 @@ export async function sendCircleJoinRequestEmail(
   <meta charset="utf-8">
   <title>New Circle Member Request</title>
 </head>
-<body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
-  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
-    <div style="display: inline-block; background-color: #9683B8; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
+<body style="margin: 0; padding: 24px 16px; background-color: #FAF7F2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #182C26;">
+  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(24, 44, 38, 0.06);">
+    <div style="display: inline-block; background-color: #C85A32; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
       Circle Access Request
     </div>
-    <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
+    <h1 style="color: #182C26; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       New member request for ${escapeHtml(circleName)}
     </h1>
-    <p style="color: #475467; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
+    <p style="color: #5A6B65; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
       Hi ${escapeHtml(adminName)}, <strong>${escapeHtml(requesterName)}</strong> has requested to join your circle <strong>"${escapeHtml(circleName)}"</strong>. As an admin, you can approve or decline their access.
     </p>
     <div style="margin: 24px 0 16px;">
-      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
+      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
         Review Request in Share Drobe →
       </a>
     </div>
-    <p style="color: #64748B; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #F0EFE9;">
+    <p style="color: #5A6B65; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #EFECE4;">
       Manage your circles and shared wardrobe permissions anytime inside Share Drobe.
     </p>
   </div>
@@ -218,23 +218,23 @@ export async function sendCircleAddedNotificationEmail(
   <meta charset="utf-8">
   <title>You've been added to ${escapeHtml(circleName)}</title>
 </head>
-<body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
-  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
-    <div style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
+<body style="margin: 0; padding: 24px 16px; background-color: #FAF7F2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #182C26;">
+  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(24, 44, 38, 0.06);">
+    <div style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
       Circle Member Welcome
     </div>
-    <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
+    <h1 style="color: #182C26; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       You're now in ${escapeHtml(circleName)}!
     </h1>
-    <p style="color: #475467; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
+    <p style="color: #5A6B65; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
       Hi ${escapeHtml(friendName)}, <strong>${escapeHtml(addedByName)}</strong> added you to the sharing circle <strong>${escapeHtml(circleName)}</strong> on <strong>Share Drobe</strong>. You can now browse shared garments, lend wardrobe items, and borrow circular collections.
     </p>
     <div style="margin: 24px 0 16px;">
-      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
+      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
         Explore Circle Wardrobe →
       </a>
     </div>
-    <p style="color: #64748B; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #F0EFE9;">
+    <p style="color: #5A6B65; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #EFECE4;">
       Manage your circles and shared wardrobe permissions anytime inside Share Drobe.
     </p>
   </div>
@@ -301,23 +301,23 @@ export async function sendReturnNudgeEmail(
   <meta charset="utf-8">
   <title>Friendly Closet Nudge: ${escapeHtml(itemTitle)}</title>
 </head>
-<body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
-  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
-    <div style="display: inline-block; background-color: #9683B8; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
+<body style="margin: 0; padding: 24px 16px; background-color: #FAF7F2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #182C26;">
+  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(24, 44, 38, 0.06);">
+    <div style="display: inline-block; background-color: #C85A32; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
       Closet Reminder 💌
     </div>
-    <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
+    <h1 style="color: #182C26; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       Psst... time for a closet reunion! ✨
     </h1>
-    <p style="color: #475467; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
+    <p style="color: #5A6B65; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
       Hey ${escapeHtml(borrowerName)}, <strong>${escapeHtml(ownerName)}</strong> sent a gentle, drama-free private nudge about <strong>"${escapeHtml(itemTitle)}"</strong>. Whenever you're done serving looks in it, their closet is ready to welcome it home!
     </p>
     <div style="margin: 24px 0 16px;">
-      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
+      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
         Open Share Drobe →
       </a>
     </div>
-    <p style="color: #64748B; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #F0EFE9;">
+    <p style="color: #5A6B65; font-size: 12px; line-height: 1.5; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #EFECE4;">
       Thanks for keeping the circle wardrobe spinning! (Sent privately so we didn't have to sound the public siren 🚨)
     </p>
   </div>
@@ -388,22 +388,22 @@ export async function sendBorrowRequestEmail(
   <meta charset="utf-8">
   <title>New Borrow Request: ${escapeHtml(itemTitle)}</title>
 </head>
-<body style="margin: 0; padding: 24px 16px; background-color: #FCFBF7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #121926;">
-  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E5E2D6; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(29, 42, 68, 0.04);">
-    <div style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
+<body style="margin: 0; padding: 24px 16px; background-color: #FAF7F2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #182C26;">
+  <div style="max-width: 460px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E6E0D4; border-radius: 24px; padding: 32px 24px; box-shadow: 0 4px 16px rgba(24, 44, 38, 0.06);">
+    <div style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px;">
       Borrow Request ✨
     </div>
-    <h1 style="color: #121926; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
+    <h1 style="color: #182C26; font-size: 20px; font-weight: 700; margin: 0 0 12px; line-height: 1.3;">
       ${escapeHtml(requesterName)} called dibs on "${escapeHtml(itemTitle)}"!
     </h1>
-    <p style="color: #475467; font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
+    <p style="color: #5A6B65; font-size: 14px; line-height: 1.6; margin: 0 0 16px;">
       Hi ${escapeHtml(ownerName)}, your friend <strong>${escapeHtml(requesterName)}</strong> in <strong>${escapeHtml(circleName)}</strong> wants to borrow <strong>"${escapeHtml(itemTitle)}"</strong>.
     </p>
-    <div style="background-color: #F0EFE9; border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px; color: #121926;">
+    <div style="background-color: #EFECE4; border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px; color: #182C26;">
       <strong>How long?</strong> "${escapeHtml(durationIntent)}"
     </div>
     <div style="margin: 24px 0 16px;">
-      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1D2A44; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
+      <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background-color: #1F4037; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 12px;">
         Approve or Decline in Share Drobe →
       </a>
     </div>

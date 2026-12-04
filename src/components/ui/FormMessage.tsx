@@ -19,14 +19,14 @@ export default function FormMessage({ tone, children, className }: FormMessagePr
       className={cn(
         "flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-xs font-semibold shadow-2xs",
         isError
-          ? "border-coral/30 bg-coral-soft text-coral"
-          : "border-accent/30 bg-accent-soft text-ink",
+          ? "border-sd-accent/30 bg-sd-accent-soft text-sd-accent-fg"
+          : "border-sd-success/30 bg-sd-success-soft text-sd-ink",
         className
       )}
     >
       <Icon
         aria-hidden
-        className={cn("mt-0.5 h-4 w-4 shrink-0", isError ? "text-coral" : "text-accent")}
+        className={cn("mt-0.5 h-4 w-4 shrink-0", isError ? "text-sd-accent" : "text-sd-success")}
       />
       <span className="leading-relaxed">{children}</span>
     </div>

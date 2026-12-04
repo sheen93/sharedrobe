@@ -762,8 +762,8 @@ export default function OutfitBuilderClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Top Navigation & Header */}
           <div className="flex items-center justify-between gap-2">
@@ -776,8 +776,8 @@ export default function OutfitBuilderClient({
               <span>Back</span>
             </Link>
 
-            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-accent">
-              <Sparkles className="h-3.5 w-3.5" />
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-sd-accent/20 bg-sd-accent-soft px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-sd-accent-fg">
+              <Sparkles className="h-3.5 w-3.5 text-sd-accent" />
               Lookbook Studio
             </span>
           </div>
@@ -848,8 +848,8 @@ export default function OutfitBuilderClient({
                 className={cn(
                   "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]",
                   outfitType === "lookbook"
-                    ? "bg-accent text-white shadow-card"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-sd-accent text-white shadow-card"
+                    : "text-sd-ink-muted hover:text-sd-ink"
                 )}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -865,8 +865,8 @@ export default function OutfitBuilderClient({
                 className={cn(
                   "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition active:scale-[0.98]",
                   outfitType === "trip"
-                    ? "bg-ink text-white shadow-card"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-sd-primary text-sd-primary-fg shadow-card"
+                    : "text-sd-ink-muted hover:text-sd-ink"
                 )}
               >
                 <Luggage className="h-3.5 w-3.5 shrink-0" />
@@ -880,8 +880,8 @@ export default function OutfitBuilderClient({
                   className={cn(
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-2xs",
                     outfitType === "trip"
-                      ? "bg-ink text-white"
-                      : "bg-accent-soft text-accent"
+                      ? "bg-sd-primary text-sd-primary-fg"
+                      : "bg-sd-accent-soft text-sd-accent-fg"
                   )}
                 >
                   {outfitType === "trip" ? (
@@ -912,7 +912,7 @@ export default function OutfitBuilderClient({
                     <button
                       type="button"
                       onClick={handleSurpriseMe}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-accent/25 bg-accent-soft px-2.5 text-[11px] font-bold whitespace-nowrap text-accent transition hover:bg-accent hover:text-white active:scale-95"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-sd-accent/25 bg-sd-accent-soft px-2.5 text-[11px] font-bold whitespace-nowrap text-sd-accent-fg transition hover:bg-sd-accent hover:text-white active:scale-95"
                       title="Generate a surprise outfit from your wardrobe"
                     >
                       <Dices className="h-3.5 w-3.5 shrink-0" />
@@ -935,7 +935,7 @@ export default function OutfitBuilderClient({
 
             {selectedItems.length === 0 ? (
               <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-surface-subtle/60 px-4 py-7 text-center">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sd-accent-soft text-sd-accent-fg">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <p className="mt-2.5 font-display text-sm font-bold text-ink">
@@ -1016,13 +1016,13 @@ export default function OutfitBuilderClient({
                 disabled={selectedItems.length === 0 || isPending}
                 onClick={handleOpenSaveModal}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-bold text-white shadow-card transition active:scale-95",
+                  "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-bold text-sd-primary-fg shadow-card transition active:scale-95",
                   selectedItems.length > 0
-                    ? "bg-ink hover:bg-ink-hover"
-                    : "cursor-not-allowed bg-ink/35"
+                    ? "bg-sd-primary hover:bg-sd-primary-hover"
+                    : "cursor-not-allowed bg-sd-primary/35"
                 )}
               >
-                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                <Sparkles className="h-3.5 w-3.5 text-sd-accent" />
                 <span>
                   {outfitType === "trip" ? "Save Trip List" : "Save Lookbook"}
                 </span>
@@ -1215,7 +1215,7 @@ export default function OutfitBuilderClient({
 
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-accent">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-sd-accent-soft px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-sd-accent-fg">
                     {outfitType === "trip" ? (
                       <>
                         <Luggage className="h-3 w-3" />
@@ -1412,7 +1412,7 @@ export default function OutfitBuilderClient({
                         visibilityMode === "circle_public" &&
                         circles.length === 0)
                     }
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-sd-primary px-5 py-2.5 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                   >
                     {outfitType === "trip" ? (
                       <Luggage className="h-3.5 w-3.5 text-accent" />

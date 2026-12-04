@@ -108,12 +108,12 @@ export default function ShareItemModal({
       role="dialog"
       aria-modal="true"
       aria-label="Share garment to circles"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sd-ink/45 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-150"
     >
-      <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)] animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-sd-border bg-sd-canvas shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.28)] animate-in fade-in zoom-in-95 duration-200">
         {/* Mobile drag handle pill */}
         <div
-          className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
+          className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-sd-border-strong sm:hidden"
           aria-hidden="true"
         />
 
@@ -127,7 +127,7 @@ export default function ShareItemModal({
                 type="button"
                 onClick={handleClose}
                 disabled={isPending}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted shadow-card transition hover:border-hairline-strong hover:text-ink active:scale-95 disabled:opacity-50"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sd-border bg-sd-surface text-sd-ink-muted shadow-card transition hover:border-sd-border-strong hover:text-sd-ink active:scale-95 disabled:opacity-50"
                 aria-label="Close modal"
                 title="Close modal"
               >
@@ -140,8 +140,8 @@ export default function ShareItemModal({
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto px-5 pt-3.5 pb-4 space-y-4 custom-scroll">
           {/* Item Preview Card */}
-          <div className="flex items-center gap-3.5 rounded-[20px] border border-hairline bg-surface p-3 shadow-card">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle">
+          <div className="flex items-center gap-3.5 rounded-[20px] border border-sd-border bg-sd-surface p-3 shadow-card">
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-sd-border bg-sd-subtle">
               <GarmentImage
                 src={item.image_url}
                 alt={item.title}
@@ -149,15 +149,15 @@ export default function ShareItemModal({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="truncate font-display text-sm font-bold text-ink">
+              <h4 className="truncate font-display text-sm font-bold text-sd-ink">
                 {item.title}
               </h4>
               <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                <span className="rounded-lg bg-surface-subtle px-2 py-0.5 font-mono text-[9px] font-bold text-ink border border-hairline">
+                <span className="rounded-lg bg-sd-subtle px-2 py-0.5 font-mono text-[9px] font-bold text-sd-ink border border-sd-border">
                   {item.category}
                 </span>
                 {item.tags && item.tags.length > 0 && (
-                  <span className="truncate text-[10px] font-medium text-ink-muted">
+                  <span className="truncate text-[10px] font-medium text-sd-ink-muted">
                     #{item.tags.join(" #")}
                   </span>
                 )}
@@ -168,34 +168,34 @@ export default function ShareItemModal({
           {errorMessage && <FormMessage tone="error">{errorMessage}</FormMessage>}
 
           {/* Circles Checklist Card */}
-          <div className="rounded-[20px] border border-hairline bg-surface p-4 shadow-card">
+          <div className="rounded-[20px] border border-sd-border bg-sd-surface p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-sd-ink-muted">
                 SELECT CIRCLES TO SHARE WITH
               </span>
               {circles.length > 0 && (
-                <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
+                <span className="rounded-md bg-sd-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-sd-accent-fg">
                   {circles.length} Available
                 </span>
               )}
             </div>
 
             {isLoadingCircles ? (
-              <div className="flex flex-col items-center justify-center py-8 text-ink-muted">
-                <Loader2 className="h-5 w-5 animate-spin text-accent" />
+              <div className="flex flex-col items-center justify-center py-8 text-sd-ink-muted">
+                <Loader2 className="h-5 w-5 animate-spin text-sd-accent" />
                 <span className="mt-2 text-xs font-medium">
                   Loading your circles...
                 </span>
               </div>
             ) : circles.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-hairline-strong bg-surface-subtle p-6 text-center">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface text-accent shadow-card">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-sd-border-strong bg-sd-subtle p-6 text-center">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sd-surface text-sd-accent shadow-card">
                   <FolderArchive className="h-5 w-5" />
                 </div>
-                <h5 className="mt-3 font-display text-sm font-bold text-ink">
+                <h5 className="mt-3 font-display text-sm font-bold text-sd-ink">
                   No circles joined yet
                 </h5>
-                <p className="mt-1 text-[11px] text-ink-muted max-w-xs">
+                <p className="mt-1 text-[11px] text-sd-ink-muted max-w-xs">
                   You must be an approved member of at least one circle in
                   ShareDrobe before you can share wardrobe items.
                 </p>
@@ -205,7 +205,7 @@ export default function ShareItemModal({
                     handleClose();
                     router.push("/sharedrobe");
                   }}
-                  className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                  className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-4 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                 >
                   <span>Go to ShareDrobe</span>
                   <ArrowRight size={13} />
@@ -226,36 +226,36 @@ export default function ShareItemModal({
                       className={cn(
                         "w-full min-h-[52px] flex items-center justify-between p-3 rounded-2xl border text-left transition",
                         isAlready
-                          ? "border-hairline bg-surface-subtle/60 cursor-default opacity-80"
+                          ? "border-sd-border bg-sd-subtle/60 cursor-default opacity-80"
                           : isSelected
-                          ? "border-ink bg-accent-soft/60 shadow-card ring-1 ring-ink"
-                          : "border-hairline bg-surface-subtle hover:border-accent/60 hover:bg-surface active:scale-[0.99]"
+                          ? "border-sd-primary bg-sd-accent-soft/60 shadow-card ring-1 ring-sd-primary"
+                          : "border-sd-border bg-sd-subtle hover:border-sd-accent/60 hover:bg-sd-surface active:scale-[0.99]"
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="shrink-0 text-ink">
+                        <div className="shrink-0 text-sd-ink">
                           {isAlready ? (
-                            <div className="flex h-5 w-5 items-center justify-center rounded-md bg-sage-soft text-sage border border-sage/30">
+                            <div className="flex h-5 w-5 items-center justify-center rounded-md bg-sd-success-soft text-sd-success border border-sd-success/30">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                           ) : isSelected ? (
-                            <CheckSquare className="h-5 w-5 text-ink" />
+                            <CheckSquare className="h-5 w-5 text-sd-primary" />
                           ) : (
-                            <Square className="h-5 w-5 text-hairline-strong" />
+                            <Square className="h-5 w-5 text-sd-border-strong" />
                           )}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="text-xs font-bold text-ink truncate">
+                            <p className="text-xs font-bold text-sd-ink truncate">
                               {c.name}
                             </p>
                             {c.role === "admin" && (
-                              <span className="font-mono text-[8px] rounded-md bg-accent-soft px-1.5 py-0.5 font-bold text-accent">
+                              <span className="font-mono text-[8px] rounded-md bg-sd-accent-soft px-1.5 py-0.5 font-bold text-sd-accent-fg">
                                 Admin
                               </span>
                             )}
                           </div>
-                          <p className="text-[10px] text-ink-muted truncate">
+                          <p className="text-[10px] text-sd-ink-muted truncate">
                             {c.memberCount}{" "}
                             {c.memberCount === 1 ? "Member" : "Members"}
                           </p>
@@ -264,11 +264,11 @@ export default function ShareItemModal({
 
                       <div className="shrink-0 ml-2">
                         {isAlready ? (
-                          <span className="rounded-lg bg-sage-soft border border-sage/30 px-2 py-0.5 font-mono text-[9px] font-bold text-sage">
+                          <span className="rounded-lg bg-sd-success-soft border border-sd-success/30 px-2 py-0.5 font-mono text-[9px] font-bold text-sd-success">
                             Shared
                           </span>
                         ) : isSelected ? (
-                          <span className="rounded-lg bg-ink px-2 py-0.5 font-mono text-[9px] font-bold text-white">
+                          <span className="rounded-lg bg-sd-primary px-2 py-0.5 font-mono text-[9px] font-bold text-sd-primary-fg">
                             Selected
                           </span>
                         ) : null}
@@ -282,12 +282,12 @@ export default function ShareItemModal({
         </div>
 
         {/* Modal Action Buttons */}
-        <div className="flex items-center gap-2.5 border-t border-hairline bg-canvas px-5 pt-3 pb-safe">
+        <div className="flex items-center gap-2.5 border-t border-sd-border bg-sd-canvas px-5 pt-3 pb-safe">
           <button
             type="button"
             onClick={handleClose}
             disabled={isPending}
-            className="min-h-[44px] flex-1 rounded-2xl border border-hairline bg-surface py-2.5 text-xs font-bold text-ink-secondary shadow-card transition hover:border-hairline-strong hover:text-ink active:scale-[0.985] disabled:opacity-50"
+            className="min-h-[44px] flex-1 rounded-2xl border border-sd-border bg-sd-surface py-2.5 text-xs font-bold text-sd-ink-muted shadow-card transition hover:border-sd-border-strong hover:text-sd-ink active:scale-[0.985] disabled:opacity-50"
           >
             Cancel
           </button>
@@ -295,7 +295,7 @@ export default function ShareItemModal({
             type="button"
             disabled={isPending || newlySelectedCount === 0}
             onClick={handleShareSubmit}
-            className="min-h-[44px] flex-[1.5] flex items-center justify-center gap-1.5 rounded-2xl bg-ink py-2.5 px-4 text-xs font-bold text-white shadow-editorial transition hover:bg-ink-hover active:scale-[0.985] disabled:opacity-45"
+            className="min-h-[44px] flex-[1.5] flex items-center justify-center gap-1.5 rounded-2xl bg-sd-primary py-2.5 px-4 text-xs font-bold text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-[0.985] disabled:opacity-45"
           >
             {isPending ? (
               <>

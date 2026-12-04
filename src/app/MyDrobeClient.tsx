@@ -162,11 +162,11 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
       }}
       className={cn(
         gridCols === 3 ? "garment-card-cv-compact" : "garment-card-cv",
-        "group relative flex flex-col overflow-hidden rounded-[20px] border bg-surface shadow-card transition hover:shadow-editorial",
+        "group relative flex flex-col overflow-hidden rounded-[20px] border bg-sd-surface shadow-card transition hover:shadow-editorial",
         isSelectMode ? "cursor-pointer" : "",
         isSelected
-          ? "border-ink bg-accent-soft/20 ring-2 ring-accent/35"
-          : "border-hairline hover:border-hairline-strong"
+          ? "border-sd-primary bg-sd-accent-soft/20 ring-2 ring-sd-accent/35"
+          : "border-sd-border hover:border-sd-border-strong"
       )}
     >
       {/* Select Mode Checkbox Overlay */}
@@ -176,8 +176,8 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
             className={cn(
               "flex h-5 w-5 items-center justify-center rounded-md border shadow-xs transition",
               isSelected
-                ? "border-ink bg-ink text-white"
-                : "border-hairline-strong bg-surface/95 text-transparent"
+                ? "border-sd-primary bg-sd-primary text-sd-primary-fg"
+                : "border-sd-border-strong bg-sd-surface/95 text-transparent"
             )}
           >
             <Check size={12} strokeWidth={3} />
@@ -196,7 +196,7 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
         }}
         className="flex flex-1 flex-col focus:outline-hidden"
       >
-        <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-subtle">
+        <div className="relative aspect-[3/4] w-full overflow-hidden bg-sd-subtle">
           <GarmentImage
             src={item.image_url}
             alt={item.title}
@@ -215,8 +215,8 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
                     ? "px-1 py-0.5 text-[8px]"
                     : "px-1.5 py-0.5 text-[9px]",
                   item.status === "Lent Out"
-                    ? "border border-accent bg-accent/95 text-white"
-                    : "border border-amber-400 bg-amber-500/95 text-white"
+                    ? "border border-sd-accent bg-sd-accent/95 text-white"
+                    : "border border-sd-accent/30 bg-sd-accent-soft text-sd-accent-fg"
                 )}
               >
                 {item.status === "Lent Out"
@@ -234,7 +234,7 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
 
           <div
             className={cn(
-              "absolute top-1.5 right-1.5 rounded-lg border border-hairline bg-surface/92 font-mono font-bold text-ink-primary shadow-2xs",
+              "absolute top-1.5 right-1.5 rounded-lg border border-sd-border bg-sd-surface/92 font-mono font-bold text-sd-ink shadow-2xs",
               gridCols === 3
                 ? "px-1 py-0.5 text-[8px]"
                 : "px-1.5 py-0.5 text-[10px]"
@@ -248,14 +248,14 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
           <div className="flex items-center justify-between gap-1">
             <h3
               className={cn(
-                "truncate font-bold text-ink-primary transition-colors group-hover:text-accent",
+                "truncate font-bold text-sd-ink transition-colors group-hover:text-sd-accent",
                 gridCols === 3 ? "text-[11px]" : "text-xs"
               )}
             >
               {item.title}
             </h3>
             {item.size && (
-              <span className="shrink-0 rounded-md border border-hairline bg-surface-subtle px-1 py-0.5 font-mono text-[8px] font-bold text-ink-primary">
+              <span className="shrink-0 rounded-md border border-sd-border bg-sd-subtle px-1 py-0.5 font-mono text-[8px] font-bold text-sd-ink">
                 {item.size}
               </span>
             )}
@@ -265,7 +265,7 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
               {item.tags.slice(0, gridCols === 3 ? 1 : 2).map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
+                  className="inline-flex items-center gap-0.5 rounded-md border border-sd-border bg-sd-subtle px-1.5 py-0.5 font-mono text-[8px] text-sd-ink-muted"
                 >
                   <Tag size={7} /> #{tag}
                 </span>
@@ -277,8 +277,8 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
 
       {/* Share to Circle Trigger, Native Share via..., & Status */}
       <div className={cn(gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0")}>
-        <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-hairline pt-1.5">
-          <span className="max-w-[54px] truncate font-mono text-[9px] text-ink-muted">
+        <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-sd-border pt-1.5">
+          <span className="max-w-[54px] truncate font-mono text-[9px] text-sd-ink-muted">
             {item.sharedCirclesCount && item.sharedCirclesCount > 0
               ? gridCols === 3
                 ? `${item.sharedCirclesCount} cir.`
@@ -296,7 +296,7 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
                 onShareNative(item.title, item.id);
               }}
               className={cn(
-                "flex items-center justify-center rounded-lg border border-hairline bg-surface-subtle font-bold text-ink-primary shadow-2xs transition hover:border-ink hover:bg-surface active:scale-95",
+                "flex items-center justify-center rounded-lg border border-sd-border bg-sd-subtle font-bold text-sd-ink shadow-2xs transition hover:border-sd-primary hover:bg-sd-surface active:scale-95",
                 gridCols === 3
                   ? "h-6 w-6 p-0 text-[9px]"
                   : "px-2 py-1 text-[10px] gap-1"
@@ -315,7 +315,7 @@ const ClosetGarmentCard = React.memo(function ClosetGarmentCard({
                 onOpenShare(item);
               }}
               className={cn(
-                "flex items-center justify-center rounded-lg border border-hairline bg-surface font-bold text-ink-primary shadow-2xs transition hover:border-ink hover:bg-ink hover:text-white active:scale-95",
+                "flex items-center justify-center rounded-lg border border-sd-border bg-sd-surface font-bold text-sd-ink shadow-2xs transition hover:border-sd-primary hover:bg-sd-primary hover:text-sd-primary-fg active:scale-95",
                 gridCols === 3
                   ? "h-6 w-6 p-0 text-[9px]"
                   : "px-2 py-1 text-[10px] gap-1"
@@ -351,7 +351,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
     <div
       className={cn(
         gridCols === 3 ? "garment-card-cv-compact" : "garment-card-cv",
-        "group relative flex flex-col overflow-hidden rounded-[20px] border border-hairline bg-surface shadow-card transition hover:border-hairline-strong hover:shadow-editorial"
+        "group relative flex flex-col overflow-hidden rounded-[20px] border border-sd-border bg-sd-surface shadow-card transition hover:border-sd-border-strong hover:shadow-editorial"
       )}
     >
       <Link
@@ -359,7 +359,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
         prefetch={false}
         className="flex flex-1 flex-col focus:outline-hidden"
       >
-        <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-subtle">
+        <div className="relative aspect-[3/4] w-full overflow-hidden bg-sd-subtle">
           <GarmentImage
             src={w.item.image_url}
             alt={w.item.title}
@@ -379,7 +379,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
             aria-label={`Remove ${w.item.title} from wishlist`}
             title="Remove from wishlist"
             className={cn(
-              "absolute z-10 flex items-center justify-center rounded-full bg-surface/95 text-coral shadow-card transition hover:bg-coral-soft active:scale-90",
+              "absolute z-10 flex items-center justify-center rounded-full bg-sd-surface/95 text-sd-accent shadow-card transition hover:bg-sd-accent-soft active:scale-90",
               gridCols === 3
                 ? "top-1.5 right-1.5 h-6 w-6"
                 : "top-2 right-2 h-8 w-8"
@@ -387,7 +387,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
           >
             <Heart
               className={cn(
-                "fill-coral text-coral",
+                "fill-sd-accent text-sd-accent",
                 gridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5"
               )}
             />
@@ -396,7 +396,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
           {/* Category Pill Top-Left */}
           <div
             className={cn(
-              "absolute top-1.5 left-1.5 rounded-lg border border-hairline bg-surface/92 font-mono font-bold text-ink-primary shadow-2xs",
+              "absolute top-1.5 left-1.5 rounded-lg border border-sd-border bg-sd-surface/92 font-mono font-bold text-sd-ink shadow-2xs",
               gridCols === 3
                 ? "px-1 py-0.5 text-[8px]"
                 : "px-1.5 py-0.5 text-[10px]"
@@ -410,21 +410,21 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
           <div className="flex items-center justify-between gap-1">
             <h3
               className={cn(
-                "truncate font-bold text-ink-primary transition-colors group-hover:text-accent",
+                "truncate font-bold text-sd-ink transition-colors group-hover:text-sd-accent",
                 gridCols === 3 ? "text-[11px]" : "text-xs"
               )}
             >
               {w.item.title}
             </h3>
             {w.item.size && (
-              <span className="shrink-0 rounded-md border border-hairline bg-surface-subtle px-1 py-0.5 font-mono text-[8px] font-bold text-ink-primary">
+              <span className="shrink-0 rounded-md border border-sd-border bg-sd-subtle px-1 py-0.5 font-mono text-[8px] font-bold text-sd-ink">
                 {w.item.size}
               </span>
             )}
           </div>
           <p
             className={cn(
-              "mt-0.5 truncate font-medium text-ink-muted",
+              "mt-0.5 truncate font-medium text-sd-ink-muted",
               gridCols === 3 ? "text-[9px]" : "text-[10px]"
             )}
           >
@@ -436,7 +436,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
               {w.item.tags.slice(0, gridCols === 3 ? 1 : 2).map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-0.5 rounded-md border border-hairline bg-surface-subtle px-1.5 py-0.5 font-mono text-[8px] text-ink-muted"
+                  className="inline-flex items-center gap-0.5 rounded-md border border-sd-border bg-sd-subtle px-1.5 py-0.5 font-mono text-[8px] text-sd-ink-muted"
                 >
                   <Tag size={7} /> #{tag}
                 </span>
@@ -448,12 +448,12 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
 
       {/* Card Action: View Garment */}
       <div className={cn(gridCols === 3 ? "p-2 pt-0" : "p-3 pt-0")}>
-        <div className="mt-1.5 flex items-center justify-between border-t border-hairline pt-1.5">
+        <div className="mt-1.5 flex items-center justify-between border-t border-sd-border pt-1.5">
           <span
             className={cn(
               "rounded-md font-mono font-bold",
               gridCols === 3 ? "text-[8px]" : "text-[9px]",
-              w.item.status === "Available" ? "text-sage" : "text-amber-600"
+              w.item.status === "Available" ? "text-sd-success" : "text-sd-accent-fg"
             )}
           >
             {w.item.status === "Available" ? "Available" : w.item.status}
@@ -466,7 +466,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
                 e.stopPropagation();
                 onShareNative(w.item.title, w.item.id);
               }}
-              className="flex h-6 w-6 items-center justify-center rounded-lg border border-hairline bg-surface-subtle text-ink-primary shadow-2xs transition hover:bg-surface active:scale-95"
+              className="flex h-6 w-6 items-center justify-center rounded-lg border border-sd-border bg-sd-subtle text-sd-ink shadow-2xs transition hover:bg-sd-surface active:scale-95"
               title="Share via..."
             >
               <Share2 size={10} strokeWidth={2.5} />
@@ -475,7 +475,7 @@ const WishlistGarmentCard = React.memo(function WishlistGarmentCard({
               href={`/items/${w.item.id}?from=/`}
               prefetch={false}
               className={cn(
-                "flex items-center justify-center rounded-lg bg-ink font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95",
+                "flex items-center justify-center rounded-lg bg-sd-primary font-bold text-sd-primary-fg shadow-2xs transition hover:bg-sd-primary-hover active:scale-95",
                 gridCols === 3
                   ? "h-6 px-1.5 text-[8px]"
                   : "gap-1 px-2 py-1 text-[9px]"
@@ -937,9 +937,9 @@ export default function MyDrobeClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
       {/* Responsive App Shell: Full-width on mobile devices, centered card on desktops */}
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Screen Header */}
           <ScreenHeader
@@ -950,7 +950,7 @@ export default function MyDrobeClient({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(true)}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sd-primary text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-95"
                   title="Add clothing to wardrobe"
                   aria-label="Add clothing to wardrobe"
                 >
@@ -959,7 +959,7 @@ export default function MyDrobeClient({
               ) : (
                 <Link
                   href="/sharedrobe"
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-white shadow-editorial transition hover:brightness-95 active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sd-accent text-white shadow-editorial transition hover:brightness-95 active:scale-95"
                   title="Explore Circles"
                   aria-label="Explore Circles"
                 >
@@ -975,10 +975,10 @@ export default function MyDrobeClient({
               {overdueItems.map((overdue) => (
                 <div
                   key={overdue.id}
-                  className="flex flex-col justify-between gap-2.5 rounded-[20px] border border-accent/45 bg-surface/95 p-3.5 shadow-editorial backdrop-blur-md animate-in slide-in-from-top-2 duration-200 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2.5 rounded-[20px] border border-sd-accent/45 bg-sd-surface/95 p-3.5 shadow-editorial backdrop-blur-md animate-in slide-in-from-top-2 duration-200 sm:flex-row sm:items-center"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface-subtle shadow-2xs">
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-sd-border bg-sd-subtle shadow-2xs">
                       <GarmentImage
                         src={overdue.imageUrl}
                         alt={overdue.title}
@@ -987,18 +987,18 @@ export default function MyDrobeClient({
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-accent">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-sd-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-sd-accent-fg">
                           <Clock className="h-2.5 w-2.5" />
                           Lent {overdue.daysLent}d ago
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-xs font-bold text-ink-primary">
+                      <p className="mt-0.5 truncate text-xs font-bold text-sd-ink">
                         Did{" "}
-                        <span className="font-extrabold text-ink">
+                        <span className="font-extrabold text-sd-ink">
                           {overdue.borrowerName}
                         </span>{" "}
                         return your{" "}
-                        <span className="font-extrabold text-accent">
+                        <span className="font-extrabold text-sd-accent">
                           {overdue.title}
                         </span>{" "}
                         yet?
@@ -1013,9 +1013,9 @@ export default function MyDrobeClient({
                         activeNudgeActionId === `resolve-${overdue.id}`
                       }
                       onClick={() => handleResolveOverdue(overdue)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-sd-primary px-3 py-1.5 text-xs font-bold text-sd-primary-fg shadow-2xs transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                     >
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <Check className="h-3.5 w-3.5 text-sd-primary-fg" />
                       <span>Resolve</span>
                     </button>
 
@@ -1023,9 +1023,9 @@ export default function MyDrobeClient({
                       type="button"
                       disabled={activeNudgeActionId === `nudge-${overdue.id}`}
                       onClick={() => handleNudgeOverdue(overdue)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent shadow-2xs transition hover:bg-accent/15 active:scale-95 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-sd-accent/35 bg-sd-accent-soft px-3 py-1.5 text-xs font-bold text-sd-accent-fg shadow-2xs transition hover:bg-sd-accent/15 active:scale-95 disabled:opacity-50"
                     >
-                      <Send className="h-3 w-3 text-accent" />
+                      <Send className="h-3 w-3 text-sd-accent" />
                       <span>Nudge</span>
                     </button>
                   </div>
@@ -1048,15 +1048,15 @@ export default function MyDrobeClient({
           )}
 
           {/* Segmented Control: My Closet vs. Private Wishlist */}
-          <div className="mt-3.5 grid grid-cols-2 rounded-2xl border border-hairline bg-surface-subtle p-1 text-xs font-bold">
+          <div className="mt-3.5 grid grid-cols-2 rounded-2xl border border-sd-border bg-sd-subtle p-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab("closet")}
               className={cn(
                 "flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 transition active:scale-[0.98]",
                 activeTab === "closet"
-                  ? "bg-ink text-white shadow-card"
-                  : "text-ink-muted hover:text-ink-primary"
+                  ? "bg-sd-primary text-sd-primary-fg shadow-card"
+                  : "text-sd-ink-muted hover:text-sd-ink"
               )}
             >
               <Shirt className="h-3.5 w-3.5" />
@@ -1068,19 +1068,19 @@ export default function MyDrobeClient({
               className={cn(
                 "flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl py-2 transition active:scale-[0.98]",
                 activeTab === "wishlist"
-                  ? "bg-ink text-white shadow-card"
-                  : "text-ink-muted hover:text-ink-primary"
+                  ? "bg-sd-primary text-sd-primary-fg shadow-card"
+                  : "text-sd-ink-muted hover:text-sd-ink"
               )}
             >
-              <Heart className="h-3.5 w-3.5 fill-coral text-coral" />
+              <Heart className="h-3.5 w-3.5 fill-sd-accent text-sd-accent" />
               <span>Wishlist ({wishlistItems.length}) ✨</span>
             </button>
           </div>
 
           {/* Success toast / feedback banner */}
           {shareFeedback && (
-            <div className="mt-3 flex items-center gap-2 rounded-2xl border border-sage/30 bg-sage-soft p-3 text-xs font-semibold text-sage animate-in fade-in duration-200">
-              <Check className="h-4 w-4 shrink-0 text-sage" />
+            <div className="mt-3 flex items-center gap-2 rounded-2xl border border-sd-success/30 bg-sd-success-soft p-3 text-xs font-semibold text-sd-success animate-in fade-in duration-200">
+              <Check className="h-4 w-4 shrink-0 text-sd-success" />
               <span>{shareFeedback}</span>
             </div>
           )}
@@ -1103,8 +1103,8 @@ export default function MyDrobeClient({
                   className={cn(
                     "min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold tracking-tight transition active:scale-95",
                     isActive
-                      ? "bg-ink text-white shadow-card"
-                      : "border border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink-primary"
+                      ? "bg-sd-primary text-sd-primary-fg shadow-card"
+                      : "border border-sd-border bg-sd-surface text-sd-ink-muted hover:border-sd-border-strong hover:text-sd-ink"
                   )}
                 >
                   {cat}
@@ -1154,13 +1154,13 @@ export default function MyDrobeClient({
 
           {/* Quick Actions Bar (Closet tab: Fit Roulette + Select Mode) */}
           {activeTab === "closet" && items.length > 0 && (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface-subtle/85 px-2.5 py-2">
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-sd-border bg-sd-subtle/85 px-2.5 py-2">
               <div className="flex items-center gap-1.5">
                 {!isSelectMode && (
                   <button
                     type="button"
                     onClick={() => setIsRouletteOpen(true)}
-                    className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent shadow-2xs transition hover:bg-accent/15 active:scale-95"
+                    className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-sd-accent/25 bg-sd-accent-soft px-3 py-1.5 text-xs font-bold text-sd-accent-fg shadow-2xs transition hover:bg-sd-accent/15 active:scale-95"
                   >
                     <Dices size={14} />
                     <span>Fit Roulette 🎲</span>
@@ -1176,13 +1176,13 @@ export default function MyDrobeClient({
                   className={cn(
                     "flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-2xs transition active:scale-95",
                     isSelectMode
-                      ? "border border-coral/35 bg-coral-soft text-coral"
-                      : "border border-hairline bg-surface text-ink-primary hover:border-hairline-strong"
+                      ? "border border-sd-accent/35 bg-sd-accent-soft text-sd-accent-fg"
+                      : "border border-sd-border bg-sd-surface text-sd-ink hover:border-sd-border-strong"
                   )}
                 >
                   <CheckSquare
                     size={13}
-                    className={isSelectMode ? "text-coral" : "text-accent"}
+                    className="text-sd-accent"
                   />
                   <span>{isSelectMode ? "Exit Select Mode" : "Select Mode"}</span>
                 </button>
@@ -1193,19 +1193,19 @@ export default function MyDrobeClient({
                   <button
                     type="button"
                     onClick={handleSelectAllToggle}
-                    className="min-h-[34px] rounded-xl border border-hairline bg-surface px-2.5 py-1 text-[11px] font-bold text-ink-primary transition hover:border-hairline-strong"
+                    className="min-h-[34px] rounded-xl border border-sd-border bg-sd-surface px-2.5 py-1 text-[11px] font-bold text-sd-ink transition hover:border-sd-border-strong"
                   >
                     {selectedItemIds.length === filteredItems.length &&
                     filteredItems.length > 0
                       ? "Deselect All"
                       : "Select All"}
                   </button>
-                  <span className="font-mono text-xs font-extrabold text-accent">
+                  <span className="font-mono text-xs font-extrabold text-sd-accent">
                     {selectedItemIds.length} selected
                   </span>
                 </div>
               ) : (
-                <span className="truncate text-[11px] font-medium text-ink-muted">
+                <span className="truncate text-[11px] font-medium text-sd-ink-muted">
                   Spin or batch
                 </span>
               )}
@@ -1214,8 +1214,8 @@ export default function MyDrobeClient({
 
           {/* Bulk feedback notification banner */}
           {bulkFeedback && (
-            <div className="mb-3 flex items-center gap-2 rounded-2xl border border-sage/30 bg-sage-soft p-3 text-xs font-semibold text-sage animate-in fade-in duration-200">
-              <Check className="h-4 w-4 shrink-0 text-sage" />
+            <div className="mb-3 flex items-center gap-2 rounded-2xl border border-sd-success/30 bg-sd-success-soft p-3 text-xs font-semibold text-sd-success animate-in fade-in duration-200">
+              <Check className="h-4 w-4 shrink-0 text-sd-success" />
               <span>{bulkFeedback}</span>
             </div>
           )}
@@ -1224,11 +1224,11 @@ export default function MyDrobeClient({
           <div className="flex-1">
             {activeTab === "closet" ? (
               filteredItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-hairline-strong bg-surface px-4 py-8 text-center shadow-card">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent shadow-2xs">
+                <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-sd-border-strong bg-sd-surface px-4 py-8 text-center shadow-card">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sd-accent-soft text-sd-accent shadow-2xs">
                     <Shirt className="h-6 w-6 stroke-[2]" />
                   </div>
-                  <h3 className="mt-3 font-display text-base font-bold text-ink-primary">
+                  <h3 className="mt-3 font-display text-base font-bold text-sd-ink">
                     {items.length === 0
                       ? "Your closet is ready for its first drop ✨"
                       : searchQuery.trim()
@@ -1237,7 +1237,7 @@ export default function MyDrobeClient({
                       ? "No pieces match your sizes"
                       : `No matching items found`}
                   </h3>
-                  <p className="mt-1 max-w-xs text-xs text-ink-muted">
+                  <p className="mt-1 max-w-xs text-xs text-sd-ink-muted">
                     {items.length === 0
                       ? "Tap the + button above to upload garments to your personal wardrobe."
                       : searchQuery.trim()
@@ -1250,7 +1250,7 @@ export default function MyDrobeClient({
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-4 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                     >
                       <RotateCcw size={13} />
                       <span>Clear Search</span>
@@ -1268,16 +1268,16 @@ export default function MyDrobeClient({
                             );
                           } catch {}
                         }}
-                        className="flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-4 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                       >
                         <RotateCcw size={13} />
                         <span>Turn Off &apos;My Size Only&apos;</span>
                       </button>
                       <Link
                         href="/profile"
-                        className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-hairline bg-surface-subtle px-3.5 py-2 text-xs font-bold text-ink-primary shadow-2xs transition hover:border-hairline-strong active:scale-95"
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-sd-border bg-sd-subtle px-3.5 py-2 text-xs font-bold text-sd-ink shadow-2xs transition hover:border-sd-border-strong active:scale-95"
                       >
-                        <User size={13} className="text-accent" />
+                        <User size={13} className="text-sd-accent" />
                         <span>Update Sizes in Profile →</span>
                       </Link>
                     </div>
@@ -1288,7 +1288,7 @@ export default function MyDrobeClient({
                         setFilters(DEFAULT_GARMENT_FILTERS);
                         setSearchQuery("");
                       }}
-                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-4 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                     >
                       <RotateCcw size={13} />
                       <span>Reset All Filters</span>
@@ -1297,7 +1297,7 @@ export default function MyDrobeClient({
                     <button
                       type="button"
                       onClick={() => setIsModalOpen(true)}
-                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
+                      className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-95"
                     >
                       <Plus size={14} /> Add Item
                     </button>
@@ -1327,11 +1327,11 @@ export default function MyDrobeClient({
               )
             ) : /* WISHLIST TAB VIEW */
             filteredWishlistItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-hairline-strong bg-surface p-8 text-center shadow-card">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-coral-soft text-coral shadow-2xs">
-                  <Heart className="h-6 w-6 fill-coral/25 stroke-[2]" />
+              <div className="flex flex-col items-center justify-center rounded-[22px] border border-dashed border-sd-border-strong bg-sd-surface p-8 text-center shadow-card">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sd-accent-soft text-sd-accent shadow-2xs">
+                  <Heart className="h-6 w-6 fill-sd-accent/25 stroke-[2]" />
                 </div>
-                <h3 className="mt-3 font-display text-base font-bold text-ink-primary">
+                <h3 className="mt-3 font-display text-base font-bold text-sd-ink">
                   {wishlistItems.length === 0
                     ? "Your wishlist is empty"
                     : searchQuery.trim()
@@ -1340,7 +1340,7 @@ export default function MyDrobeClient({
                     ? "No wishlisted pieces match your sizes"
                     : "No matching wishlist items"}
                 </h3>
-                <p className="mt-1 max-w-xs text-xs text-ink-muted">
+                <p className="mt-1 max-w-xs text-xs text-sd-ink-muted">
                   {wishlistItems.length === 0
                     ? "Explore garments shared across your circles and tap the heart icon to save your private bookmarks."
                     : searchQuery.trim()
@@ -1352,7 +1352,7 @@ export default function MyDrobeClient({
                 {wishlistItems.length === 0 ? (
                   <Link
                     href="/sharedrobe"
-                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-95"
+                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-95"
                   >
                     <Sparkles size={13} />
                     <span>Explore Circles →</span>
@@ -1364,7 +1364,7 @@ export default function MyDrobeClient({
                       setFilters(DEFAULT_GARMENT_FILTERS);
                       setSearchQuery("");
                     }}
-                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-4 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                    className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-4 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
                   >
                     <RotateCcw size={13} />
                     <span>Reset All Filters</span>
@@ -1396,13 +1396,13 @@ export default function MyDrobeClient({
         {/* Bulk Select Floating Action Bar (Docked above bottom nav) */}
         {isSelectMode && (
           <div className="fixed right-0 bottom-20 left-0 z-40 px-4 pb-safe">
-            <div className="mx-auto max-w-md rounded-[22px] border border-hairline-strong bg-surface/95 p-3 shadow-editorial backdrop-blur-md animate-in slide-in-from-bottom duration-200">
+            <div className="mx-auto max-w-md rounded-[22px] border border-sd-border-strong bg-sd-surface/95 p-3 shadow-editorial backdrop-blur-md animate-in slide-in-from-bottom duration-200">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-extrabold text-ink-primary">
+                <span className="font-mono text-xs font-extrabold text-sd-ink">
                   {selectedItemIds.length} item
                   {selectedItemIds.length === 1 ? "" : "s"} selected
                 </span>
-                <span className="text-[10px] font-medium text-ink-muted">
+                <span className="text-[10px] font-medium text-sd-ink-muted">
                   Batch closet actions
                 </span>
               </div>
@@ -1412,7 +1412,7 @@ export default function MyDrobeClient({
                   type="button"
                   disabled={selectedItemIds.length === 0 || isBulkPending}
                   onClick={() => setIsQuickDropOpen(true)}
-                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-accent/40 bg-accent-soft px-2 py-2 text-[10px] font-bold text-accent shadow-2xs transition hover:bg-accent/15 active:scale-95 disabled:opacity-50 sm:text-[11px]"
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-sd-accent/40 bg-sd-accent-soft px-2 py-2 text-[10px] font-bold text-sd-accent-fg shadow-2xs transition hover:bg-sd-accent/15 active:scale-95 disabled:opacity-50 sm:text-[11px]"
                 >
                   <Users size={12} className="shrink-0" />
                   <span className="truncate">Share to Circle</span>
@@ -1422,7 +1422,7 @@ export default function MyDrobeClient({
                   type="button"
                   disabled={selectedItemIds.length === 0 || isBulkPending}
                   onClick={() => handleBulkLaundry(true)}
-                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-amber-400/50 bg-amber-500 px-2 py-2 text-[10px] font-bold text-white shadow-2xs transition hover:bg-amber-600 active:scale-95 disabled:opacity-50 sm:text-[11px]"
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-sd-accent/30 bg-sd-accent-soft px-2 py-2 text-[10px] font-bold text-sd-accent-fg shadow-2xs transition hover:bg-sd-accent/20 active:scale-95 disabled:opacity-50 sm:text-[11px]"
                 >
                   <Shirt size={12} className="shrink-0" />
                   <span className="truncate">Mark as Laundry</span>
@@ -1432,7 +1432,7 @@ export default function MyDrobeClient({
                   type="button"
                   disabled={selectedItemIds.length === 0 || isBulkPending}
                   onClick={() => handleBulkLaundry(false)}
-                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-ink px-2 py-2 text-[10px] font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-50 sm:text-[11px]"
+                  className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-sd-primary px-2 py-2 text-[10px] font-bold text-sd-primary-fg shadow-2xs transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50 sm:text-[11px]"
                 >
                   <Check size={12} strokeWidth={2.5} className="shrink-0" />
                   <span className="truncate">Mark Available</span>

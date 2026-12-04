@@ -2,56 +2,186 @@
 @import "tailwindcss";
 
 /*
- * ShareDrobe — Neon Design System ("Atelier Editorial")
- * Bold, tactile consumer fashion tokens with full legacy token bridge.
+ * ShareDrobe — Multi-Theme Editorial Color Engine
+ * Default: Botanical Atelier (zero black, zero purple)
  */
-@theme {
-  /* Primary Canvas & Surface Hierarchy */
-  --color-canvas: #FAF7F2; /* Warm Silk Ivory — primary canvas & screen backdrop */
-  --color-surface: #FFFFFF; /* Pure Gallery Card — elevated surfaces & cards */
-  --color-surface-subtle: #F2EDE5; /* Soft Oatmeal Stone — recessed tracks, inputs, chips */
-  --color-backdrop: #EAE3D8; /* Warm Sand — outer desktop shell backdrop */
+:root,
+[data-theme="botanical"] {
+  --sd-canvas: #FAF7F2;
+  --sd-surface: #FFFFFF;
+  --sd-subtle: #EFECE4;
+  --sd-ink: #182C26;
+  --sd-ink-muted: #5A6B65;
+  --sd-border: #E6E0D4;
+  --sd-border-strong: #D2C9B8;
+  --sd-primary: #1F4037;
+  --sd-primary-hover: #17322B;
+  --sd-primary-fg: #FFFFFF;
+  --sd-accent: #C85A32;
+  --sd-accent-hover: #B24C27;
+  --sd-accent-soft: #FCECE6;
+  --sd-accent-fg: #9E4120;
+  --sd-spark: #D99B38;
+  --sd-success: #2E7D5B;
+  --sd-success-soft: #E7F4EE;
+  --sd-shadow-rgb: 24 44 38;
+}
 
-  /* Brand & Expressive Accents */
-  --color-ink: #17141A; /* Obsidian Plum-Black — primary CTAs, nav bar, headings */
-  --color-ink-hover: #2C2633; /* Hover state for Obsidian surfaces */
-  --color-accent: #7C5CFA; /* Atelier Violet — active accents, lookbooks, highlights */
-  --color-accent-soft: #EFEAFE; /* Soft Atelier Violet wash */
-  --color-coral: #E65540; /* Persimmon Coral — wishlists, SOS urgency, alerts */
-  --color-coral-soft: #FDECE9; /* Soft Persimmon Coral wash */
-  --color-sage: #1B8A63; /* Atelier Sage — verified handoffs, available, installed */
-  --color-sage-soft: #E6F6EF; /* Soft Atelier Sage wash */
+[data-theme="espresso"] {
+  --sd-canvas: #FBF6F0;
+  --sd-surface: #FFFFFF;
+  --sd-subtle: #F1E8DF;
+  --sd-ink: #2A1B16;
+  --sd-ink-muted: #735F58;
+  --sd-border: #E6DAD0;
+  --sd-border-strong: #D4C3B5;
+  --sd-primary: #3D2720;
+  --sd-primary-hover: #2E1C17;
+  --sd-primary-fg: #FFFFFF;
+  --sd-accent: #CF4B5F;
+  --sd-accent-hover: #B83E50;
+  --sd-accent-soft: #FDECEF;
+  --sd-accent-fg: #A63346;
+  --sd-spark: #E59556;
+  --sd-success: #3D7A5A;
+  --sd-success-soft: #E8F3EC;
+  --sd-shadow-rgb: 42 27 22;
+}
 
-  /* Ink & Borders */
-  --color-ink-primary: #17141A;
-  --color-ink-secondary: #4A4453;
-  --color-ink-muted: #766F80;
-  --color-hairline: #E6DFD5;
-  --color-hairline-strong: #D3C9BC;
+[data-theme="amalfi"] {
+  --sd-canvas: #F8FAFB;
+  --sd-surface: #FFFFFF;
+  --sd-subtle: #EAF1F2;
+  --sd-ink: #112F38;
+  --sd-ink-muted: #536971;
+  --sd-border: #D9E6E8;
+  --sd-border-strong: #C1D5D8;
+  --sd-primary: #154C5C;
+  --sd-primary-hover: #0F3B48;
+  --sd-primary-fg: #FFFFFF;
+  --sd-accent: #D95D39;
+  --sd-accent-hover: #C04E2D;
+  --sd-accent-soft: #FDEEE9;
+  --sd-accent-fg: #B04425;
+  --sd-spark: #E2A83B;
+  --sd-success: #2A7E6B;
+  --sd-success-soft: #E6F4F0;
+  --sd-shadow-rgb: 17 47 56;
+}
 
-  /* Legacy Token Bridge (maps existing utility classes to Neon Atelier palette) */
-  --color-buttercream: #FAF7F2;
-  --color-chalk: #F2EDE5;
-  --color-linen: #EAE3D8;
-  --color-french-navy: #17141A;
-  --color-french-navy-hover: #2C2633;
-  --color-dusty-lilac: #7C5CFA;
-  --color-midnight-slate: #17141A;
-  --color-graphite: #4A4453;
-  --color-muted: #766F80;
-  --color-border-neutral: #E6DFD5;
-  --color-border-strong: #D3C9BC;
+[data-theme="matcha"] {
+  --sd-canvas: #F7F9F4;
+  --sd-surface: #FFFFFF;
+  --sd-subtle: #EAEFE5;
+  --sd-ink: #22301E;
+  --sd-ink-muted: #586754;
+  --sd-border: #DCE4D5;
+  --sd-border-strong: #C4D1B9;
+  --sd-primary: #354A2F;
+  --sd-primary-hover: #273822;
+  --sd-primary-fg: #FFFFFF;
+  --sd-accent: #D46A43;
+  --sd-accent-hover: #BC5A36;
+  --sd-accent-soft: #FDEFE8;
+  --sd-accent-fg: #A84D2B;
+  --sd-spark: #D9A438;
+  --sd-success: #3C7D53;
+  --sd-success-soft: #E8F4EC;
+  --sd-shadow-rgb: 34 48 30;
+}
+
+[data-theme="riviera"] {
+  --sd-canvas: #FCFBF7;
+  --sd-surface: #FFFFFF;
+  --sd-subtle: #F0EFE9;
+  --sd-ink: #142038;
+  --sd-ink-muted: #58657A;
+  --sd-border: #E5E2D6;
+  --sd-border-strong: #CFCAB8;
+  --sd-primary: #1D2A44;
+  --sd-primary-hover: #152036;
+  --sd-primary-fg: #FFFFFF;
+  --sd-accent: #D65A31;
+  --sd-accent-hover: #BE4D28;
+  --sd-accent-soft: #FDF0EA;
+  --sd-accent-fg: #AB421F;
+  --sd-spark: #DCA035;
+  --sd-success: #2E7D60;
+  --sd-success-soft: #E7F4EF;
+  --sd-shadow-rgb: 20 32 56;
 }
 
 @theme inline {
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Direct Phase 12 semantic tokens */
+  --color-sd-canvas: var(--sd-canvas);
+  --color-sd-surface: var(--sd-surface);
+  --color-sd-subtle: var(--sd-subtle);
+  --color-sd-ink: var(--sd-ink);
+  --color-sd-ink-muted: var(--sd-ink-muted);
+  --color-sd-border: var(--sd-border);
+  --color-sd-border-strong: var(--sd-border-strong);
+  --color-sd-primary: var(--sd-primary);
+  --color-sd-primary-hover: var(--sd-primary-hover);
+  --color-sd-primary-fg: var(--sd-primary-fg);
+  --color-sd-accent: var(--sd-accent);
+  --color-sd-accent-hover: var(--sd-accent-hover);
+  --color-sd-accent-soft: var(--sd-accent-soft);
+  --color-sd-accent-fg: var(--sd-accent-fg);
+  --color-sd-spark: var(--sd-spark);
+  --color-sd-success: var(--sd-success);
+  --color-sd-success-soft: var(--sd-success-soft);
+
+  /* Unified app token bridge -> maps existing utilities dynamically to active theme */
+  --color-canvas: var(--sd-canvas);
+  --color-surface: var(--sd-surface);
+  --color-surface-subtle: var(--sd-subtle);
+  --color-backdrop: var(--sd-subtle);
+
+  --color-ink: var(--sd-primary);
+  --color-ink-hover: var(--sd-primary-hover);
+  --color-ink-primary: var(--sd-ink);
+  --color-ink-secondary: var(--sd-ink-muted);
+  --color-ink-muted: var(--sd-ink-muted);
+
+  --color-hairline: var(--sd-border);
+  --color-hairline-strong: var(--sd-border-strong);
+
+  --color-accent: var(--sd-accent);
+  --color-accent-soft: var(--sd-accent-soft);
+  --color-coral: var(--sd-accent);
+  --color-coral-soft: var(--sd-accent-soft);
+  --color-sage: var(--sd-success);
+  --color-sage-soft: var(--sd-success-soft);
+
+  /* Legacy alias bridge */
+  --color-buttercream: var(--sd-canvas);
+  --color-chalk: var(--sd-subtle);
+  --color-linen: var(--sd-subtle);
+  --color-french-navy: var(--sd-primary);
+  --color-french-navy-hover: var(--sd-primary-hover);
+  --color-dusty-lilac: var(--sd-accent);
+  --color-midnight-slate: var(--sd-ink);
+  --color-graphite: var(--sd-ink-muted);
+  --color-muted: var(--sd-ink-muted);
+  --color-border-neutral: var(--sd-border);
+  --color-border-strong: var(--sd-border-strong);
 }
 
 :root {
-  --background: var(--color-canvas);
-  --foreground: var(--color-ink-primary);
+  --background: var(--sd-canvas);
+  --foreground: var(--sd-ink);
+}
+
+.sd-theme-transition body,
+.sd-theme-transition main,
+.sd-theme-transition nav,
+.sd-theme-transition button,
+.sd-theme-transition a {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
 
 body {
@@ -82,11 +212,11 @@ select,
 
 /* Tactile editorial elevation utilities */
 .shadow-editorial {
-  box-shadow: 0 10px 30px -12px rgba(23, 20, 26, 0.12);
+  box-shadow: 0 10px 30px -12px rgb(var(--sd-shadow-rgb) / 0.14);
 }
 
 .shadow-card {
-  box-shadow: 0 2px 12px -4px rgba(23, 20, 26, 0.07);
+  box-shadow: 0 2px 12px -4px rgb(var(--sd-shadow-rgb) / 0.08);
 }
 
 /* 60fps scrolling: skip off-screen garment card layout & paint work */
@@ -117,6 +247,6 @@ select,
   height: 4px;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: var(--color-hairline-strong);
+  background: var(--sd-border-strong);
   border-radius: 4px;
 }

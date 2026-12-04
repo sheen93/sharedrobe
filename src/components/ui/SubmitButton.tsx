@@ -8,9 +8,9 @@ import { cn } from "@/utils/cn";
 type Variant = "primary" | "secondary";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-ink text-white shadow-editorial hover:bg-ink-hover",
+  primary: "bg-sd-primary text-sd-primary-fg shadow-editorial hover:bg-sd-primary-hover",
   secondary:
-    "border border-hairline bg-surface text-ink shadow-card hover:border-accent/50 hover:bg-surface-subtle/50",
+    "border border-sd-border bg-sd-surface text-sd-ink shadow-card hover:border-sd-accent/50 hover:bg-sd-subtle/50",
 };
 
 interface SubmitButtonProps {
@@ -39,7 +39,7 @@ export default function SubmitButton({
       disabled={pending}
       aria-disabled={pending}
       className={cn(
-        "flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas active:scale-[0.985] disabled:cursor-wait disabled:opacity-70",
+        "flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-bold uppercase tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sd-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sd-canvas active:scale-[0.985] disabled:cursor-wait disabled:opacity-70",
         VARIANT_CLASSES[variant],
         className
       )}

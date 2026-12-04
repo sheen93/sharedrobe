@@ -114,10 +114,10 @@ export default function PwaManager() {
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-2.5 rounded-2xl border border-accent/40 bg-ink px-3.5 py-2.5 text-white shadow-editorial"
+            className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-2.5 rounded-2xl border border-sd-accent/40 bg-sd-primary px-3.5 py-2.5 text-sd-primary-fg shadow-editorial"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0 text-accent" />
+              <Sparkles className="h-4 w-4 shrink-0 text-sd-accent" />
               <span className="truncate text-xs font-semibold">
                 New ShareDrobe version ready
               </span>
@@ -125,7 +125,7 @@ export default function PwaManager() {
             <button
               type="button"
               onClick={applyUpdate}
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition hover:brightness-95 active:scale-95"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl bg-sd-accent px-3 py-1.5 text-[11px] font-bold text-sd-primary-fg shadow-2xs transition hover:brightness-95 active:scale-95"
             >
               <RotateCw className="h-3 w-3" />
               <span>Refresh</span>
@@ -137,21 +137,21 @@ export default function PwaManager() {
           <div
             role="region"
             aria-label="Install ShareDrobe App"
-            className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-2 rounded-2xl border border-accent/30 bg-surface p-2.5 shadow-editorial"
+            className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-2 rounded-2xl border border-sd-accent/30 bg-sd-surface p-2.5 shadow-editorial"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-white shadow-2xs">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sd-primary text-sd-primary-fg shadow-2xs">
                 {isInAppBrowser ? (
-                  <Compass className="h-4 w-4 text-accent" />
+                  <Compass className="h-4 w-4 text-sd-accent" />
                 ) : (
-                  <Sparkles className="h-4 w-4 text-accent" />
+                  <Sparkles className="h-4 w-4 text-sd-accent" />
                 )}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-extrabold text-ink">
+                <p className="truncate text-xs font-extrabold text-sd-ink">
                   {isInAppBrowser ? "Open in Browser" : "Install ShareDrobe"}
                 </p>
-                <p className="truncate text-[10px] text-ink-muted">
+                <p className="truncate text-[10px] text-sd-ink-muted">
                   {isInAppBrowser
                     ? "Open in Safari or Chrome"
                     : isIosSafari
@@ -166,9 +166,9 @@ export default function PwaManager() {
                 type="button"
                 disabled={isPrompting}
                 onClick={handleInstallPress}
-                className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-[11px] font-bold text-white shadow-2xs transition hover:bg-ink-hover active:scale-95 disabled:opacity-60"
+                className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-sd-primary px-3 py-1.5 text-[11px] font-bold text-sd-primary-fg shadow-2xs transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-60"
               >
-                <Download className="h-3.5 w-3.5 text-accent" />
+                <Download className="h-3.5 w-3.5 text-sd-accent" />
                 <span>
                   {canPromptInstall
                     ? "Install"
@@ -182,7 +182,7 @@ export default function PwaManager() {
                 type="button"
                 onClick={dismissBanner}
                 aria-label="Dismiss install banner"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-surface-subtle text-ink-muted transition hover:text-ink active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-sd-border bg-sd-subtle text-sd-ink-muted transition hover:text-sd-ink active:scale-95"
               >
                 <X className="h-4 w-4" />
               </button>

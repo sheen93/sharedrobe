@@ -91,11 +91,23 @@ export default function QRScannerModal({
         }
 
         try {
+          const rootStyle =
+            typeof window !== "undefined"
+              ? getComputedStyle(document.documentElement)
+              : null;
+          const confettiColors = rootStyle
+            ? [
+                rootStyle.getPropertyValue("--sd-primary").trim() || "#1F4037",
+                rootStyle.getPropertyValue("--sd-accent").trim() || "#C85A32",
+                rootStyle.getPropertyValue("--sd-success").trim() || "#2E7D5B",
+                rootStyle.getPropertyValue("--sd-spark").trim() || "#D99B38",
+              ]
+            : ["#1F4037", "#C85A32", "#2E7D5B", "#D99B38"];
           confetti({
             particleCount: 90,
             spread: 70,
             origin: { y: 0.6 },
-            colors: ["#17141A", "#7C5CFA", "#1B8A63", "#E65540"],
+            colors: confettiColors,
           });
         } catch {
           // Ignore confetti error
@@ -233,32 +245,32 @@ export default function QRScannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/65 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-sd-ink/65 p-0 backdrop-blur-xs sm:items-center sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-scanner-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md rounded-t-[30px] border border-hairline bg-canvas p-5 pb-safe shadow-2xl sm:rounded-[30px] animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md rounded-t-[30px] border border-sd-border bg-sd-canvas p-5 pb-safe shadow-2xl sm:rounded-[30px] animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-hairline-strong sm:hidden" />
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-sd-border-strong sm:hidden" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-hairline pb-3.5">
+        <div className="flex items-center justify-between border-b border-sd-border pb-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink text-white shadow-card">
-              <ScanLine size={18} className="text-accent" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sd-primary text-sd-primary-fg shadow-card">
+              <ScanLine size={18} className="text-sd-accent" />
             </span>
             <div>
               <h3
                 id="qr-scanner-title"
-                className="font-display text-base font-bold text-ink"
+                className="font-display text-base font-bold text-sd-ink"
               >
                 {contextTitle}
               </h3>
-              <p className="font-mono text-[10px] font-semibold text-ink-muted">
+              <p className="font-mono text-[10px] font-semibold text-sd-ink-muted">
                 Scan Lender&apos;s QR Code or Deep Link
               </p>
             </div>
@@ -266,7 +278,7 @@ export default function QRScannerModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-hairline bg-surface text-ink-muted transition hover:text-ink"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sd-border bg-sd-surface text-sd-ink-muted transition hover:text-sd-ink"
             aria-label="Close Scanner"
           >
             <X size={16} />
@@ -278,46 +290,46 @@ export default function QRScannerModal({
           {/* STATE 1: Verified Success with Confetti */}
           {verifiedSuccess ? (
             <div className="flex flex-col items-center justify-center py-6 text-center animate-in zoom-in-95 duration-200">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-sage-soft text-sage shadow-card">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-sd-success-soft text-sd-success shadow-card">
                 <CheckCircle2 size={36} />
               </div>
-              <h4 className="mt-3 font-display text-xl font-bold text-ink">
+              <h4 className="mt-3 font-display text-xl font-bold text-sd-ink">
                 Handoff Verified!
               </h4>
-              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-sd-ink-muted">
                 {verifiedSuccess}
               </p>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-ink py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-editorial transition hover:bg-ink-hover active:scale-98"
+                className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-sd-primary py-2.5 text-xs font-bold uppercase tracking-wider text-sd-primary-fg shadow-editorial transition hover:bg-sd-primary-hover active:scale-98"
               >
-                <Sparkles size={14} className="text-accent" />
+                <Sparkles size={14} className="text-sd-accent" />
                 <span>Done</span>
               </button>
             </div>
           ) : isVerifying ? (
             /* STATE 2: Verifying Cryptographic Token */
             <div className="flex flex-col items-center justify-center py-10 text-center">
-              <Loader2 size={36} className="animate-spin text-accent" />
-              <h4 className="mt-3 font-display text-base font-bold text-ink">
+              <Loader2 size={36} className="animate-spin text-sd-accent" />
+              <h4 className="mt-3 font-display text-base font-bold text-sd-ink">
                 Verifying Handoff...
               </h4>
-              <p className="mt-1 font-mono text-[11px] text-ink-muted">
+              <p className="mt-1 font-mono text-[11px] text-sd-ink-muted">
                 Validating 24-hour cryptographic signature
               </p>
             </div>
           ) : verificationError ? (
             /* STATE 3: Verification Error */
             <div className="flex flex-col items-center justify-center py-6 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-coral-soft text-coral shadow-card">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sd-accent-soft text-sd-accent shadow-card">
                 <AlertTriangle size={24} />
               </div>
-              <h4 className="mt-3 font-display text-lg font-bold text-ink">
+              <h4 className="mt-3 font-display text-lg font-bold text-sd-ink">
                 Handoff Failed
               </h4>
-              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-coral">
+              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-sd-accent">
                 {verificationError}
               </p>
 
@@ -325,7 +337,7 @@ export default function QRScannerModal({
                 <button
                   type="button"
                   onClick={handleResetScanner}
-                  className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-ink py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-98"
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-sd-primary py-2.5 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-98"
                 >
                   <RotateCcw size={13} />
                   <span>Scan Again</span>
@@ -333,7 +345,7 @@ export default function QRScannerModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[44px] rounded-2xl border border-hairline bg-surface-subtle px-4 py-2.5 text-xs font-bold text-ink-muted transition hover:text-ink"
+                  className="min-h-[44px] rounded-2xl border border-sd-border bg-sd-subtle px-4 py-2.5 text-xs font-bold text-sd-ink-muted transition hover:text-sd-ink"
                 >
                   Cancel
                 </button>
@@ -342,7 +354,7 @@ export default function QRScannerModal({
           ) : showManualInput ? (
             /* STATE 4: Manual Token or Handoff URL Fallback */
             <form onSubmit={handleManualSubmit} className="py-2">
-              <p className="text-xs leading-relaxed text-ink-secondary">
+              <p className="text-xs leading-relaxed text-sd-ink-muted">
                 Paste the 24-hour handoff link or token shared from the lender&apos;s phone:
               </p>
               <textarea
@@ -351,21 +363,21 @@ export default function QRScannerModal({
                 placeholder="https://.../handoff?token=... or paste raw token"
                 rows={3}
                 required
-                className="mt-2.5 w-full rounded-2xl border border-hairline-strong bg-surface p-3 font-mono text-[11px] text-ink focus:border-ink focus:outline-hidden"
+                className="mt-2.5 w-full rounded-2xl border border-sd-border-strong bg-sd-surface p-3 font-mono text-[11px] text-sd-ink focus:border-sd-primary focus:outline-hidden"
               />
 
               <div className="mt-4 flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowManualInput(false)}
-                  className="min-h-[44px] flex-1 rounded-2xl border border-hairline bg-surface-subtle py-2 text-xs font-bold text-ink-secondary transition hover:text-ink"
+                  className="min-h-[44px] flex-1 rounded-2xl border border-sd-border bg-sd-subtle py-2 text-xs font-bold text-sd-ink-muted transition hover:text-sd-ink"
                 >
                   Use Camera
                 </button>
                 <button
                   type="submit"
                   disabled={!manualToken.trim()}
-                  className="min-h-[44px] flex-1 rounded-2xl bg-ink py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-98 disabled:opacity-50"
+                  className="min-h-[44px] flex-1 rounded-2xl bg-sd-primary py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-98 disabled:opacity-50"
                 >
                   Verify Handoff
                 </button>
@@ -375,25 +387,25 @@ export default function QRScannerModal({
             /* STATE 5: Active Camera Viewfinder */
             <div>
               {cameraError ? (
-                <div className="rounded-2xl border border-hairline bg-surface p-4 text-center shadow-card">
-                  <Camera size={26} className="mx-auto text-coral" />
-                  <p className="mt-2 text-xs font-bold text-ink">
+                <div className="rounded-2xl border border-sd-border bg-sd-surface p-4 text-center shadow-card">
+                  <Camera size={26} className="mx-auto text-sd-accent" />
+                  <p className="mt-2 text-xs font-bold text-sd-ink">
                     Camera Unavailable
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                  <p className="mt-1 text-[11px] leading-relaxed text-sd-ink-muted">
                     {cameraError}
                   </p>
                   <button
                     type="button"
                     onClick={() => setShowManualInput(true)}
-                    className="mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-ink px-3.5 py-2 font-mono text-xs font-bold text-white shadow-2xs"
+                    className="mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-sd-primary px-3.5 py-2 font-mono text-xs font-bold text-sd-primary-fg shadow-2xs"
                   >
                     <Keyboard size={13} />
                     <span>Enter Link / Token Manually</span>
                   </button>
                 </div>
               ) : (
-                <div className="relative overflow-hidden rounded-[22px] border-2 border-hairline bg-black shadow-inner">
+                <div className="relative overflow-hidden rounded-[22px] border-2 border-sd-border bg-sd-ink shadow-inner">
                   <div
                     id={SCANNER_ELEMENT_ID}
                     className="aspect-square w-full overflow-hidden"
@@ -401,7 +413,7 @@ export default function QRScannerModal({
 
                   {/* Targeting overlay frame */}
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-                    <div className="relative h-48 w-48 rounded-2xl border-2 border-accent/80 shadow-2xs">
+                    <div className="relative h-48 w-48 rounded-2xl border-2 border-sd-accent/80 shadow-2xs">
                       <span className="absolute -top-1 -left-1 h-4 w-4 rounded-tl-sm border-t-4 border-l-4 border-white" />
                       <span className="absolute -top-1 -right-1 h-4 w-4 rounded-tr-sm border-t-4 border-r-4 border-white" />
                       <span className="absolute -bottom-1 -left-1 h-4 w-4 rounded-bl-sm border-b-4 border-l-4 border-white" />
@@ -412,14 +424,14 @@ export default function QRScannerModal({
               )}
 
               {!cameraError && (
-                <div className="mt-3 flex items-center justify-between text-[11px] text-ink-muted">
+                <div className="mt-3 flex items-center justify-between text-[11px] text-sd-ink-muted">
                   <span className="truncate">
                     Align QR code within the frame
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowManualInput(true)}
-                    className="min-h-[36px] shrink-0 px-1 font-mono font-bold text-accent underline underline-offset-2 transition hover:text-ink"
+                    className="min-h-[36px] shrink-0 px-1 font-mono font-bold text-sd-accent underline underline-offset-2 transition hover:text-sd-ink"
                   >
                     Manual Code
                   </button>

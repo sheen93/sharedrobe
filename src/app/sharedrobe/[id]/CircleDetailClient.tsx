@@ -315,8 +315,8 @@ const CircleGarmentCard = React.memo(function CircleGarmentCard({
                   ? "px-1.5 py-0.5 text-[8px]"
                   : "px-2 py-0.5 text-[9px]",
                 item.status === "Lent Out"
-                  ? "bg-accent/95 text-white"
-                  : "bg-amber-500/95 text-white"
+                  ? "bg-sd-accent/95 text-white"
+                  : "bg-sd-spark/95 text-white"
               )}
             >
               {item.status === "Lent Out"
@@ -389,15 +389,15 @@ const CircleGarmentCard = React.memo(function CircleGarmentCard({
             className={cn(
               "flex items-center justify-center rounded-full bg-surface/95 shadow-card transition active:scale-90",
               isWishlisted
-                ? "text-rose-500 hover:bg-coral-soft"
-                : "text-ink hover:text-rose-500 hover:bg-surface",
+                ? "text-sd-accent hover:bg-sd-accent-soft"
+                : "text-sd-ink hover:text-sd-accent hover:bg-sd-surface",
               circleGridCols === 3 ? "h-6 w-6" : "h-7 w-7"
             )}
           >
             <Heart
               className={cn(
                 circleGridCols === 3 ? "h-3 w-3" : "h-3.5 w-3.5",
-                isWishlisted ? "fill-rose-500 text-rose-500" : "text-ink"
+                isWishlisted ? "fill-sd-accent text-sd-accent" : "text-sd-ink"
               )}
             />
           </button>
@@ -1532,8 +1532,8 @@ export default function CircleDetailClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-backdrop sm:py-6">
-      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-canvas sm:rounded-[36px] sm:border sm:border-hairline sm:shadow-[0_24px_80px_-20px_rgba(23,20,26,0.18)]">
+    <div className="flex min-h-dvh flex-col items-center bg-sd-subtle sm:py-6">
+      <main className="relative flex w-full max-w-md flex-1 flex-col justify-between bg-sd-canvas sm:rounded-[36px] sm:border sm:border-sd-border sm:shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.18)]">
         <div className="flex-1 px-4 pt-4 pb-8 sm:px-5 sm:pt-5">
           {/* Top Navigation Bar */}
           <div className="flex items-center justify-between gap-2">
@@ -1581,7 +1581,7 @@ export default function CircleDetailClient({
               <button
                 type="button"
                 onClick={() => setIsAddFriendsOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-ink px-3.5 py-2 text-xs font-bold text-white shadow-card transition hover:bg-ink-hover active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-sd-primary px-3.5 py-2 text-xs font-bold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>+ Invite</span>
@@ -1598,8 +1598,8 @@ export default function CircleDetailClient({
                     Circle Closet
                   </span>
                   {currentUserRole === "admin" && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-hairline bg-surface-subtle px-2 py-0.5 font-mono text-[9px] font-bold text-ink">
-                      <Shield className="h-2.5 w-2.5 text-accent" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-sd-accent/25 bg-sd-accent-soft px-2 py-0.5 font-mono text-[9px] font-bold text-sd-accent-fg">
+                      <Shield className="h-2.5 w-2.5 text-sd-accent" />
                       CIRCLE ADMIN
                     </span>
                   )}
@@ -2571,11 +2571,11 @@ export default function CircleDetailClient({
                       return (
                         <div
                           key={act.id}
-                          className="relative overflow-hidden rounded-[24px] border-2 border-accent bg-accent p-4 text-white shadow-editorial"
+                          className="relative overflow-hidden rounded-[24px] border-2 border-sd-accent bg-sd-accent p-4 text-white shadow-editorial"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-card">
-                              <Siren className="h-3.5 w-3.5 text-amber-300 animate-bounce" />
+                            <span className="inline-flex items-center gap-1.5 rounded-xl bg-sd-primary px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-sd-primary-fg shadow-card">
+                              <Siren className="h-3.5 w-3.5 text-sd-spark animate-bounce" />
                               Closet Alert • Public Call-Out
                             </span>
                             <span className="font-mono text-[10px] font-bold text-white/85">
@@ -2636,13 +2636,13 @@ export default function CircleDetailClient({
                                     actionKey: `resolve-act-${act.id}`,
                                   })
                                 }
-                                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-ink px-3.5 py-2 text-[11px] font-extrabold text-white shadow-card transition hover:bg-ink-hover active:scale-95 disabled:opacity-50"
+                                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-sd-primary px-3.5 py-2 text-[11px] font-extrabold text-sd-primary-fg shadow-card transition hover:bg-sd-primary-hover active:scale-95 disabled:opacity-50"
                               >
                                 {isPending &&
                                 activeActionId === `resolve-act-${act.id}` ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 ) : (
-                                  <Check className="h-3.5 w-3.5 text-emerald-300 stroke-[3]" />
+                                  <Check className="h-3.5 w-3.5 text-sd-success-soft stroke-[3]" />
                                 )}
                                 <span>
                                   🕊️ Resolve Drama &amp; Mark Returned
@@ -2766,7 +2766,7 @@ export default function CircleDetailClient({
           aria-modal="true"
           aria-labelledby="manage-circle-members-title"
         >
-          <div className="relative flex w-full max-w-md max-h-[90dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)]">
+          <div className="relative flex w-full max-w-md max-h-[90dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-sd-border bg-sd-canvas shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.28)]">
             {/* Mobile drag handle pill */}
             <div
               className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
@@ -2826,7 +2826,7 @@ export default function CircleDetailClient({
                               : member.fullName}
                           </p>
                           {member.role === "admin" && (
-                            <span className="inline-flex items-center gap-0.5 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-bold text-accent">
+                            <span className="inline-flex items-center gap-0.5 rounded-md bg-sd-accent-soft px-1.5 py-0.5 font-mono text-[9px] font-bold text-sd-accent-fg">
                               <Shield className="h-2.5 w-2.5" />
                               ADMIN
                             </span>
@@ -2941,7 +2941,7 @@ export default function CircleDetailClient({
           aria-modal="true"
           aria-labelledby="sos-modal-title"
         >
-          <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)]">
+          <div className="relative flex w-full max-w-md max-h-[92dvh] flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-sd-border bg-sd-canvas shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.28)]">
             {/* Mobile drag handle pill */}
             <div
               className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
@@ -3063,7 +3063,7 @@ export default function CircleDetailClient({
           aria-modal="true"
           aria-labelledby="suggest-item-drawer-title"
         >
-          <div className="relative flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-hairline bg-canvas shadow-[0_24px_80px_-20px_rgba(23,20,26,0.28)]">
+          <div className="relative flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] border border-sd-border bg-sd-canvas shadow-[0_24px_80px_-20px_rgb(var(--sd-shadow-rgb)/0.28)]">
             {/* Mobile drag handle pill */}
             <div
               className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-hairline-strong sm:hidden"
@@ -3253,8 +3253,8 @@ export function CircleInsightsPanel({
       {/* Insights Overview Banner */}
       <div className="rounded-[24px] border border-accent/30 bg-accent-soft/65 p-4 shadow-card">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white shadow-card">
-            <Trophy className="h-4 w-4 text-amber-300" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sd-primary text-sd-primary-fg shadow-card">
+            <Trophy className="h-4 w-4 text-sd-spark" />
           </span>
           <div>
             <h2 className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-ink">
@@ -3317,18 +3317,18 @@ export function CircleInsightsPanel({
                       ? {
                           emoji: "🥇",
                           label: "1st",
-                          color: "bg-amber-100 text-amber-800 border-amber-300",
+                          color: "bg-sd-spark/20 text-sd-ink border-sd-spark/40",
                         }
                       : entry.rank === 2
                       ? {
                           emoji: "🥈",
                           label: "2nd",
-                          color: "bg-slate-200 text-slate-800 border-slate-300",
+                          color: "bg-sd-subtle text-sd-ink-muted border-sd-border-strong",
                         }
                       : {
                           emoji: "🥉",
                           label: "3rd",
-                          color: "bg-orange-100 text-orange-800 border-orange-300",
+                          color: "bg-sd-accent-soft text-sd-accent-fg border-sd-accent/30",
                         };
 
                   const initials = (
@@ -3440,18 +3440,18 @@ export function CircleInsightsPanel({
                       ? {
                           emoji: "🥇",
                           label: "1st",
-                          color: "bg-amber-100 text-amber-800 border-amber-300",
+                          color: "bg-sd-spark/20 text-sd-ink border-sd-spark/40",
                         }
                       : entry.rank === 2
                       ? {
                           emoji: "🥈",
                           label: "2nd",
-                          color: "bg-slate-200 text-slate-800 border-slate-300",
+                          color: "bg-sd-subtle text-sd-ink-muted border-sd-border-strong",
                         }
                       : {
                           emoji: "🥉",
                           label: "3rd",
-                          color: "bg-orange-100 text-orange-800 border-orange-300",
+                          color: "bg-sd-accent-soft text-sd-accent-fg border-sd-accent/30",
                         };
 
                   const initials = (

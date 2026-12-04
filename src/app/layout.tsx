@@ -35,19 +35,22 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const THEME_BOOT_SCRIPT = `(function(){try{var k="sharedrobe:theme";var c={botanical:"#FAF7F2",espresso:"#FBF6F0",amalfi:"#F8FAFB",matcha:"#F7F9F4",riviera:"#FCFBF7"};var t=localStorage.getItem(k);var id=t&&c[t]?t:"botanical";document.documentElement.dataset.theme=id;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",c[id]);}catch(e){document.documentElement.dataset.theme="botanical";}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="botanical" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
       </head>
-      <body className="min-h-dvh bg-canvas font-sans text-ink-primary antialiased">
+      <body className="min-h-dvh bg-sd-canvas font-sans text-sd-ink antialiased">
         <PwaManager />
         {children}
       </body>
